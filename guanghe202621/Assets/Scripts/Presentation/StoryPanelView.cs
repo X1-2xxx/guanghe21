@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace GamePresentation
 {
     /// <summary>只操作预制体里已经存在的控件，所有布局、贴图与字体可由美术直接编辑。</summary>
-    public sealed class StoryPanelView : MonoBehaviour
+    public sealed partial class StoryPanelView : MonoBehaviour
     {
         public CanvasGroup group;
         public CanvasGroup blackGroup;
@@ -230,7 +230,9 @@ namespace GamePresentation
         {
             pagedText = target;
             target.horizontalOverflow = HorizontalWrapMode.Overflow;
-            textPages = LayoutFor(target).Paginate(text, Mathf.Max(1f, target.rectTransform.rect.height - 4f), 2);
+            Canvas.ForceUpdateCanvases();
+            int maxLines = target == skySubtitleText ? 4 : 2;
+            textPages = LayoutFor(target).Paginate(text, Mathf.Max(1f, target.rectTransform.rect.height - 4f), maxLines);
             pageIndex = 0;
             ShowPage(textPages.Count > 0 ? textPages[0] : string.Empty);
         }

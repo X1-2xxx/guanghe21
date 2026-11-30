@@ -7,7 +7,7 @@ namespace LevelKit
 {
     [DefaultExecutionOrder(-40), DisallowMultipleComponent]
     [AddComponentMenu("Level Kit/Inn Quest")]
-    public sealed class InnQuest : MonoBehaviour
+    public sealed partial class InnQuest : MonoBehaviour
     {
         private enum Stage { WaitingForIntro, IntroDialogue, Collecting, ReadyToReturn, FinalDialogue, Finished }
 

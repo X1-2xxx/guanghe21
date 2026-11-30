@@ -37,6 +37,11 @@ public sealed class BubbleDialogView : MonoBehaviour, IPointerClickHandler
         if (camera && camera.orthographic)
         {
             var visible = HeadBubbleScreenLayout.VisibleArea(camera, .08f);
+            if (LevelKit.ActionModeLabel.TryGetScreenBottom(out Vector2 hudBottom))
+            {
+                float top = camera.ScreenToWorldPoint(new Vector3(hudBottom.x, hudBottom.y - 16f, -camera.transform.position.z)).y;
+                visible.yMax = Mathf.Max(visible.yMin + .01f, Mathf.Min(visible.yMax, top));
+            }
             float scale = Mathf.Min(1f, visible.width / Mathf.Max(.001f, size.x), visible.height / Mathf.Max(.001f, size.y));
             transform.localScale = headRestScale * scale; size *= scale;
             result = HeadBubbleScreenLayout.Solve(head, size, visible, .2f);

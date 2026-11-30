@@ -4,7 +4,7 @@ namespace LevelKit
 {
     [DisallowMultipleComponent, RequireComponent(typeof(SpriteRenderer), typeof(BoxCollider2D))]
     [AddComponentMenu("Level Kit/Breakable Block")]
-    public sealed class BreakableBlock : MonoBehaviour, IBreakable
+    public sealed partial class BreakableBlock : MonoBehaviour, IBreakable
     {
         [SerializeField, Min(0.05f)] private float flashSeconds = 0.2f;
         [SerializeField, InspectorName("击碎后闪烁再消失")] private bool blinkBeforeDisappear;

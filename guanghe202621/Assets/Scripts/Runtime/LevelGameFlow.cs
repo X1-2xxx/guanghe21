@@ -106,7 +106,7 @@ namespace LevelKit
         public static bool BlocksGameplayInput(Component source, bool ignoreUiInteraction = false)
         {
             var owner = Find(source);
-            return PlayerOpeningSequence.BlocksGameplayInput(source) || owner && (owner.reloading || GameStateManager.Current != GameState.Playing ||
+            return GameSaving.GameSaveManager.IsLoading || PlayerOpeningSequence.BlocksGameplayInput(source) || owner && (owner.reloading || GameStateManager.Current != GameState.Playing ||
                 Time.timeScale <= 0f || Time.frameCount <= owner.blockThroughFrame ||
                 (owner.flow && (owner.flow.HasOpenGameplayModal || (!ignoreUiInteraction && owner.flow.LastUiInteractionFrame == Time.frameCount))));
         }

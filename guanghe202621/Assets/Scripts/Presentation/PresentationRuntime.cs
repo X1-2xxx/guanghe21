@@ -7,7 +7,7 @@ namespace GamePresentation
 {
     /// <summary>全局演出入口。只实例化预制体；教学标记跨场景保留，台词资产始终只读。</summary>
     [DefaultExecutionOrder(200)]
-    public sealed class PresentationRuntime : MonoBehaviour
+    public sealed partial class PresentationRuntime : MonoBehaviour
     {
         public static PresentationRuntime Instance { get; private set; }
         [InspectorName("剧情与台词配置")] public PresentationLibrary library;
@@ -29,7 +29,7 @@ namespace GamePresentation
         private float PresentationDelta => Director != null && Director.WorldPaused ? Time.unscaledDeltaTime : Time.deltaTime;
         public StoryDirector Director { get; private set; }
         public PresentationSceneBinding Scene { get; private set; }
-        public bool CanPresent => Scene && Scene.player && GameStateManager.Current == GameState.Playing && (Time.timeScale > 0f || (Director != null && Director.WorldPaused)) &&
+        public bool CanPresent => !GameSaving.GameSaveManager.IsLoading && Scene && Scene.player && GameStateManager.Current == GameState.Playing && (Time.timeScale > 0f || (Director != null && Director.WorldPaused)) &&
             !PlayerOpeningSequence.BlocksPresentation(Scene.player);
         public bool HeadVisible => headRemaining > 0f;
         internal bool HeadProtected => !headIsStory && HeadVisible && headMinimumRemaining > 0f;
@@ -636,6 +636,7 @@ namespace GamePresentation
             // Chapter-end guidance is shown once at low priority; facts and later chapters take precedence.
             if (hint != null && shownGuidance.Add(id)) ShowHead(hint, 7f, 0, guidance: true);
             lastInput = Time.unscaledTime;
+            GameSaving.GameSaveManager.NotifyStoryProgress(id);
         }
         private void OnCameraEnded(bool completed) { if (Scene && Scene.player) Scene.player.FinishPresentationCamera(); }
         /// <summary>只有开始全新周目时主动调用；R 重置和切换场景不清空全局教学。</summary>

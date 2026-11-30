@@ -35,7 +35,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
     private bool freezeGameplayInMainMenu;
 
     public int LastUiInteractionFrame { get; private set; } = -1;
-    public bool HasOpenGameplayModal => IsVisible(dialoguePanel) || IsVisible(mainConfirmationPanel) ||
+    public bool HasOpenGameplayModal => GameSaving.SaveGamePanel.AnyOpen || IsVisible(dialoguePanel) || IsVisible(mainConfirmationPanel) ||
         IsVisible(pauseConfirmationPanel) || IsVisible(hudConfirmationPanel) ||
         IsVisible(settingsPanel) || IsVisible(pauseSettingsPanel) || IsVisible(helpPanel) ||
         IsVisible(pauseHelpPanel) || IsVisible(versionPanel);
@@ -91,6 +91,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
 
     private bool InitializeUi(bool restoreState)
     {
+        GameSaving.GameSaveManager.EnsureCreated();
         if (callbacksBound) return true;
         releaseBindings ??= new List<Action>();
         menuScene = gameObject.scene;
@@ -194,6 +195,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
         if (GamePresentation.PresentationRuntime.Instance && GamePresentation.PresentationRuntime.Instance.Director.IsEnding) return;
         if (!PausePressed()) return;
         LastUiInteractionFrame = Time.frameCount;
+        if (GameSaving.SaveGamePanel.TryCloseTop()) return;
         if (IsActive(dialoguePanel)) dialoguePanel.SetActive(false);
         else if (IsAnyConfirmationOpen()) CloseConfirmation();
         else if (IsActive(settingsPanel) || IsActive(pauseSettingsPanel)) { ShowPanel(settingsPanel, false); ShowPanel(pauseSettingsPanel, false); }
@@ -416,6 +418,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
     public void RestartGameToMainMenu()
     {
         if (restartingGame || !menuScene.IsValid() || string.IsNullOrEmpty(menuScene.path)) return;
+        GameSaving.GameSaveManager.SaveBeforeLeaving();
         restartingGame = true;
         var presentation = GamePresentation.PresentationRuntime.Instance;
         if (presentation)
@@ -431,6 +434,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
 
     public void ReturnToMainMenu()
     {
+        GameSaving.GameSaveManager.SaveBeforeLeaving();
         Action finish = () =>
         {
             levelLoaded = false;
@@ -583,6 +587,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
     }
     private void ExitGame()
     {
+        GameSaving.GameSaveManager.SaveBeforeLeaving();
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #else

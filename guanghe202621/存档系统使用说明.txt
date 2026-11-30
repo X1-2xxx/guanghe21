@@ -1,0 +1,74 @@
+堂吉诃德｜四格存档系统
+
+直接使用
+1. 先停止当前 Play，等 Unity 完成编译，再打开 Assets/Scenes/Main.unity 运行。
+2. 开始界面点“存档”：读取存档 1、2、3、4。空档不能读取，开始界面不能覆盖保存。
+3. 游玩时按 ESC，在暂停菜单点“存档”：可保存到存档 2、3、4，也可读档。
+4. 覆盖手动存档、游玩中读取其他存档，均会先二次确认。
+5. 存档界面右上角“返回”回到原菜单；ESC 先关闭确认，再关闭存档界面，继续游戏沿用原来的暂停菜单。
+按钮引用已经放进主菜单和暂停菜单的预制体中，不需要再拖一份，也不需要手填 OnClick。
+
+四张卡片
+按参考图排成两行两列：左上存档 1，右上存档 2，左下存档 3，右下存档 4。
+存档 1 是唯一自动存档，系统维护，不提供手动覆盖按钮。
+存档 2、3、4 是三个独立的手动存档。
+每张卡片第一行是“存档 N”，下方第二行显示“01:23:45 · 第三幕 旅馆”。
+时间是累计游玩时长（时:分:秒），不是保存时的钟表时间。暂停、主菜单不计时，读档后接着累计。
+章节按剧本显示“第一幕 村庄 / 第二幕 郊外 / 第三幕 旅馆”。
+空位第二行显示“--:--:-- · 尚未开始”，读取按钮禁用；有数据后显示主角头像及正式信息。
+开始新游戏会逐步更新自动存档，不删除三个手动存档。
+
+自动保存
+开始游戏后首次可安全保存、到达火堆、关键教学、道具解锁、旅馆失物收集、剧情段落结束。
+另有每 30 秒的自动保存，以及回到主菜单或正常退出前的自动保存。
+出屋动画、拖动物块和角色重生过程中，等待安全时机，不打断操作。
+离开游戏前如暂时不能取样，会保留最近有效快照，而不写入半初始化场景。
+
+保存内容
+角色位置、朝向、检查点、能力及道具解锁、通用教学标记、剧情完成记录和当前节点/文本页。
+物块位置、旋转和物理状态、硬纸板连接、已拾取物/已击碎物、旅馆任务及奖励、升降机状态。
+世界物体按名称及同名兄弟编号匹配；改变物体名称或所属层级后，应重新核对旧存档。
+修改 UI 的名称、贴图和布局不改变关卡对象的匹配。
+
+美术修改
+Assets/Resources/UI/SaveGamePanel.prefab：已接入两个菜单的共用存档预制体。
+StoryArchive：用户提供的整幅参考图 SaveArchiveArtwork.png；SaveCard1—4：各张卡片上的实际功能组件。
+Details：第二行信息的位置、字号、颜色；SlotType：自动/手动标记；HeroPortrait：头像；SaveButton/LoadButton：操作按钮。
+整幅底图本身已写有“存档1—4”，因此 SlotTitle 的 Text 组件暂时关闭，避免重复绘字。
+以后换成不含标题的底图，可勾选 SlotTitle 的 Text 组件，直接在预制体里调整标题样式。
+头像复用 Assets/Resources/UI/UI/ksui/头.png，也可直接替换每张卡片的 Image.Sprite。
+MainMenu.prefab 和 PausePanel.prefab 中的 StorySaveButton 是“存档”入口。
+编辑器菜单“游戏工具 / 存档 / 创建或修复存档界面（保留已有布局）”可为尚未接入的菜单补上入口，已有面板不重建。
+预览时可以临时激活存档面板；运行时入口组件会让它从关闭状态开始。
+文字、头像与按钮通过 Inspector 组件引用关联，改名和换图不会丢失点击事件。删除被引用的组件时需要重新赋引用。
+
+程序接口（内部下标从 0 开始，显示编号从 1 开始）
+GameSaving.GameSaveManager.Instance.RequestAutomaticSave(); // 请求更新“存档1”，等待安全时机
+GameSaving.GameSaveManager.Instance.SaveManual(1);           // 保存到“存档2”；参数2、3对应存档3、4
+GameSaving.GameSaveManager.Instance.Load(0);                 // 读取“存档1”；参数1、2、3对应存档2、3、4
+GameSaving.GameSaveManager.Instance.GetSlot(0);              // 只查询自动槽的信息
+GameSaving.GameSaveManager.SaveBeforeLeaving();              // 必须在清理世界、切回菜单或退出之前调用
+SaveManual 和 Load 返回是否接受/成功；读档包含异步重新加载场景，加载完成前 IsLoading 为 true。
+
+新机关接入
+在自己的 MonoBehaviour 实现 GameSaving.ISaveGameParticipant。
+SaveKey 返回该组件的稳定唯一标识，例如“level.my_mechanism”。
+CaptureSaveState() 返回 JSON；RestoreSaveState(string json) 恢复它，系统自动收集，无须依赖 UI。
+运行时生成的全新物块/机关需要另外定义创建和匹配规则；现已接入的是预先放置的关卡物体与实际硬纸板连接。
+
+磁盘文件
+Application.persistentDataPath/StorySaves/auto.json                    对应存档1
+Application.persistentDataPath/StorySaves/story_1.json                 对应存档2
+Application.persistentDataPath/StorySaves/story_2.json                 对应存档3
+Application.persistentDataPath/StorySaves/story_3.json                 对应存档4
+Windows 通常位于 AppData/LocalLow/公司名/产品名 下，实际路径可查询 GameSaveManager.SaveDirectory。
+先写临时文件、校验、再原子替换；各槽保留上一版 .bak。主档损坏时尝试有效备份，卡片会标记“备份恢复”。
+不可恢复的坏档不能读取，其他存档位仍能用。修改项目的公司名或产品名会改变持久化目录。
+
+验证范围
+存档后端与前一版卡片已在独立 Unity 副本完成：自动落盘、真实按钮、覆盖确认、重新载入场景，
+恢复物块/实际硬纸板连接/任务/能力/教学/累计时间，以及定时自动保存、坏档备份恢复、回菜单保存后再次读档。
+测试使用隔离目录，不读写正式玩家存档。
+最终四格版已通过运行时代码和编辑器代码编译、预制体引用/编号/布局静态检查，并生成排版预览。
+最终四格布局的 Unity Play 复测未执行：自动审批服务因用量限制未能完成审核。
+选择节点前一页对白的恢复补丁也尚未完成单独的 Play 回归验证。

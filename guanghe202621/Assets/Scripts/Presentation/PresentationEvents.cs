@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace GamePresentation
@@ -14,6 +15,11 @@ namespace GamePresentation
 
     public static class PresentationEvents
     {
+        /// <summary>其他基础模块订阅已发生的玩法事实，不能借此控制角色或剧情。</summary>
+        public static event Action<PlayEvent, Component, Component, float> Observed;
+        public static event Action<string, Component> Signalled;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetObservers() { Observed = null; Signalled = null; }
         public static bool BlocksInput => PresentationRuntime.Instance != null && PresentationRuntime.Instance.Director.BlocksInput;
         public static bool CheckpointResetAvailable => PresentationRuntime.Instance == null || PresentationRuntime.Instance.CheckpointResetAvailable;
         public static bool ResetOnly => PresentationRuntime.Instance != null && PresentationRuntime.Instance.Director.ResetOnly;
@@ -32,10 +38,12 @@ namespace GamePresentation
                 case PlayEvent.CheckpointReached: GameEventCenter.RequestSfx(GameplaySfx.CampfireSave); break;
             }
             if (PresentationRuntime.Instance != null) PresentationRuntime.Instance.Observe(kind, actor, subject, value);
+            Observed?.Invoke(kind, actor, subject, value);
         }
         public static void Signal(string id, Component source = null)
         {
             if (PresentationRuntime.Instance != null) PresentationRuntime.Instance.Signal(id, source);
+            Signalled?.Invoke(id, source);
         }
     }
 }

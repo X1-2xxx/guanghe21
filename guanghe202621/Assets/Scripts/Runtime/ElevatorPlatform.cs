@@ -4,7 +4,7 @@ using UnityEngine;
 namespace LevelKit
 {
     [DisallowMultipleComponent, AddComponentMenu("Level Kit/Elevator Platform")]
-    public sealed class ElevatorPlatform : MonoBehaviour
+    public sealed partial class ElevatorPlatform : MonoBehaviour
     {
         [Header("Platform and travel endpoints")]
         [SerializeField] private Rigidbody2D platformBody;

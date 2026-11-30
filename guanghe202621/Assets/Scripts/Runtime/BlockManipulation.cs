@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace LevelKit
 {
     [DisallowMultipleComponent, AddComponentMenu("Level Kit/Block Manipulation")]
-    public sealed class BlockManipulation : MonoBehaviour
+    public sealed partial class BlockManipulation : MonoBehaviour
     {
         [SerializeField] private Camera levelCamera = null;
         [SerializeField, Min(1f)] private float grabForce = 1800f;

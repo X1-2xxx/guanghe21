@@ -7,7 +7,7 @@ namespace LevelKit
 {
     [DefaultExecutionOrder(-10), DisallowMultipleComponent]
     [AddComponentMenu("Level Kit/Player Opening Sequence")]
-    public sealed class PlayerOpeningSequence : MonoBehaviour
+    public sealed partial class PlayerOpeningSequence : MonoBehaviour
     {
         [SerializeField] private PlayerActionController player;
         [SerializeField] private Transform emergePoint;
