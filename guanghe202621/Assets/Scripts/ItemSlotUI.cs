@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>按解锁状态显示问号、道具名称、图标和悬浮说明。</summary>
+/// <summary>按解锁状态显示预制体配置的名称、图标和悬浮说明。</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(TooltipTrigger))]
 public sealed class ItemSlotUI : MonoBehaviour
@@ -11,6 +11,7 @@ public sealed class ItemSlotUI : MonoBehaviour
     [SerializeField, InspectorName("已解锁：道具图片物体")] private GameObject unlockedIcon;
     [SerializeField, InspectorName("该框的悬浮提示")] private TooltipTrigger tooltip;
     [SerializeField, InspectorName("道具名称文字")] private Text itemNameText;
+    [SerializeField, InspectorName("未解锁显示的名称（留空不显示）")] private string lockedName = string.Empty;
     [SerializeField, InspectorName("解锁后显示的名称")] private string unlockedName;
 
     public GameItemId ItemId => itemId;
@@ -52,7 +53,8 @@ public sealed class ItemSlotUI : MonoBehaviour
         }
         if (lockedIcon != null) lockedIcon.SetActive(!unlocked);
         if (unlockedIcon != null) unlockedIcon.SetActive(unlocked);
-        if (itemNameText != null) itemNameText.text = unlocked ? unlockedName : "?";
+        // 未解锁文字由预制体决定，不把美术留空的名称重新覆盖成问号。
+        if (itemNameText != null) itemNameText.text = unlocked ? unlockedName : lockedName;
         if (tooltip != null) tooltip.isUnlocked = unlocked;
         // 沿用名称文字原有的字体、字号和排版；悬浮说明由 TooltipManager 自动刷新。
     }
