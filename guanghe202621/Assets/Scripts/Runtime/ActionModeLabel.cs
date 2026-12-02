@@ -97,28 +97,29 @@ namespace LevelKit
         private bool ShouldRetractForDialogue()
         {
             var runtime = GamePresentation.PresentationRuntime.Instance;
-            if (!runtime || !runtime.isActiveAndEnabled || !runtime.storyView) return false;
+            if (!runtime || !runtime.isActiveAndEnabled) return false;
+            // 正式剧情从开场旁白起就收起回合 UI；不能等立绘出现才隐藏。
+            // 普通游玩小气泡不占用 Director，因此不会影响回合提示。
+            if (runtime.Director != null && runtime.Director.BlocksInput) return true;
             var view = runtime.storyView;
-            if (view.dialoguePanel && view.dialoguePanel.activeInHierarchy)
-            {
-                var stage = view.portraitStage;
-                if (stage ? PortraitVisible(stage.heroImage) || PortraitVisible(stage.innkeeperImage) : PortraitVisible(view.portrait))
-                    return true;
-            }
-            // 连续对白、选项和过渡指令之间不弹出；交还玩法输入时再展开。
-            return retractForDialogue && runtime.Director != null && runtime.Director.BlocksInput;
+            if (!view || !view.isActiveAndEnabled) return false;
+            // 兼容单独预览旁白/对白，以及等待操作时仍显示的正式对话框。
+            return PanelVisible(view.blackPanel) || PanelVisible(view.narratorPanel) ||
+                PanelVisible(view.skySubtitlePanel) || PanelVisible(view.dialoguePanel) || PanelVisible(view.choicesPanel);
         }
 
-        private static bool PortraitVisible(Image image) => image && image.isActiveAndEnabled && image.sprite;
+        private static bool PanelVisible(GameObject panel) => panel && panel.activeInHierarchy;
 
         private void ApplyRetraction()
         {
+            // 剧情开始当帧即隐藏，避免开场字幕动画期间露出回合 UI。
+            if (turnGroup) turnGroup.alpha = GameStateManager.Current == GameState.Playing && !retractForDialogue ? 1f : 0f;
             if (!turnRect) return;
             var parent = turnRect.parent as RectTransform;
             if (!parent) return;
             float anchorY = Mathf.Lerp(turnRect.anchorMin.y, turnRect.anchorMax.y, turnRect.pivot.y);
             float expandedBottom = parent.rect.yMin + parent.rect.height * anchorY + expandedPosition.y -
-                turnRect.rect.height * turnRect.pivot.y;
+                Mathf.Abs(turnRect.rect.height * turnRect.localScale.y) * turnRect.pivot.y;
             float distance = Mathf.Max(0f, parent.rect.yMax - expandedBottom) + retractMargin;
             turnRect.anchoredPosition = expandedPosition + Vector2.up *
                 (distance * Mathf.SmoothStep(0f, 1f, retraction));
@@ -203,7 +204,7 @@ namespace LevelKit
 
         private void OnGameStateChanged(GameState state)
         {
-            if (turnGroup) turnGroup.alpha = state == GameState.Playing ? 1f : 0f;
+            if (turnGroup) turnGroup.alpha = state == GameState.Playing && !ShouldRetractForDialogue() ? 1f : 0f;
         }
 
         private static bool SupportsText(Font font, string text)

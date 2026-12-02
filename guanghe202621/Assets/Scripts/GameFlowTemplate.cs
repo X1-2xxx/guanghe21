@@ -122,6 +122,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
         FixCollapsedUiLayout(mainMenu);
         FixCollapsedUiLayout(pausePanel);
         FixCollapsedUiLayout(hudPanel);
+        ShareSaveGamePanel();
         mainConfirmationPanel = FindObject(mainMenu, "ConfirmationPanel");
         pauseConfirmationPanel = FindObject(pausePanel, "ConfirmationPanel");
         hudConfirmationPanel = FindObject(hudPanel, "ConfirmationPanel");
@@ -153,6 +154,20 @@ public sealed class GameFlowTemplate : MonoBehaviour
     }
 
     private void OnDisable() => ReleaseBindings();
+
+    private void ShareSaveGamePanel()
+    {
+        var mainEntry = mainMenu.GetComponent<GameSaving.SaveGameMenuEntry>();
+        var pauseEntry = pausePanel.GetComponent<GameSaving.SaveGameMenuEntry>();
+        if (!mainEntry || !pauseEntry || !mainEntry.Panel) return;
+
+        // 主菜单实例保留了美术修改；两个入口共用它，避免暂停菜单落回旧版布局。
+        var shared = mainEntry.Panel;
+        shared.Close();
+        if (shared.transform.IsChildOf(mainMenu.transform) && mainMenu.transform.parent)
+            shared.transform.SetParent(mainMenu.transform.parent, false);
+        pauseEntry.UsePanel(shared);
+    }
 
     private void OnDestroy()
     {
