@@ -19,11 +19,13 @@ namespace LevelKit
         [SerializeField] private GameObject dialogueBox;
         [SerializeField] private Campfire initialCampfire;
         [SerializeField, Min(0.1f)] private float moveSpeed = 2.5f;
+        [SerializeField, Min(1f)] private float runSpeedMultiplier = 1.12f;
         [SerializeField, Min(0.1f)] private float dialogueSeconds = 1.2f;
         [SerializeField, Range(0.15f, 0.6f)] private float doubleClickSeconds = 0.28f;
         [Header("Character Visual")]
         [SerializeField] private SkeletonRenderer spineVisual;
         [SerializeField] private Animator animator;
+        [SerializeField, Min(0.1f)] private float runAfterWalkDistance = 1.5f;
         [Tooltip("Whether the unflipped character artwork faces right.")]
         [SerializeField] private bool spriteFacesRight = true;
         [Header("Traversal")]
@@ -37,12 +39,17 @@ namespace LevelKit
         private bool jumpEnabled;
         private bool breakEnabled;
 
+        private static readonly int RunningParameter = Animator.StringToHash("isRunning");
+        private static readonly int RunState = Animator.StringToHash("Base Layer.Run");
         private static readonly int MovingParameter = Animator.StringToHash("isMoving");
         private static readonly int JumpingParameter = Animator.StringToHash("isJumping");
         private static readonly int RespawnParameter = Animator.StringToHash("respawn");
         private static readonly int WallStopParameter = Animator.StringToHash("wallStop");
         private static readonly int OpeningFallParameter = Animator.StringToHash("openingFall");
         private const float SpawnLift = 0.02f;
+        private const float RunSpeedBlendSeconds = 0.16f;
+        private const float LanceThrustFadeIn = .05f;
+        private const float LanceThrustFadeOut = .12f;
 
         private Rigidbody2D body;
         private CapsuleCollider2D hitbox;
@@ -50,6 +57,17 @@ namespace LevelKit
         private SpriteRenderer visual;
         private PlayerSpeechBubble speechBubble;
         private bool hasMovingParameter;
+        private bool hasRunningParameter;
+        private bool hadFlatRunupSupport;
+        private bool enteredRunAnimation;
+        private bool runForPresentation;
+        private float walkedDistance;
+        private float runSpeedBlend;
+        private Spine.Animation lanceThrust;
+        private float lanceThrustTime;
+        private bool HasReachedRunDistance => walkedDistance >= runAfterWalkDistance;
+        private bool CanRun => runForPresentation || HasReachedRunDistance;
+        internal float FootstepRunBlend => runForPresentation ? 1f : runSpeedBlend;
         private bool hasJumpingParameter;
         private bool hasRespawnParameter;
         private bool hasWallStopParameter;
@@ -63,6 +81,8 @@ namespace LevelKit
         private Vector2 returnPosition;
         private Vector2 lastPosition;
         private CameraRegion activeCameraRegion;
+        internal ElevatorPlatform CurrentElevator { get; set; }
+        internal event Action<Vector2> ReturnedToCheckpoint;
         private Transform movingCamera;
         private Transform activeCameraCenter;
         private Vector3 cameraStart;
@@ -79,6 +99,8 @@ namespace LevelKit
         public bool IsActing { get; private set; }
         public bool JumpEnabled => jumpEnabled;
         public bool BreakEnabled => breakEnabled;
+        internal bool CanUseRunImpact => BreakEnabled && IsActing && !IsInConversation &&
+                                         reaction == Reaction.None && CanRun && enteredRunAnimation;
         public bool IsInConversation { get; private set; }
         public bool IsJumping => traversal != null && traversal.IsJumping;
         public bool IsRespawning => reaction == Reaction.Respawn;
@@ -126,6 +148,7 @@ namespace LevelKit
                     if (parameter.type == AnimatorControllerParameterType.Bool)
                     {
                         if (parameter.nameHash == MovingParameter) hasMovingParameter = true;
+                        if (parameter.nameHash == RunningParameter) hasRunningParameter = true;
                         if (parameter.nameHash == JumpingParameter) hasJumpingParameter = true;
                         if (parameter.nameHash == OpeningFallParameter) hasOpeningFallParameter = true;
                     }
@@ -151,7 +174,11 @@ namespace LevelKit
         private void OnEnable()
         {
             activeCameraRegion = null;
-            if (spineVisual) spineVisual.OnRebuild += OnSpineRebuild;
+            if (spineVisual)
+            {
+                spineVisual.OnRebuild += OnSpineRebuild;
+                spineVisual.UpdateLocal += ApplyLanceThrust;
+            }
             ApplyFacing();
         }
 
@@ -159,6 +186,12 @@ namespace LevelKit
 
         private void Update()
         {
+            if (lanceThrust != null)
+            {
+                lanceThrustTime += Time.deltaTime;
+                if (lanceThrustTime >= lanceThrust.Duration) lanceThrust = null;
+            }
+
             if (LevelGameFlow.BlocksGameplayInput(this) || GamePresentation.PresentationEvents.BlocksInput) return;
             var now = Time.unscaledTimeAsDouble;
             if (now >= dialogueDeadline) HideDialogue();
@@ -221,8 +254,13 @@ namespace LevelKit
 
         private void FixedUpdate()
         {
-            if (LevelGameFlow.BlocksGameplayInput(this)) return;
+            if (LevelGameFlow.BlocksGameplayInput(this))
+            {
+                hadFlatRunupSupport = false;
+                return;
+            }
             Vector2 position = body.position;
+            Vector2 travel = position - lastPosition;
             if (IsInConversation)
             {
                 body.linearVelocityX = 0f;
@@ -239,22 +277,52 @@ namespace LevelKit
                 return;
             }
 
+            float deltaTime = Time.fixedDeltaTime;
+            RecordRunAnimation();
             traversal.UpdateAirborneState();
             if (traversal.UpdateBedBounce())
             {
+                if (!CanRun) ResetRunup();
+                traversal.TryBedBounceImpact(deltaTime);
                 SetWalkingAnimation(IsActing);
                 return;
             }
+
+            // A steep slide interrupts a charge even if the player is still moving forward.
+            bool slidingDownSlope = IsActing && traversal.IsSlidingDownSteepSlope(walkDirection);
+            if (slidingDownSlope) ResetRunup();
+
+            bool hasFlatRunupSupport = false;
+            if (IsActing && hasRunningParameter && !CanRun && !slidingDownSlope)
+            {
+                hasFlatRunupSupport = traversal.HasFlatRunupSupport(walkDirection, moveSpeed * deltaTime);
+                if (!hasFlatRunupSupport)
+                    ResetRunup();
+                else if (hadFlatRunupSupport)
+                    walkedDistance += Mathf.Max(0f, travel.x * walkDirection);
+            }
+
+            if (CanRun && !runForPresentation)
+                runSpeedBlend = Mathf.MoveTowards(runSpeedBlend, 1f, deltaTime / RunSpeedBlendSeconds);
             if (IsActing)
-                traversal.Tick(walkDirection, moveSpeed, stepHeight, jumpEnabled ? jumpHeight : 0f, Time.fixedDeltaTime);
+            {
+                float speed = moveSpeed * Mathf.Lerp(1f, runSpeedMultiplier, runSpeedBlend);
+                traversal.Tick(walkDirection, speed, stepHeight, jumpEnabled ? jumpHeight : 0f, deltaTime);
+            }
             else
                 body.linearVelocityX = 0f;
+
+            hadFlatRunupSupport = hasFlatRunupSupport && IsActing && reaction == Reaction.None && !traversal.IsJumping;
             SetWalkingAnimation(IsActing && reaction == Reaction.None);
         }
 
         private void OnDisable()
         {
-            if (spineVisual) spineVisual.OnRebuild -= OnSpineRebuild;
+            if (spineVisual)
+            {
+                spineVisual.OnRebuild -= OnSpineRebuild;
+                spineVisual.UpdateLocal -= ApplyLanceThrust;
+            }
             if (body) StopWalking();
             traversal?.ResetBedBounceChain();
             HideDialogue();
@@ -270,7 +338,7 @@ namespace LevelKit
         private void AdvanceCamera(float deltaTime)
         {
             if (!movingCamera) return;
-            cameraElapsed += deltaTime;
+            cameraElapsed += CurrentElevator ? deltaTime * 2f : deltaTime;
             float progress = Mathf.Clamp01(cameraElapsed / cameraDuration);
             movingCamera.position = Vector3.Lerp(cameraStart, cameraDestination, Mathf.SmoothStep(0f, 1f, progress));
             if (progress >= 1f) movingCamera = null;
@@ -298,7 +366,28 @@ namespace LevelKit
             ApplyFacing();
         }
 
-        private void OnSpineRebuild(ISkeletonRenderer renderer) => ApplyFacing();
+        private void OnSpineRebuild(ISkeletonRenderer renderer)
+        {
+            lanceThrust = null;
+            ApplyFacing();
+        }
+
+        internal void PlayLanceThrust()
+        {
+            var skeleton = spineVisual ? spineVisual.Skeleton : null;
+            lanceThrust = skeleton?.Data.FindAnimation("LanceThrust");
+            lanceThrustTime = 0f;
+        }
+
+        private void ApplyLanceThrust(ISkeletonRenderer renderer)
+        {
+            if (lanceThrust == null) return;
+
+            float fadeIn = Mathf.SmoothStep(0f, 1f, lanceThrustTime / LanceThrustFadeIn);
+            float fadeOut = Mathf.SmoothStep(0f, 1f, (lanceThrust.Duration - lanceThrustTime) / LanceThrustFadeOut);
+            lanceThrust.Apply(renderer.Skeleton, 0f, lanceThrustTime, loop: false, events: null,
+                alpha: Mathf.Min(fadeIn, fadeOut), from: Spine.MixFrom.Current, add: false, mixOut: false, appliedPose: false);
+        }
 
         private void ApplyFacing()
         {
@@ -382,8 +471,7 @@ namespace LevelKit
         internal void EnterNarrativeCamera(Transform center, float moveSeconds = .8f)
             => MoveCameraView(center, moveSeconds);
 
-        // Existing story references stay compatible; room entry now resolves the player's area.
-        internal void EnterRoomCamera(CameraTarget target, bool refreshSide = false)
+        internal void RefreshCameraRegion()
             => UpdateCameraRegion(body.position, force: true);
 
         // Keyboard, double-click and the HUD use one recovery path and the same story gates.
@@ -409,6 +497,9 @@ namespace LevelKit
             body.linearVelocity = Vector2.zero;
             body.angularVelocity = 0f;
             lastPosition = returnPosition;
+            if (CurrentElevator) CurrentElevator.ResetForCheckpointReturn(this, returnPosition);
+            ReturnedToCheckpoint?.Invoke(returnPosition);
+            movingCamera = null;
             activeCameraRegion = null;
             MoveCameraToCheckpoint(snap: true);
             if (TriggerAnimation(RespawnParameter, hasRespawnParameter))
@@ -445,6 +536,7 @@ namespace LevelKit
         public void RunForPresentation(int direction)
         {
             StopWalking(preserveVerticalVelocity: true); EndConversation(); facing = walkDirection = direction >= 0 ? 1 : -1;
+            runForPresentation = true;
             ApplyFacing(); HideDialogue(); SetActing(true);
         }
         public void StopForPresentation() { StopWalking(preserveVerticalVelocity: true); HideDialogue(); }
@@ -525,12 +617,33 @@ namespace LevelKit
             return true;
         }
 
+        private void RecordRunAnimation()
+        {
+            if (enteredRunAnimation || !CanRun || !animator || !animator.isActiveAndEnabled || !animator.isInitialized)
+                return;
+
+            // A jump can replace the animation while the same charge is still active.
+            enteredRunAnimation = animator.GetCurrentAnimatorStateInfo(0).fullPathHash == RunState ||
+                                  (animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).fullPathHash == RunState);
+        }
+
+        private void ResetRunup()
+        {
+            enteredRunAnimation = false;
+            hadFlatRunupSupport = false;
+            walkedDistance = 0f;
+            runSpeedBlend = 0f;
+        }
+
         private void StopWalking(bool preserveVerticalVelocity = false)
         {
             SetOpeningFallAnimation(false);
             reaction = Reaction.None;
             reactionRemaining = 0f;
             bounceElapsed = 0f;
+            ResetRunup();
+            runForPresentation = false;
+            lanceThrust = null;
             traversal?.Cancel(preserveVerticalVelocity);
             body.linearVelocityX = 0f;
             if (animator && animator.isActiveAndEnabled && animator.isInitialized && animator.runtimeAnimatorController)
@@ -556,6 +669,12 @@ namespace LevelKit
             {
                 if (animator.GetBool(MovingParameter) != moving)
                     animator.SetBool(MovingParameter, moving);
+            }
+            if (hasRunningParameter)
+            {
+                bool running = moving && CanRun;
+                if (animator.GetBool(RunningParameter) != running)
+                    animator.SetBool(RunningParameter, running);
             }
             if (hasJumpingParameter)
             {

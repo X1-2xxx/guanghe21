@@ -13,6 +13,7 @@ namespace LevelKit
         [SerializeField] private Transform lowerPoint;
         [SerializeField] private Transform upperPoint;
         [SerializeField, Min(.05f)] private float moveSpeed = 1.2f;
+        [SerializeField, Min(0f), Tooltip("上升速度。设为 0 时使用默认行驶速度。")] private float ascendingSpeed;
         [SerializeField, Min(.1f)] private float acceleration = 3f;
         [SerializeField, Min(0f)] private float endpointPause = .7f;
         [Tooltip("默认主角第一次站上后持续往返；勾选后，空载时暂停。")]
@@ -88,7 +89,8 @@ namespace LevelKit
                     if (distance <= .0001f) ReachEndpoint();
                     else
                     {
-                        float targetSpeed = Mathf.Min(moveSpeed, Mathf.Sqrt(2f * acceleration * distance));
+                        float speedLimit = goingUp && ascendingSpeed > 0f ? ascendingSpeed : moveSpeed;
+                        float targetSpeed = Mathf.Min(speedLimit, Mathf.Sqrt(2f * acceleration * distance));
                         speed = Mathf.MoveTowards(speed, targetSpeed, acceleration * dt);
                         delta = remaining.normalized * Mathf.Min(distance, speed * dt);
                         if (stopAtHeadObstruction && delta.y > 0f && HeadBlocked(delta.y)) { delta = Vector2.zero; speed = 0f; }
@@ -151,7 +153,9 @@ namespace LevelKit
                 if (rider == null)
                 {
                     rider = new Rider { player = player, body = body, collider = collider, interpolation = body.interpolation, previousCenterOffset = feet.center.x - bounds.center.x };
-                    riders.Add(rider);body.interpolation = RigidbodyInterpolation2D.Interpolate;
+                    riders.Add(rider);
+                    player.CurrentElevator = this;
+                    body.interpolation = RigidbodyInterpolation2D.Interpolate;
                 }
                 float centerOffset = feet.center.x - bounds.center.x;
                 if (!rider.reachedCenter && HasReachedBoardingCenter(rider.previousCenterOffset, centerOffset, boardingCenterTolerance))
@@ -190,9 +194,17 @@ namespace LevelKit
             return false;
         }
 
-        private static void Release(Rider rider)
+        private void Release(Rider rider)
         {
+            if (rider.player && rider.player.CurrentElevator == this) rider.player.CurrentElevator = null;
             if (rider.body) rider.body.interpolation = rider.interpolation;
+        }
+
+        internal void ResetForCheckpointReturn(PlayerActionController player, Vector2 destination)
+        {
+            if (!activated || !lowerPoint || riders.Count != 1 || riders[0].player != player) return;
+            const float lowerLandingTolerance = .5f;
+            if (destination.y <= lowerPoint.position.y + lowerLandingTolerance) ResetToLowerPoint();
         }
 
         private void LateUpdate() => RefreshChains();

@@ -11,6 +11,10 @@ namespace LevelKit
         [SerializeField, InspectorName("移动范围中心偏移（世界坐标）"),
             Tooltip("相对初始位置的世界坐标偏移；仅改变移动范围，不改变越界后的归位位置。")]
         private Vector2 centerOffset;
+        [SerializeField, Tooltip("Optional world-space rooms. The starting position selects one room for the lifetime of the block.")]
+        private Rect[] rooms;
+        private Rect room;
+        private bool useRoom;
         private Vector3 BoundaryCenter => origin + (Vector3)centerOffset;
         [SerializeField, Min(0f)] private float warningDistance = 0.8f;
         [SerializeField, Min(0.05f)] private float warningSeconds = 0.65f;
@@ -30,7 +34,24 @@ namespace LevelKit
         private LineRenderer outline;
         private Material generatedMaterial;
 
-        internal void SetOrigin(Vector3 value) => origin = value;
+        internal void SetOrigin(Vector3 value)
+        {
+            origin = value;
+            useRoom = FindRoom(value, out room);
+        }
+
+        private bool FindRoom(Vector2 position, out Rect result)
+        {
+            if (rooms != null)
+                foreach (var candidate in rooms)
+                    if (candidate.Contains(position))
+                    {
+                        result = candidate;
+                        return true;
+                    }
+            result = default;
+            return false;
+        }
 
         internal bool ShouldReturn(Rigidbody2D body, Rigidbody2D held)
         {
@@ -39,7 +60,8 @@ namespace LevelKit
             bool isHeld = body == held;
             Vector2 center = BoundaryCenter;
             float radiusSquared = radius * radius;
-            float warningRadius = Mathf.Max(0f, radius - warningDistance - (wasNear ? WarningHysteresis : 0f));
+            float warningRadiusMargin = warningDistance + (wasNear ? WarningHysteresis : 0f);
+            float warningRadius = Mathf.Max(0f, radius - warningRadiusMargin);
             bool isHeldNear = false;
             bool hasSolid = false;
             bool intersects = false;
@@ -48,6 +70,18 @@ namespace LevelKit
             {
                 if (!collider || !collider.isActiveAndEnabled || collider.isTrigger || collider.shapeCount == 0) continue;
                 hasSolid = true;
+                if (useRoom)
+                {
+                    // Keep control until the entire block has crossed a room edge.
+                    var bounds = collider.bounds;
+                    intersects |= bounds.max.x >= room.xMin && bounds.min.x <= room.xMax &&
+                                  bounds.max.y >= room.yMin && bounds.min.y <= room.yMax;
+                    isHeldNear |= isHeld && (bounds.min.x <= room.xMin + warningRadiusMargin ||
+                        bounds.max.x >= room.xMax - warningRadiusMargin ||
+                        bounds.min.y <= room.yMin + warningRadiusMargin ||
+                        bounds.max.y >= room.yMax - warningRadiusMargin);
+                    continue;
+                }
                 if (!intersects)
                     intersects = (collider.ClosestPoint(center) - center).sqrMagnitude <= radiusSquared;
                 if (isHeld && !isHeldNear)
@@ -91,8 +125,18 @@ namespace LevelKit
             }
 
             if (!outline) CreateOutline();
-            for (int i = 0; i < vertices.Length; i++) vertices[i] = CirclePoint(BoundaryCenter, radius, i);
-            outline.SetPositions(vertices);
+            if (useRoom)
+            {
+                outline.SetPosition(0, new Vector3(room.xMin, room.yMin, origin.z));
+                outline.SetPosition(1, new Vector3(room.xMax, room.yMin, origin.z));
+                outline.SetPosition(2, new Vector3(room.xMax, room.yMax, origin.z));
+                outline.SetPosition(3, new Vector3(room.xMin, room.yMax, origin.z));
+            }
+            else
+            {
+                for (int i = 0; i < vertices.Length; i++) vertices[i] = CirclePoint(BoundaryCenter, radius, i);
+                outline.SetPositions(vertices);
+            }
             var color = outlineColor;
             color.a *= Mathf.Clamp01(remaining / Mathf.Min(0.18f, warningSeconds));
             outline.startColor = outline.endColor = color;
@@ -120,9 +164,10 @@ namespace LevelKit
             outline = visual.AddComponent<LineRenderer>();
             outline.loop = true;
             outline.useWorldSpace = true;
-            outline.positionCount = Segments;
+            outline.positionCount = useRoom ? 4 : Segments;
             outline.startWidth = outline.endWidth = outlineWidth;
-            outline.sortingOrder = 45;
+            outline.sortingLayerName = "Interaction";
+            outline.sortingOrder = 1;
             outline.shadowCastingMode = ShadowCastingMode.Off;
             outline.receiveShadows = false;
             outline.sharedMaterial = outlineMaterial;
@@ -144,6 +189,13 @@ namespace LevelKit
             var old = Gizmos.color;
             Gizmos.color = outlineColor;
             Vector3 center = (Application.isPlaying && TryGetComponent<ManipulableBlock>(out _) ? origin : transform.position) + (Vector3)centerOffset;
+            if (FindRoom(Application.isPlaying ? origin : transform.position, out var area))
+            {
+                Gizmos.DrawWireCube(new Vector3(area.center.x, area.center.y, center.z),
+                    new Vector3(area.width, area.height, 0f));
+                Gizmos.color = old;
+                return;
+            }
             var previous = CirclePoint(center, radius, Segments - 1);
             for (int i = 0; i < Segments; i++)
             {

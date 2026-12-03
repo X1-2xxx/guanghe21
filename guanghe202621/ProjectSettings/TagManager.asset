@@ -38,6 +38,33 @@ TagManager:
   - 
   - 
   m_SortingLayers:
+  - name: Scenery
+    uniqueID: 1734100000
+    locked: 0
+  - name: Architecture
+    uniqueID: 1734100001
+    locked: 0
+  - name: Terrain
+    uniqueID: 1734100002
+    locked: 0
+  - name: Decoration
+    uniqueID: 1734100003
+    locked: 0
+  - name: Mechanisms
+    uniqueID: 1734100004
+    locked: 0
+  - name: Blocks
+    uniqueID: 1734100005
+    locked: 0
+  - name: Pickups
+    uniqueID: 1734100006
+    locked: 0
+  - name: Characters
+    uniqueID: 1734100007
+    locked: 0
+  - name: Interaction
+    uniqueID: 1734100008
+    locked: 0
   - name: Default
     uniqueID: 0
     locked: 0

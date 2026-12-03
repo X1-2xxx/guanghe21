@@ -11,7 +11,6 @@ namespace LevelKit
         [SerializeField, HideInInspector] private SpriteRenderer marker;
         [SerializeField] private SpriteRenderer wood;
         [SerializeField] private Transform flame;
-        [SerializeField] private CameraTarget cameraTarget;
         [SerializeField, Min(0.05f), Tooltip("水平中心对齐时允许的脚部高度误差；不再用身体边缘接触来触发停步。")] private float reachRadius = 0.4f;
         [Header("Flame Animation")]
         [SerializeField, Min(0f)] private float igniteSeconds = 0.25f;
@@ -29,7 +28,6 @@ namespace LevelKit
         internal bool IsCurrent => isCurrent;
         internal float ReachRadius => reachRadius;
         internal Vector2 Position => transform.position;
-        internal CameraTarget CameraTarget => cameraTarget;
 
         /// <summary>Pure center-line arrival check; leaves all movement and gravity to the player controller.</summary>
         public static bool HasReachedCenter(Vector2 fromFeet, Vector2 toFeet, Vector2 marker, float verticalTolerance, out float progress)

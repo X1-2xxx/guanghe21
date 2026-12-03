@@ -594,7 +594,7 @@ namespace GamePresentation
         internal void PlayRoomCamera(string key)
         {
             if (!Scene || !Scene.player) return;
-            if (string.IsNullOrWhiteSpace(key)) { Scene.player.EnterRoomCamera(Scene.entranceCamera, refreshSide: true); return; }
+            if (string.IsNullOrWhiteSpace(key)) { Scene.player.RefreshCameraRegion(); return; }
             var target = Scene.FindCameraTarget(key);
             if (target?.value) Scene.player.EnterNarrativeCamera(target.value, .8f);
             else Debug.LogError("剧情关卡镜头缺少目标：" + key, Scene);

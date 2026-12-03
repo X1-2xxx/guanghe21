@@ -13,7 +13,7 @@ namespace LevelKit
         [SerializeField] private SpriteRenderer defaultBackground;
         [SerializeField, Min(0f)] private float fadeSeconds = 0.7f;
         [Tooltip("Background roots are spaced by 10 sorting orders, leaving room for child scenery.")]
-        [SerializeField] private int firstSortingOrder = -200;
+        [SerializeField] private int firstSortingOrder = 0;
 
         private readonly List<BackgroundZone> zones = new List<BackgroundZone>();
         private SpriteRenderer[] layers;

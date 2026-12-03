@@ -7,6 +7,10 @@ namespace LevelKit
     {
         private const float Skin = 0.015f;
         private const float GroundProbe = 0.075f;
+        private const float RunupDropProbe = 0.20f;
+        private const float MaxRunupSlopeAngle = 15f;
+        private static readonly float RunupMinNormalY = Mathf.Cos(MaxRunupSlopeAngle * Mathf.Deg2Rad);
+        private const float FlatNormalTolerance = 0.02f;
         private const float JumpWindup = 0.14f;
         private const float ImpactPause = 0.15f;
         private const float HeightTolerance = 0.001f;
@@ -15,6 +19,7 @@ namespace LevelKit
         private readonly Rigidbody2D body;
         private readonly CapsuleCollider2D capsule;
         private readonly List<RaycastHit2D> hits = new List<RaycastHit2D>();
+        private readonly List<ContactPoint2D> contacts = new List<ContactPoint2D>();
         private readonly ContactFilter2D solids;
         private readonly float walkableNormal;
 
@@ -29,6 +34,44 @@ namespace LevelKit
         public void ResetBedBounceChain() => ConsecutiveBedBounces = 0;
 
         internal bool AudioGrounded => plan != null ? !plan.IsJump : !risingFromLaunch && FindSupport(body.position, GroundProbe, out _);
+
+        internal bool HasFlatRunupSupport(int direction, float stride)
+        {
+            if (plan != null || risingFromLaunch || launchedJumpInProgress)
+                return false;
+
+            // Keep the runup over small drops and shallow downhill seams with ground just below.
+            float probe = body.linearVelocityY <= 0f ? RunupDropProbe : GroundProbe;
+            if (!FindSupport(body.position, probe, out var support) || support.normal.y < RunupMinNormalY)
+                return false;
+
+            // The next step can already be on a slope while the capsule still rests on level ground.
+            return !FindBlockingHit(body.position, new Vector2(direction, 0f), stride + Skin, out var ahead) ||
+                   !IsWalkable(ahead.normal) || ahead.normal.y >= RunupMinNormalY;
+        }
+
+        internal bool IsSlidingDownSteepSlope(int direction)
+        {
+            if (plan != null || risingFromLaunch || body.linearVelocityY > 0f) return false;
+
+            float footTop = capsule.bounds.center.y;
+            capsule.GetContacts(solids, contacts);
+            foreach (var contact in contacts)
+                if (contact.point.y <= footTop && IsSteepDownhill(contact.normal, direction))
+                    return true;
+
+            // Catch a descent before a thin or rotating slope briefly loses contact.
+            capsule.Cast(body.position, body.rotation, Vector2.down, solids, hits, GroundProbe);
+            foreach (var hit in hits)
+            {
+                if (hit.point.y > footTop || hit.normal.y <= .15f) continue;
+                return IsSteepDownhill(hit.normal, direction);
+            }
+            return false;
+        }
+
+        private bool IsSteepDownhill(Vector2 normal, int direction) =>
+            normal.y > .15f && !IsWalkable(normal) && normal.x * direction > FlatNormalTolerance;
 
         // A real, walkable support with settled relative velocity; a scripted movement plan is not a landing.
         internal bool HasSettledSupport
@@ -106,7 +149,7 @@ namespace LevelKit
                 }
                 Vector2 normal = blocked ? obstacle.normal : support.normal;
                 Vector2 next = probe + Vector2.right * stride;
-                if (IsWalkable(normal) && Mathf.Abs(normal.x) > .02f) next.y -= stride * normal.x / normal.y;
+                if (IsWalkable(normal) && Mathf.Abs(normal.x) > FlatNormalTolerance) next.y -= stride * normal.x / normal.y;
                 if (!FindSupport(next, stepHeight + GroundProbe, out var landing)) return false;
                 float nextY = next.y - landing.distance + Skin;
                 if (nextY - probe.y > stepHeight + HeightTolerance + Skin) return false;
@@ -131,6 +174,8 @@ namespace LevelKit
             RaycastHit2D support = default;
             bool grounded = !risingFromLaunch && FindSupport(origin, GroundProbe, out support);
             bool facingObstacle = FindBlockingHit(origin, forward, stride + Skin, out var obstacle);
+            if (grounded && FindBlockingHit(origin, forward, stride + .12f, out var bridgeEdge) &&
+                TryHopOntoBridgeLog(bridgeEdge, support.rigidbody, stepHeight)) return;
 
             if (facingObstacle && TryImpact(obstacle, forward))
             {
@@ -165,6 +210,24 @@ namespace LevelKit
             }
 
             body.linearVelocityX = direction * Mathf.Min(speed, Mathf.Max(0f, obstacle.distance - Skin) / deltaTime);
+        }
+
+        private bool TryHopOntoBridgeLog(RaycastHit2D obstacle, Rigidbody2D support, float stepHeight)
+        {
+            if (!obstacle.rigidbody || obstacle.rigidbody == support || !obstacle.rigidbody.TryGetComponent<DominoTree>(out var log) || !log.IsHorizontalBridgeLog)
+                return false;
+
+            float rise = obstacle.collider.bounds.max.y - capsule.bounds.min.y;
+            if (rise < -.03f || rise > stepHeight + .2f) return false;
+            if (rise <= GroundProbe && support && support.TryGetComponent<DominoTree>(out var currentLog) &&
+                currentLog.IsHorizontalBridgeLog) return false;
+
+            // Clear the short edge while letting normal physics carry the character onto the log.
+            float gravity = -Physics2D.gravity.y * body.gravityScale;
+            if (gravity <= 0f) return false;
+            body.linearVelocityX = 0f;
+            LaunchUpwards(Mathf.Sqrt(2f * gravity * Mathf.Max(.28f, rise + .2f)));
+            return true;
         }
 
         public void Cancel(bool preserveVerticalVelocity = false)
@@ -232,7 +295,7 @@ namespace LevelKit
 
         private void DriveOnSurface(float horizontal, bool grounded, Vector2 normal)
         {
-            if (grounded && Mathf.Abs(normal.x) > 0.02f && IsWalkable(normal))
+            if (grounded && Mathf.Abs(normal.x) > FlatNormalTolerance && IsWalkable(normal))
             {
                 body.linearVelocity = new Vector2(horizontal, -horizontal * normal.x / normal.y);
                 return;
@@ -312,8 +375,14 @@ namespace LevelKit
                 bool wall = !IsWalkable(blocker.normal);
                 Cancel();
                 body.linearVelocityX = 0f;
-                if (wall)
-                    player.HitWall(player.WalkDirection, ObstacleReason(blocker));
+                if (!wall) return true;
+
+                float direction = Mathf.Sign(delta.x);
+                if (Mathf.Abs(delta.x) > HeightTolerance &&
+                    blocker.normal.x * direction < -Mathf.Abs(blocker.normal.y) &&
+                    TryImpact(blocker, Vector2.right * direction)) return true;
+
+                player.HitWall(player.WalkDirection, ObstacleReason(blocker));
                 return true;
             }
 
@@ -321,9 +390,29 @@ namespace LevelKit
             return true;
         }
 
+        internal void TryBedBounceImpact(float deltaTime)
+        {
+            if (impactRemaining > 0f)
+            {
+                impactRemaining -= deltaTime;
+                return;
+            }
+            if (!player.CanUseRunImpact) return;
+
+            Vector2 motion = body.linearVelocity * deltaTime;
+            float direction = player.WalkDirection;
+            if (motion.x * direction <= HeightTolerance) return;
+
+            Vector2 forward = new Vector2(direction, 0f);
+            float distance = motion.magnitude;
+            if (FindBlockingHit(body.position, motion / distance, distance + Skin, out var obstacle) &&
+                obstacle.normal.x * direction < -Mathf.Abs(obstacle.normal.y) && TryImpact(obstacle, forward))
+                body.linearVelocityX = 0f;
+        }
+
         private bool TryImpact(RaycastHit2D obstacle, Vector2 direction)
         {
-            var target = player.BreakEnabled ? obstacle.collider.GetComponentInParent<IBreakable>() : null;
+            var target = player.CanUseRunImpact ? obstacle.collider.GetComponentInParent<IBreakable>() : null;
             if (target == null)
             {
                 ClearImpact();
@@ -333,7 +422,11 @@ namespace LevelKit
 
             lastTarget = target;
             hitAccepted = target.TryBreak(player, obstacle.point, direction);
-            if (hitAccepted) impactRemaining = ImpactPause;
+            if (hitAccepted)
+            {
+                impactRemaining = ImpactPause;
+                player.PlayLanceThrust();
+            }
             return hitAccepted;
         }
 

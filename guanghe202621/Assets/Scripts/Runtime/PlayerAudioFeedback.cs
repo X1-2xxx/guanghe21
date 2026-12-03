@@ -6,13 +6,16 @@ namespace LevelKit
     [DisallowMultipleComponent, RequireComponent(typeof(PlayerActionController))]
     public sealed class PlayerAudioFeedback : MonoBehaviour
     {
-        [SerializeField, Min(.1f)] private float strideDistance = .65f;
+        // Two steps per cycle at the default Walk and Run speeds.
+        internal const float DefaultWalkStepDistance = 1.33f;
+        [SerializeField, Min(.1f)] private float walkStepDistance = DefaultWalkStepDistance;
+        [SerializeField, Min(.1f)] private float runStepDistance = .93f;
         [SerializeField, Min(.05f)] private float minimumStepInterval = .14f;
         private PlayerActionController player;
         private Rigidbody2D body;
         private Vector2 previous;
         private bool sampled, wasGrounded;
-        private float distance, lastStep = -10f, airborneSeconds, fallSpeed;
+        private float stepProgress, lastStep = -10f, airborneSeconds, fallSpeed;
 
         private void Awake() { player = GetComponent<PlayerActionController>(); body = GetComponent<Rigidbody2D>(); }
         private void OnEnable() => sampled = false;
@@ -35,24 +38,28 @@ namespace LevelKit
             {
                 airborneSeconds += Time.fixedDeltaTime;
                 fallSpeed = Mathf.Max(fallSpeed, -delta.y / Time.fixedDeltaTime, -body.linearVelocityY);
-                distance = 0f;
+                stepProgress = 0f;
             }
             else
             {
                 if (!wasGrounded && airborneSeconds >= .1f && fallSpeed >= .5f)
                     GameEventCenter.RequestSfx(GameplaySfx.JumpLanding);
                 airborneSeconds = fallSpeed = 0f;
-                if (Mathf.Abs(delta.x) > .001f && !player.IsJumping && !player.IsWallStopping)
+                float forwardTravel = delta.x * player.WalkDirection;
+                if (wasGrounded && player.IsActing && forwardTravel > .001f &&
+                    !player.IsJumping && !player.IsWallStopping)
                 {
-                    distance += Mathf.Abs(delta.x);
-                    if (distance >= strideDistance && Time.time - lastStep >= minimumStepInterval)
+                    float stepDistance = Mathf.Lerp(walkStepDistance, runStepDistance, player.FootstepRunBlend);
+                    stepProgress += forwardTravel / stepDistance;
+                    if (stepProgress >= 1f && Time.time - lastStep >= minimumStepInterval)
                     {
-                        distance %= strideDistance; lastStep = Time.time;
+                        stepProgress %= 1f;
+                        lastStep = Time.time;
                         // A dedicated dash cue can be supplied later; ordinary steps remain until then.
                         GameEventCenter.RequestSfx(player.BreakEnabled ? GameplaySfx.Dash : GameplaySfx.Footstep);
                     }
                 }
-                else distance = 0f;
+                else stepProgress = 0f;
             }
             wasGrounded = grounded;
         }
@@ -60,7 +67,7 @@ namespace LevelKit
         private void ResetSample(Vector2 position, bool grounded)
         {
             previous = position; wasGrounded = grounded; sampled = true;
-            distance = airborneSeconds = fallSpeed = 0f;
+            stepProgress = airborneSeconds = fallSpeed = 0f;
         }
     }
 }
