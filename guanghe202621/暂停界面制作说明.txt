@@ -8,18 +8,20 @@ PausePanel / PauseBook 是整本书。BookBase 使用重新导入的 IMG_1329 �
 Decorations 下的 GoldFeather、Envelope、PortraitPhoto、SwordInStone、KnightShield、Quill
 分别是羽毛、信封、照片、石中剑、盾牌、羽毛笔；都使用单独的小素材。
 ReturnToMenuButton / HomeTagArtwork 是回家吊牌。
-PauseSettingsButton 是唱片音乐页签；SfxSettingsButton 是竖琴音效页签。
+MusicVolumeSlider / HandleSlideArea / PauseSettingsButton 是唱片音乐滑块；
+SfxVolumeSlider / HandleSlideArea / SfxSettingsButton 是竖琴音效滑块。
 可分别给这些物体添加动画或特效。装饰 Image 已关闭 Raycast Target，避免挡住按钮。
 
 2. 按钮功能
 右侧木牌：存档、操作说明、重置关卡。
 吊牌：返回主菜单，先显示确认框。
 右下角弯箭头：继续游戏，也可按 Esc。
-顶部唱片：音乐音量；顶部竖琴：音效音量。两者复用原来的音量滑条和音频逻辑。
-设置、说明、确认和存档面板保留为书本的同级弹窗；运行时打开会置于最上层。
+顶部唱片：音乐音量；顶部竖琴：音效音量。直接上下拖动图标，上移增大、下移减小。
+使用原生 UGUI Slider 和原来的音频保存逻辑，暂停时也能拖动，不打开二级菜单。
+说明、确认和存档面板保留为书本的同级弹窗；运行时打开会置于最上层。
 
 3. 道具与文字
-左页从上到下：跑鞋、跳跃键、硬纸板。
+左页从上到下：硬纸板、空格跳跃键、跑鞋。
 每个道具根物体包含自己的名称、问号和解锁图标，便于整体做特效。
 保留原有 ItemSlotUI、TooltipTrigger 和拾取解锁接口。
 未解锁名称仍留空，图标为问号；解锁后恢复名称、道具图和详细说明。
@@ -27,6 +29,8 @@ PauseSettingsButton 是唱片音乐页签；SfxSettingsButton 是竖琴音效页
 
 4. 程序对接
 原有 GameUIPanel 功能引用、SaveGameMenuEntry 及确认弹窗引用已保留。
-新增 PauseAudioTabs 仅切换音乐/音效控件，不修改音量值、不替换其他按钮监听。
+GameFlowTemplate 从暂停根查找并绑定两条原音量滑条，不再依赖二级设置面板。
+旧 PauseAudioTabs 组件已从预制体移除；图标上的旧 Button 已禁用，拖动由父级 Slider 处理。
+原 SettingsPanel 保持关闭，仅留作旧配置兼容；主菜单的音量设置仍保持原来的方式。
 没有运行时重建或覆盖美术布局的逻辑。后续修改请保存预制体；仅在场景调整时，
 需要把相应 Override 应用回预制体，其他使用该预制体的场景才能一起更新。

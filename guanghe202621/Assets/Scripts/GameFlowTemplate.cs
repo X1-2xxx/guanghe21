@@ -313,7 +313,8 @@ public sealed class GameFlowTemplate : MonoBehaviour
     {
         if (audioManager == null) return;
         BindVolumeSliders(settingsPanel);
-        BindVolumeSliders(pauseSettingsPanel);
+        // 暂停音量直接放在书本顶部，从暂停根查找，移动控件后仍沿用原音频回调。
+        BindVolumeSliders(pausePanel);
     }
 
     private void BindVolumeSliders(GameObject panel)
