@@ -4,7 +4,7 @@ using UnityEngine.Tilemaps;
 
 namespace LevelKit
 {
-    internal sealed class BlockGlue
+    internal sealed partial class BlockGlue
     {
         private const float GlueDistance = 0.18f;
         private const float MaxOverlap = 0.06f;

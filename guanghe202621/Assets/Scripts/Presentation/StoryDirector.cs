@@ -4,7 +4,7 @@ using UnityEngine;
 namespace GamePresentation
 {
     /// <summary>数据驱动的剧情节点播放器；对白、选项、等待信号和镜头不混入角色控制器。</summary>
-    public sealed class StoryDirector
+    public sealed partial class StoryDirector
     {
         private readonly PresentationRuntime host;
         private readonly Queue<string> pending = new Queue<string>();
@@ -13,6 +13,7 @@ namespace GamePresentation
         private readonly HashSet<string> received = new HashSet<string>();
         private StoryEpisode episode;
         private StoryStep step;
+        private StoryStep saveDialogueStep;
         private float remaining;
         private bool deferredNext;
         private int enteredFrame;
@@ -144,6 +145,7 @@ namespace GamePresentation
                 if (string.IsNullOrEmpty(id)) { Finish(); return; }
                 step = episode.steps.Find(s => s.id == id);
                 if (step == null) { Debug.LogError("剧情节点不存在：" + episode.id + "/" + id, host); Finish(); return; }
+                if (step.kind == StoryStepKind.Dialogue) saveDialogueStep = step;
                 bool formal = step.kind == StoryStepKind.Dialogue || step.kind == StoryStepKind.Choice;
                 if (formal && !formalSegmentActive && !skipDelay && !ownsWorldPause && !host.Scene.player.IsInConversation && host.CheckpointPauseSeconds > 0f)
                 {
@@ -258,6 +260,7 @@ namespace GamePresentation
             SetWorldPaused(false); checkpointPauseRemaining = 0f; delayedEntry = null; formalSegmentActive = false;
             episode = null; step = null; ResetOnly = false; deferredNext = false;
             pending.Clear(); completed.Clear(); scheduled.Clear();
+            saveDialogueStep = null;
             received.Clear();
             host.storyView.Hide(); host.storyView.SetResetHint(false); host.InterruptBubble();
             host.storyView.ResetDialogueMemory();

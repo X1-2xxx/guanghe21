@@ -110,6 +110,9 @@ MonoBehaviour:
   lockedIcon: {fileID: 1734391876437500897}
   unlockedIcon: {fileID: 8420388243279960672}
   tooltip: {fileID: 8892616404545764032}
+  itemNameText: {fileID: 6516529136361447982}
+  lockedName: ""
+  unlockedName: "\u9A7D\u8F9B\u96BE\u5F97"
 --- !u!1 &1542030321133422876
 GameObject:
   m_ObjectHideFlags: 0
@@ -338,7 +341,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u9A7D\u8F9B\u96BE\u5F97"
+  m_Text: ""
 --- !u!1 &2020298565391655852
 GameObject:
   m_ObjectHideFlags: 0
@@ -597,7 +600,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u8DF3\u8DC3\u952E"
+  m_Text: ""
 --- !u!1 &5859008577956394394
 GameObject:
   m_ObjectHideFlags: 0
@@ -708,6 +711,9 @@ MonoBehaviour:
   lockedIcon: {fileID: 5935970461710674270}
   unlockedIcon: {fileID: 1542030321133422876}
   tooltip: {fileID: 6283424002618901145}
+  itemNameText: {fileID: 6367439517852458665}
+  lockedName: ""
+  unlockedName: "\u8DF3\u8DC3\u952E"
 --- !u!1 &5935970461710674270
 GameObject:
   m_ObjectHideFlags: 0
@@ -861,7 +867,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u786C\u7EB8\u677F"
+  m_Text: ""
 --- !u!1 &8293478858235639217
 GameObject:
   m_ObjectHideFlags: 0
@@ -1122,3 +1128,6 @@ MonoBehaviour:
   lockedIcon: {fileID: 2020298565391655852}
   unlockedIcon: {fileID: 8293478858235639217}
   tooltip: {fileID: 4735924189401373545}
+  itemNameText: {fileID: 9029711886402717321}
+  lockedName: ""
+  unlockedName: "\u786C\u7EB8\u677F"

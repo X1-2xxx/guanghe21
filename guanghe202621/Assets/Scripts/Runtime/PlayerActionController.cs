@@ -10,7 +10,7 @@ namespace LevelKit
     [DefaultExecutionOrder(-20), DisallowMultipleComponent]
     [RequireComponent(typeof(Rigidbody2D), typeof(CapsuleCollider2D), typeof(SpriteRenderer))]
     [AddComponentMenu("Level Kit/Player Action Controller")]
-    public sealed class PlayerActionController : MonoBehaviour
+    public sealed partial class PlayerActionController : MonoBehaviour
     {
         public enum WallStopReason { ObstacleTooHigh, SlopeTooSteep, ClearanceBlocked }
         private enum Reaction { None, WallStop, Respawn }

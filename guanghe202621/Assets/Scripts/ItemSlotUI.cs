@@ -1,6 +1,7 @@
 using UnityEngine;
+using UnityEngine.UI;
 
-/// <summary>把道具状态映射为问号、道具图标和悬浮说明，不负责拾取或角色能力实现。</summary>
+/// <summary>按解锁状态显示预制体配置的名称、图标和悬浮说明。</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(TooltipTrigger))]
 public sealed class ItemSlotUI : MonoBehaviour
@@ -9,6 +10,9 @@ public sealed class ItemSlotUI : MonoBehaviour
     [SerializeField, InspectorName("未解锁：问号物体")] private GameObject lockedIcon;
     [SerializeField, InspectorName("已解锁：道具图片物体")] private GameObject unlockedIcon;
     [SerializeField, InspectorName("该框的悬浮提示")] private TooltipTrigger tooltip;
+    [SerializeField, InspectorName("道具名称文字")] private Text itemNameText;
+    [SerializeField, InspectorName("未解锁显示的名称（留空不显示）")] private string lockedName = string.Empty;
+    [SerializeField, InspectorName("解锁后显示的名称")] private string unlockedName;
 
     public GameItemId ItemId => itemId;
 
@@ -16,6 +20,8 @@ public sealed class ItemSlotUI : MonoBehaviour
     {
         if (!Application.isPlaying) return;
         if (tooltip == null) tooltip = GetComponent<TooltipTrigger>();
+        if (itemNameText == null) itemNameText = GetComponentInChildren<Text>(true);
+        if (itemNameText != null && string.IsNullOrEmpty(unlockedName)) unlockedName = itemNameText.text;
         // 面板重新打开和运行中编译时重新订阅，不叠加回调。
         ItemUnlockManager.UnlockStateChanged -= OnUnlockStateChanged;
         ItemUnlockManager.UnlockStateChanged += OnUnlockStateChanged;
@@ -47,8 +53,10 @@ public sealed class ItemSlotUI : MonoBehaviour
         }
         if (lockedIcon != null) lockedIcon.SetActive(!unlocked);
         if (unlockedIcon != null) unlockedIcon.SetActive(unlocked);
+        // 未解锁文字由预制体决定，不把美术留空的名称重新覆盖成问号。
+        if (itemNameText != null) itemNameText.text = unlocked ? unlockedName : lockedName;
         if (tooltip != null) tooltip.isUnlocked = unlocked;
-        // 框内名称保持常驻；正在显示的悬浮说明由 TooltipManager 自动刷新。
+        // 沿用名称文字原有的字体、字号和排版；悬浮说明由 TooltipManager 自动刷新。
     }
 
     /// <summary>如需绑定 UnityEvent，也可以调用本方法；普通拾取脚本建议使用管理器静态接口。</summary>

@@ -10313,18 +10313,6 @@ PrefabInstance:
       propertyPath: m_IsActive
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 7703039777878092181, guid: 962b2bf9f4e331e4d91ae0b499f60caf, type: 3}
-      propertyPath: m_AnchoredPosition.x
-      value: 61.09131
-      objectReference: {fileID: 0}
-    - target: {fileID: 7703039777878092181, guid: 962b2bf9f4e331e4d91ae0b499f60caf, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: -3.215332
-      objectReference: {fileID: 0}
-    - target: {fileID: 7863341462861174123, guid: 962b2bf9f4e331e4d91ae0b499f60caf, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: 1.1954346
-      objectReference: {fileID: 0}
     - target: {fileID: 8237277334563499617, guid: 962b2bf9f4e331e4d91ae0b499f60caf, type: 3}
       propertyPath: m_Pivot.x
       value: 0
@@ -10404,10 +10392,6 @@ PrefabInstance:
     - target: {fileID: 8237277334563499617, guid: 962b2bf9f4e331e4d91ae0b499f60caf, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 9201274751397889128, guid: 962b2bf9f4e331e4d91ae0b499f60caf, type: 3}
-      propertyPath: m_AnchoredPosition.y
-      value: -0.37304688
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
