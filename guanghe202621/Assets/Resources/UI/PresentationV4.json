@@ -643,7 +643,7 @@
         },
         {
           "id": "s004",
-          "kind": 1,
+          "kind": 13,
           "speaker": "旁白",
           "expression": 0,
           "innkeeperExpression": 0,
@@ -2125,14 +2125,14 @@
           "speaker": "旁白",
           "expression": 0,
           "innkeeperExpression": 0,
-          "text": "越过树林和跷跷板，取回跳跃能力后，骑士来到旅馆门前，决定歇脚片刻，顺便寻一匹称心的好马。",
+          "text": "越过树林和跷跷板，\n取回跳跃能力后，\n\n骑士来到旅馆门前，\n决定歇脚片刻，\n\n顺便寻一匹称心的好马。",
           "next": "s003",
           "alternate": "",
           "argument": "",
           "showHeadWhileWaiting": false,
           "autoAdvance": true,
           "hidePreviousDialogue": false,
-          "seconds": 4.5,
+          "seconds": 1.8,
           "choices": []
         },
         {

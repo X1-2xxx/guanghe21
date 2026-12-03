@@ -191,7 +191,7 @@ RectTransform:
   m_Father: {fileID: 4690945899785027208}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 0.7, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -346,13 +346,12 @@ RectTransform:
   - {fileID: 9083906897269657060}
   - {fileID: 2877287858492640070}
   - {fileID: 6740671868019390485}
-  - {fileID: 7265288085540008602}
   m_Father: {fileID: 2895518883112535864}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -314.5, y: 393.5}
-  m_SizeDelta: {x: 146, y: 245}
+  m_AnchoredPosition: {x: -277.5, y: 393.5}
+  m_SizeDelta: {x: 460, y: 165}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &5221727009629191116
 MonoBehaviour:
@@ -395,9 +394,9 @@ MonoBehaviour:
     m_DisabledTrigger: Disabled
   m_Interactable: 1
   m_TargetGraphic: {fileID: 8377961242502388841}
-  m_FillRect: {fileID: 3301589572657998584}
+  m_FillRect: {fileID: 0}
   m_HandleRect: {fileID: 1786859336695469153}
-  m_Direction: 2
+  m_Direction: 0
   m_MinValue: 0
   m_MaxValue: 1
   m_WholeNumbers: 0
@@ -1860,6 +1859,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   tipText: "\u4E00\u53CC\u5192\u5145\u201C\u597D\u9A6C\u201D\u7684\u9A6C\u5934\u8DD1\u978B\u3002\u867D\u7136\u7A7F\u4E0A\u540E\u5916\u89C2\u6CA1\u6709\u4EFB\u4F55\u53D8\u5316\uFF0C\u4F46\u51B2\u950B\u65F6\u53EF\u4EE5\u76F4\u63A5\u649E\u788E\u5E26\u88C2\u7F1D\u7684\u8106\u5F31\u5899\u4F53\u3002"
   isUnlocked: 0
+  centerFirstLine: 0
 --- !u!114 &990400000000000003
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2017,7 +2017,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &9083906897269657060
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2209,8 +2209,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 34629ec530194c448f376b7ce955d992, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::TooltipTrigger
-  tipText: "\u8C03\u8282\u97F3\u4E50\u97F3\u91CF"
+  tipText: "\u97F3\u4E50\u97F3\u91CF\n\u5411\u53F3\u62D6\u52A8\uFF1A\u589E\u5927\n\u5411\u5DE6\u62D6\u52A8\uFF1A\u51CF\u5C0F"
   isUnlocked: 1
+  centerFirstLine: 1
 --- !u!1 &2270223481201630644
 GameObject:
   m_ObjectHideFlags: 0
@@ -2380,6 +2381,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   tipText: "\u7528\u80F6\u6C34\u548C\u786C\u7EB8\u677F\u628A\u76F8\u90BB\u7684\u4E24\u4E2A\u7269\u54C1\u8FDE\u63A5\u56FA\u5B9A\u5728\u4E00\u8D77\u3002\u6276\u4F4F\u7269\u5757\u9760\u8FD1\u63A5\u7F1D\u5904\u70B9\u53F3\u952E\u8D34\u5408\uFF0C\u7A7A\u624B\u53F3\u952E\u70B9\u51FB\u8FDE\u63A5\u5904\u53EF\u62C6\u5F00\u3002"
   isUnlocked: 0
+  centerFirstLine: 0
 --- !u!114 &990400000000000001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3150,6 +3152,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TooltipTrigger
   tipText: "\u8FD4\u56DE\u4E3B\u83DC\u5355\uFF08\u4F1A\u5148\u786E\u8BA4\uFF09"
   isUnlocked: 1
+  centerFirstLine: 0
 --- !u!1 &3952902143303293856
 GameObject:
   m_ObjectHideFlags: 0
@@ -4037,7 +4040,7 @@ RectTransform:
   m_Father: {fileID: 2877287858492640070}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
+  m_AnchorMax: {x: 0.7, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -4096,7 +4099,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &4760819591244173419
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4344,6 +4347,8 @@ RectTransform:
   - {fileID: 7863341462861174123}
   - {fileID: 92075466055357598}
   - {fileID: 2899590783274820167}
+  - {fileID: 7265288085540008602}
+  - {fileID: 6561693715314663386}
   m_Father: {fileID: 8237277334563499617}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -4366,7 +4371,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2877287858492640070
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4500,13 +4505,12 @@ RectTransform:
   - {fileID: 4760819591244173419}
   - {fileID: 4690945899785027208}
   - {fileID: 8819915830821565901}
-  - {fileID: 6561693715314663386}
   m_Father: {fileID: 2895518883112535864}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 107.5, y: 408.5}
-  m_SizeDelta: {x: 146, y: 245}
+  m_AnchoredPosition: {x: 172.5, y: 393.5}
+  m_SizeDelta: {x: 336, y: 165}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &7824023871981212844
 MonoBehaviour:
@@ -4549,9 +4553,9 @@ MonoBehaviour:
     m_DisabledTrigger: Disabled
   m_Interactable: 1
   m_TargetGraphic: {fileID: 4544632242890238274}
-  m_FillRect: {fileID: 3423943928904667762}
+  m_FillRect: {fileID: 0}
   m_HandleRect: {fileID: 7301404922866986062}
-  m_Direction: 2
+  m_Direction: 0
   m_MinValue: 0
   m_MaxValue: 1
   m_WholeNumbers: 0
@@ -4812,6 +4816,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   tipText: "\u4E0D\u77E5\u4E3A\u4F55\u6389\u5728\u8DEF\u8FB9\u7684\u5B9E\u4F53\u6309\u952E\u3002\u6361\u56DE\u540E\uFF0C\u4E3B\u89D2\u91CD\u65B0\u83B7\u5F97\u8DF3\u8DC3\u80FD\u529B\uFF0C\u80FD\u591F\u8D8A\u8FC7\u4E00\u5B9A\u9AD8\u5EA6\u7684\u53F0\u9636\u4E0E\u5C0F\u6BB5\u7F3A\u53E3\u3002\uFF08\u7EC8\u4E8E\u50CF\u4E2A\u6B63\u7ECF\u6A2A\u7248\u6E38\u620F\u89D2\u8272\u4E86\u3002\uFF09"
   isUnlocked: 0
+  centerFirstLine: 0
 --- !u!114 &990400000000000002
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4846,7 +4851,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &4690945899785027208
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4945,7 +4950,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.2
-  m_Text: "\u5B58\u6863"
+  m_Text: "\u4FDD\u5B58\u6E38\u620F"
 --- !u!1 &7701825617796491372
 GameObject:
   m_ObjectHideFlags: 0
@@ -5205,7 +5210,7 @@ GameObject:
   - component: {fileID: 4073167742485137105}
   - component: {fileID: 1499430252618663442}
   m_Layer: 5
-  m_Name: VolumeLabel
+  m_Name: SfxVolumeHint
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5223,12 +5228,12 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2899590783274820167}
+  m_Father: {fileID: 2895518883112535864}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 110, y: 12}
-  m_SizeDelta: {x: 94, y: 48}
+  m_AnchoredPosition: {x: 207.5, y: 293.5}
+  m_SizeDelta: {x: 260, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4073167742485137105
 CanvasRenderer:
@@ -5251,7 +5256,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.92, b: 0.78, a: 1}
+  m_Color: {r: 0.26, g: 0.13, b: 0.1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -5260,7 +5265,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: 055a807be4bc9aa43a74b20d9d522d3c, type: 3}
-    m_FontSize: 25
+    m_FontSize: 20
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
@@ -5271,7 +5276,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u97F3\u6548"
+  m_Text: "\u97F3\u6548\uFF1A\u5411\u5DE6\u51CF\u5C0F\uFF0C\u5411\u53F3\u589E\u5927"
 --- !u!1 &8167367302835238567
 GameObject:
   m_ObjectHideFlags: 0
@@ -5605,8 +5610,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 34629ec530194c448f376b7ce955d992, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::TooltipTrigger
-  tipText: "\u8C03\u8282\u97F3\u6548\u97F3\u91CF"
+  tipText: "\u97F3\u6548\u97F3\u91CF\n\u5411\u53F3\u62D6\u52A8\uFF1A\u589E\u5927\n\u5411\u5DE6\u62D6\u52A8\uFF1A\u51CF\u5C0F"
   isUnlocked: 1
+  centerFirstLine: 1
 --- !u!1 &8287248064133129663
 GameObject:
   m_ObjectHideFlags: 0
@@ -5619,7 +5625,7 @@ GameObject:
   - component: {fileID: 3160436331741456320}
   - component: {fileID: 2878999207333530944}
   m_Layer: 5
-  m_Name: VolumeLabel
+  m_Name: MusicVolumeHint
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -5637,12 +5643,12 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 92075466055357598}
+  m_Father: {fileID: 2895518883112535864}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 110, y: 12}
-  m_SizeDelta: {x: 94, y: 48}
+  m_AnchoredPosition: {x: -137.5, y: 293.5}
+  m_SizeDelta: {x: 260, y: 40}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &3160436331741456320
 CanvasRenderer:
@@ -5665,7 +5671,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Text
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 0.92, b: 0.78, a: 1}
+  m_Color: {r: 0.26, g: 0.13, b: 0.1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -5674,7 +5680,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: 055a807be4bc9aa43a74b20d9d522d3c, type: 3}
-    m_FontSize: 25
+    m_FontSize: 20
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
@@ -5685,7 +5691,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u97F3\u4E50"
+  m_Text: "\u97F3\u4E50\uFF1A\u5411\u5DE6\u51CF\u5C0F\uFF0C\u5411\u53F3\u589E\u5927"
 --- !u!1 &8329211467698963028
 GameObject:
   m_ObjectHideFlags: 0
@@ -6032,7 +6038,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 146, y: 80}
+  m_SizeDelta: {x: 210, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &8715151234994426396
 GameObject:
@@ -6245,6 +6251,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TooltipTrigger
   tipText: "\u7EE7\u7EED\u6E38\u620F\uFF08Esc\uFF09"
   isUnlocked: 1
+  centerFirstLine: 0
 --- !u!1 &9000440202627615903
 GameObject:
   m_ObjectHideFlags: 0
@@ -6279,7 +6286,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 146, y: 80}
+  m_SizeDelta: {x: 330, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1001 &6988101154666558281
 PrefabInstance:

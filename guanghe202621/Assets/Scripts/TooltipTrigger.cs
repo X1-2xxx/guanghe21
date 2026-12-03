@@ -9,8 +9,10 @@ public sealed class TooltipTrigger : MonoBehaviour, IPointerEnterHandler, IPoint
 {
     [TextArea(2, 6), InspectorName("提示内容")] public string tipText;
     [InspectorName("已经解锁")] public bool isUnlocked = true;
+    [SerializeField, InspectorName("第一行作为居中标题")] private bool centerFirstLine;
 
     public string DisplayText => isUnlocked ? tipText : "【尚未解锁】";
+    public bool CenterFirstLine => centerFirstLine && isUnlocked;
 
     private void OnEnable()
     {

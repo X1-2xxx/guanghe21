@@ -231,8 +231,9 @@ namespace GamePresentation
             pagedText = target;
             target.horizontalOverflow = HorizontalWrapMode.Overflow;
             Canvas.ForceUpdateCanvases();
-            int maxLines = target == skySubtitleText ? 4 : 2;
-            textPages = LayoutFor(target).Paginate(text, Mathf.Max(1f, target.rectTransform.rect.height - 4f), maxLines);
+            bool skySubtitle = target == skySubtitleText;
+            int maxLines = skySubtitle ? 3 : 2;
+            textPages = LayoutFor(target).Paginate(text, Mathf.Max(1f, target.rectTransform.rect.height - 4f), maxLines, skySubtitle);
             pageIndex = 0;
             ShowPage(textPages.Count > 0 ? textPages[0] : string.Empty);
         }

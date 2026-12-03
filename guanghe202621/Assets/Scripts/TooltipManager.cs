@@ -12,6 +12,7 @@ public sealed class TooltipManager : MonoBehaviour
 
     [Header("预制体中的显示组件")]
     [SerializeField, InspectorName("提示文字")] private Text contentText;
+    [SerializeField, InspectorName("居中标题（启用第一行标题时使用）")] private Text titleText;
     [Header("尺寸与位置，单位为 Canvas UI 单位")]
     [SerializeField, InspectorName("鼠标偏移（向右、向下）")] private Vector2 pointerOffset = new Vector2(20f, 20f);
     [SerializeField, Min(1f), InspectorName("最小宽度")] private float minWidth = 120f;
@@ -29,6 +30,7 @@ public sealed class TooltipManager : MonoBehaviour
     private Vector2 pointerPosition;
     private Camera eventCamera;
     private string displayedText;
+    private bool displayedCenteredTitle;
     private Vector2 previousCanvasSize;
     private static readonly HashSet<Object> suppressionOwners = new HashSet<Object>();
 
@@ -95,6 +97,15 @@ public sealed class TooltipManager : MonoBehaviour
         contentText.supportRichText = false;
         contentText.horizontalOverflow = HorizontalWrapMode.Wrap;
         contentText.verticalOverflow = VerticalWrapMode.Truncate;
+        if (titleText)
+        {
+            ApplyFallbackFont(titleText);
+            titleText.supportRichText = false;
+            titleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            titleText.verticalOverflow = VerticalWrapMode.Truncate;
+            titleText.alignment = TextAnchor.MiddleCenter;
+            titleText.gameObject.SetActive(false);
+        }
     }
 
     /// <summary>由 Trigger 传入内容及鼠标位置；锁定状态只影响文字，不改变物品业务状态。</summary>
@@ -162,7 +173,8 @@ public sealed class TooltipManager : MonoBehaviour
             return;
         }
         // 暂停时也跟随鼠标；完全不依赖 Time.timeScale 或协程。
-        if (displayedText != currentTrigger.DisplayText || previousCanvasSize != canvasRect.rect.size)
+        if (displayedText != currentTrigger.DisplayText || displayedCenteredTitle != currentTrigger.CenterFirstLine ||
+            previousCanvasSize != canvasRect.rect.size)
             RefreshContent();
         if (currentTrigger != null) UpdatePosition();
     }
@@ -183,10 +195,19 @@ public sealed class TooltipManager : MonoBehaviour
     {
         displayedText = currentTrigger.DisplayText;
         if (string.IsNullOrWhiteSpace(displayedText)) { Hide(); return; }
-        contentText.text = displayedText;
+        displayedCenteredTitle = currentTrigger.CenterFirstLine;
+        int lineBreak = displayedText.IndexOf('\n');
+        bool separateTitle = titleText && displayedCenteredTitle && lineBreak >= 0;
+        if (titleText)
+        {
+            titleText.gameObject.SetActive(separateTitle);
+            titleText.text = separateTitle ? displayedText.Substring(0, lineBreak).TrimEnd('\r') : string.Empty;
+        }
+        contentText.text = separateTitle ? displayedText.Substring(lineBreak + 1) : displayedText;
         previousCanvasSize = canvasRect.rect.size;
         float availableWidth = Mathf.Max(1f, previousCanvasSize.x - screenMargin * 2f);
-        float width = Mathf.Clamp(contentText.preferredWidth + padding.x,
+        float preferredWidth = Mathf.Max(contentText.preferredWidth, separateTitle ? titleText.preferredWidth : 0f);
+        float width = Mathf.Clamp(preferredWidth + padding.x,
             Mathf.Min(minWidth, availableWidth), Mathf.Min(Mathf.Max(minWidth, maxWidth), availableWidth));
         panelRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
         var textRect = contentText.rectTransform;
@@ -194,9 +215,22 @@ public sealed class TooltipManager : MonoBehaviour
         textRect.anchorMax = Vector2.one;
         textRect.offsetMin = padding * 0.5f;
         textRect.offsetMax = -padding * 0.5f;
+        float titleHeight = 0f;
+        if (separateTitle)
+        {
+            var titleRect = titleText.rectTransform;
+            titleRect.anchorMin = new Vector2(0f, 1f);
+            titleRect.anchorMax = Vector2.one;
+            titleRect.pivot = new Vector2(.5f, 1f);
+            titleRect.sizeDelta = new Vector2(-padding.x, 0f);
+            titleHeight = titleText.preferredHeight;
+            titleRect.sizeDelta = new Vector2(-padding.x, titleHeight);
+            titleRect.anchoredPosition = new Vector2(0f, -padding.y * .5f);
+            textRect.offsetMax = new Vector2(-padding.x * .5f, -padding.y * .5f - titleHeight);
+        }
         float availableHeight = Mathf.Max(1f, previousCanvasSize.y - screenMargin * 2f);
         panelRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical,
-            Mathf.Min(availableHeight, Mathf.Max(1f, contentText.preferredHeight + padding.y)));
+            Mathf.Min(availableHeight, Mathf.Max(1f, titleHeight + contentText.preferredHeight + padding.y)));
     }
 
     private void UpdatePosition()

@@ -41,7 +41,7 @@ namespace GamePresentation
 
         public string Wrap(string text) => string.Join("\n", WrapLines(Normalize(text)));
 
-        public List<string> Paginate(string text, float height, int maxLines)
+        public List<string> Paginate(string text, float height, int maxLines, bool separateSentences = false)
         {
             var pages = new List<string>();
             foreach (string paragraph in ParagraphBreak.Split(Normalize(text)))
@@ -49,7 +49,7 @@ namespace GamePresentation
                 string page = string.Empty;
                 foreach (string sentence in SplitSentences(paragraph.Trim()))
                 {
-                    // 能放下的完整句子一起排版；放不下时整句留到下一页。
+                    // 普通对白允许合并能放下的句子；放不下时整句留到下一页。
                     foreach (string part in SplitLongSentence(sentence, height, maxLines))
                     {
                         string next = page + part;
@@ -59,6 +59,12 @@ namespace GamePresentation
                             page = part.TrimStart();
                         }
                         else page = next;
+                    }
+                    // 天空字幕逐句播放；长句仍复用自然停顿拆分，避免下一页只剩尾字。
+                    if (separateSentences && !string.IsNullOrWhiteSpace(page))
+                    {
+                        pages.Add(Wrap(page.Trim()));
+                        page = string.Empty;
                     }
                 }
                 // 空行是剧本明确的分段要求，不把两个段落重新挤回同一张卡片。
