@@ -26,6 +26,7 @@ namespace LevelKit
             public HingeJoint2D Joint;
             public SpriteRenderer Mark;
             public float RestAngle;
+            public float StiffnessScale, DampingScale;
 
             public bool IsValid => Joint && Joint.enabled && BodyA && BodyA.simulated
                 && (IsPlatform || (BlockB && BlockB.simulated))
@@ -98,7 +99,6 @@ namespace LevelKit
         public void ApplyTapeResistance(float stiffness, float damping, float step)
         {
             if (stiffness <= 0f && damping <= 0f) return;
-            float effectiveDamping = damping + stiffness * step;
             foreach (var link in links)
             {
                 if (!link.IsValid) continue;
@@ -112,21 +112,31 @@ namespace LevelKit
 
                 float angle = Mathf.DeltaAngle(link.RestAngle, a.rotation - (b ? b.rotation : 0f)) * Mathf.Deg2Rad;
                 float speed = (a.angularVelocity - (b ? b.angularVelocity : 0f)) * Mathf.Deg2Rad;
+                float linkStiffness = stiffness * link.StiffnessScale;
+                float effectiveDamping = damping * link.DampingScale + linkStiffness * step;
                 // Use an implicit spring step so lighter linked pieces stay stable at the same stiffness.
-                float torque = -(stiffness * angle + effectiveDamping * speed)
+                float torque = -(linkStiffness * angle + effectiveDamping * speed)
                     / (1f + step * effectiveDamping * (inverseA + inverseB));
                 if (inverseA > 0f) a.AddTorque(torque);
                 if (inverseB > 0f) b.AddTorque(-torque);
             }
         }
 
+        private static (float Stiffness, float Damping) TapeResponse(Rigidbody2D source, Rigidbody2D target)
+        {
+            var sourceFork = source ? source.GetComponent<HayFork>() : null;
+            var targetFork = target ? target.GetComponent<HayFork>() : null;
+            return (Mathf.Min(sourceFork ? sourceFork.TapeStiffnessScale : 1f, targetFork ? targetFork.TapeStiffnessScale : 1f),
+                    Mathf.Min(sourceFork ? sourceFork.TapeDampingScale : 1f, targetFork ? targetFork.TapeDampingScale : 1f));
+        }
+
         private static float InverseRotationalInertia(Rigidbody2D body) =>
             body && body.bodyType == RigidbodyType2D.Dynamic && body.inertia > 0f &&
             (body.constraints & RigidbodyConstraints2D.FreezeRotation) == 0 ? 1f / body.inertia : 0f;
 
-        public void UpdateCandidate(Rigidbody2D held, Vector2 cursor, float deltaTime)
+        public void UpdateCandidate(Rigidbody2D held, Vector2 cursor, Camera view, float deltaTime)
         {
-            if (!ItemUnlockManager.IsUnlocked(GameItemId.Cardboard)) { ClearCandidate(); return; }
+            if (!view || !ItemUnlockManager.IsUnlocked(GameItemId.Cardboard)) { ClearCandidate(); return; }
             group.Clear();
             group.Add(held);
             ExpandGroup();
@@ -134,28 +144,26 @@ namespace LevelKit
             Collider2D bestSource = null, bestTarget = null;
             Vector2 bestPoint = default;
             float bestScore = float.PositiveInfinity;
-            foreach (var body in group)
+            // Linked blocks are excluded as targets; only the held block supplies contact points.
+            held.GetAttachedColliders(sources);
+            foreach (var source in sources)
             {
-                body.GetAttachedColliders(sources);
-                foreach (var source in sources)
+                if (!IsSolid(source)) continue;
+                var bounds = source.bounds;
+                Vector2 size = (Vector2)bounds.size + Vector2.one * (2f * GlueDistance);
+                physicsScene.OverlapBox(bounds.center, size, 0f, solidFilter, nearby);
+                foreach (var target in nearby)
                 {
-                    if (!IsSolid(source)) continue;
-                    var bounds = source.bounds;
-                    Vector2 size = (Vector2)bounds.size + Vector2.one * (2f * GlueDistance);
-                    physicsScene.OverlapBox(bounds.center, size, 0f, solidFilter, nearby);
-                    foreach (var target in nearby)
-                    {
-                        if (!CanConnectTo(target)) continue;
-                        var distance = source.Distance(target);
-                        if (!distance.isValid || distance.distance > GlueDistance || distance.distance < -MaxOverlap) continue;
-                        Vector2 point = (distance.pointA + distance.pointB) * 0.5f;
-                        float score = Mathf.Max(0f, distance.distance) + Vector2.Distance(point, cursor) * 0.015f;
-                        if (score >= bestScore) continue;
-                        bestScore = score;
-                        bestSource = source;
-                        bestTarget = target;
-                        bestPoint = point;
-                    }
+                    if (!CanConnectTo(target)) continue;
+                    var distance = source.Distance(target);
+                    if (!distance.isValid || distance.distance > GlueDistance || distance.distance < -MaxOverlap) continue;
+                    Vector2 point = (distance.pointA + distance.pointB) * 0.5f;
+                    float score = Mathf.Max(0f, distance.distance) + Vector2.Distance(point, cursor) * 0.015f;
+                    if (score >= bestScore || !IsTapeInView(view, point)) continue;
+                    bestScore = score;
+                    bestSource = source;
+                    bestTarget = target;
+                    bestPoint = point;
                 }
             }
 
@@ -184,9 +192,10 @@ namespace LevelKit
             preview.enabled = true;
         }
 
-        public bool ConnectCandidate(bool requireSteady)
+        public bool ConnectCandidate(Camera view, bool requireSteady)
         {
-            if (!ItemUnlockManager.IsUnlocked(GameItemId.Cardboard) || !candidateSource || !candidateTarget || (requireSteady && !IsReady)) return false;
+            if (!ItemUnlockManager.IsUnlocked(GameItemId.Cardboard) || !candidateSource || !candidateTarget ||
+                (requireSteady && !IsReady) || !IsTapeInView(view, candidatePoint)) return false;
 
             var source = candidateSource;
             var target = candidateTarget;
@@ -206,12 +215,15 @@ namespace LevelKit
 
             var mark = CreateMark("Tape", body, configuredSprite ? Color.white : TapeColor);
             mark.transform.position = candidatePoint;
+            var response = TapeResponse(body, connected);
             links.Add(new Link
             {
                 Source = source, Target = target, BodyA = body, BlockB = fixedPlatform ? null : connected,
                 IsPlatform = fixedPlatform,
                 Joint = joint, Mark = mark,
-                RestAngle = Mathf.DeltaAngle(connected ? connected.rotation : 0f, body.rotation)
+                RestAngle = Mathf.DeltaAngle(connected ? connected.rotation : 0f, body.rotation),
+                StiffnessScale = response.Stiffness,
+                DampingScale = response.Damping
             });
             body.WakeUp();
             if (!fixedPlatform) connected.WakeUp();
@@ -352,6 +364,28 @@ namespace LevelKit
             if (link.BlockB) link.BlockB.WakeUp();
         }
 
+        private bool IsTapeInView(Camera view, Vector2 point)
+        {
+            if (!view || (view.cullingMask & (1 << owner.gameObject.layer)) == 0) return false;
+
+            Bounds bounds = configuredSprite ? configuredSprite.bounds : new Bounds(Vector3.zero, Vector3.one);
+            float scale = MarkScale(bounds);
+            for (int corner = 0; corner < 4; corner++)
+            {
+                float x = (corner & 1) == 0 ? bounds.min.x : bounds.max.x;
+                float y = (corner & 2) == 0 ? bounds.min.y : bounds.max.y;
+                Vector3 world = (Vector3)point + owner.TransformVector(new Vector3(x * scale, y * scale, 0f));
+                Vector3 viewport = view.WorldToViewportPoint(world);
+                if (viewport.x < 0f || viewport.x > 1f || viewport.y < 0f || viewport.y > 1f ||
+                    viewport.z < view.nearClipPlane || viewport.z > view.farClipPlane)
+                    return false;
+            }
+            return true;
+        }
+
+        private float MarkScale(Bounds bounds) =>
+            (configuredSprite ? tapeWidth : TapeSize) / Mathf.Max(bounds.size.x, .0001f);
+
         private SpriteRenderer CreateMark(string name, Rigidbody2D body, Color color)
         {
             if (!configuredSprite && !defaultSquare)
@@ -364,14 +398,12 @@ namespace LevelKit
             var mark = new GameObject(name) { layer = owner.gameObject.layer }.AddComponent<SpriteRenderer>();
             mark.transform.SetParent(owner, false);
             mark.sprite = configuredSprite ? configuredSprite : defaultSquare;
-            var size = mark.sprite.bounds.size;
-            float scale = (configuredSprite ? tapeWidth : TapeSize) / Mathf.Max(size.x, 0.0001f);
+            float scale = MarkScale(mark.sprite.bounds);
             mark.transform.localScale = new Vector3(scale, scale, 1f);
             mark.sharedMaterial = FindMaterial(body, mark);
             mark.color = color;
-            mark.sortingOrder = 40;
-            var visual = body.GetComponentInChildren<SpriteRenderer>();
-            if (visual) mark.sortingLayerID = visual.sortingLayerID;
+            mark.sortingLayerName = "Interaction";
+            mark.sortingOrder = 0;
             return mark;
         }
 

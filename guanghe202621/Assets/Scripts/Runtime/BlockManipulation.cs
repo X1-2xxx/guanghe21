@@ -63,7 +63,7 @@ namespace LevelKit
 
         private void Update()
         {
-            if (LevelGameFlow.BlocksGameplayInput(this) || LevelGameFlow.PointerOverUi(this))
+            if (LevelGameFlow.BlocksGameplayInput(this))
             {
                 Release();
                 HideWarning();
@@ -79,7 +79,16 @@ namespace LevelKit
             if (actionWarning && actionWarning.activeSelf && (!locked || Time.unscaledTime >= warningUntil))
                 HideWarning();
             if (locked && (held || joint)) Release();
-            if (held && (!held.GetComponent<ManipulableBlock>().CanBeGrabbed || IsSupportingPlayer(held))) Release();
+            if (held && (held.bodyType != RigidbodyType2D.Dynamic || !held.GetComponent<ManipulableBlock>().CanBeGrabbed ||
+                         IsSupportingPlayer(held))) Release();
+
+            // UI blocks new grabs, but an active drag keeps pointer control until release.
+            bool overUi = LevelGameFlow.PointerOverUi(this);
+            if (overUi && !held)
+            {
+                HideWarning();
+                return;
+            }
 
             var mouse = Mouse.current;
             var view = levelCamera ? levelCamera : Camera.main;
@@ -98,7 +107,7 @@ namespace LevelKit
                 return;
             }
             Vector2 cursor = ray.GetPoint(distance);
-            bool leftClick = mouse.leftButton.wasPressedThisFrame && (!playerAction || !playerAction.ConsumedLeftClick);
+            bool leftClick = !overUi && mouse.leftButton.wasPressedThisFrame && (!playerAction || !playerAction.ConsumedLeftClick);
             bool rightClick = mouse.rightButton.wasPressedThisFrame && (!playerAction || !playerAction.ConsumedRightClick);
             float scroll = mouse.scroll.ReadValue().y;
             bool rotated = Mathf.Abs(scroll) > 0.01f;
@@ -143,14 +152,15 @@ namespace LevelKit
                 {
                     if (!turning) targetRotation = held.rotation;
                     targetRotation += Mathf.Sign(scroll) * rotationStep;
+                    if (held.TryGetComponent<DominoTree>(out var tree)) targetRotation = tree.ClampGrabAngle(targetRotation, rooted: false);
                     turning = true;
                 }
             }
 
             if (rightClick)
             {
-                glue.UpdateCandidate(held, cursor, 0f);
-                if (glue.ConnectCandidate(requireSteady: false) && glue.IsLinkedToBalancePlatform(held))
+                glue.UpdateCandidate(held, cursor, view, 0f);
+                if (glue.ConnectCandidate(view, requireSteady: false) && glue.IsLinkedToBalancePlatform(held))
                     Release();
             }
 
@@ -177,7 +187,7 @@ namespace LevelKit
                 float spin = held.angularVelocity * Mathf.Deg2Rad;
                 held.AddTorque(Mathf.Clamp((90f * error - 16f * spin) * held.inertia, -400f, 400f));
             }
-            glue.UpdateCandidate(held, heldCursor, Time.fixedDeltaTime);
+            glue.UpdateCandidate(held, heldCursor, levelCamera ? levelCamera : Camera.main, Time.fixedDeltaTime);
         }
 
         private void UpdatePivot(Vector2 cursor, float scroll)
@@ -189,6 +199,7 @@ namespace LevelKit
                 pivotTargetAngle += Vector2.SignedAngle(lastPivotPointer, direction);
             lastPivotPointer = direction;
             if (Mathf.Abs(scroll) > 0.01f) pivotTargetAngle += Mathf.Sign(scroll) * rotationStep;
+            if (held.TryGetComponent<DominoTree>(out var tree)) pivotTargetAngle = tree.ClampGrabAngle(pivotTargetAngle, rooted: true);
             heldPivot.SetTargetAngle(pivotTargetAngle);
         }
 
@@ -212,11 +223,16 @@ namespace LevelKit
                 if (!boundary || !boundary.isActiveAndEnabled) continue;
                 var body = block.Body;
                 if (!boundary.ShouldReturn(body, held)) continue;
-                if (body == held) Release();
-                glue.RemoveLinks(body);
+                RemoveBlockConnections(body);
                 block.RestoreInitialPose();
                 if (body.TryGetComponent<HingedBlock>(out var hinge)) hinge.HoldCurrentAngle();
             }
+        }
+
+        internal void RemoveBlockConnections(Rigidbody2D body)
+        {
+            if (body == held) Release();
+            glue?.RemoveLinks(body);
         }
 
         private void LateUpdate() => glue.UpdateMarks();
@@ -260,7 +276,11 @@ namespace LevelKit
                 GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.UnderfootDenied, playerAction, body);
                 return false;
             }
-            if (body.TryGetComponent<HingedBlock>(out var pivot) && !pivot.isActiveAndEnabled) return false;
+            if (body.TryGetComponent<HingedBlock>(out var pivot) && !pivot.isActiveAndEnabled)
+            {
+                if (!body.TryGetComponent<DominoTree>(out var tree) || !tree.IsLoose) return false;
+                pivot = null;
+            }
             Release();
             held = body;
             GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.BlockGrabbed, playerAction, body);

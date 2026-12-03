@@ -1,0 +1,64 @@
+using System.Collections;
+using UnityEngine;
+
+namespace LevelKit
+{
+    [DisallowMultipleComponent, RequireComponent(typeof(ManipulableBlock))]
+    public sealed class HayBundle : MonoBehaviour, IBreakable
+    {
+        [SerializeField] private GameObject hayBlockPrefab;
+        [SerializeField] private BlockManipulation manipulation;
+        [SerializeField] private BoxCollider2D[] bundlePieces;
+        [SerializeField] private SpriteRenderer rope;
+        [SerializeField, Min(.02f)] private float blinkInterval = .08f;
+
+        private Rigidbody2D body;
+        private bool split;
+
+        private void Awake() => body = GetComponent<Rigidbody2D>();
+
+        public bool TryBreak(PlayerActionController attacker, Vector2 hitPoint, Vector2 direction)
+        {
+            if (split || !isActiveAndEnabled || !hayBlockPrefab || !attacker ||
+                bundlePieces == null || bundlePieces.Length != 3 || !attacker.BreakEnabled ||
+                Mathf.Abs(direction.x) < .5f) return false;
+
+            split = true;
+            if (manipulation) manipulation.RemoveBlockConnections(body);
+            Vector2 origin = body.position;
+            Quaternion pose = Quaternion.Euler(0f, 0f, body.rotation);
+            body.simulated = false;
+
+            for (int i = 0; i < bundlePieces.Length; i++)
+            {
+                var marker = bundlePieces[i];
+                Vector3 localCenter = transform.InverseTransformPoint(marker.transform.TransformPoint(marker.offset));
+                var position = new Vector3(origin.x, origin.y, transform.position.z) + pose * localCenter;
+                var piece = Instantiate(hayBlockPrefab, position, pose, transform.parent);
+                piece.name = "散落干草 " + (i + 1);
+            }
+
+            GameEventCenter.RequestSfx(GameplaySfx.ThinBoardBreak);
+            if (rope) StartCoroutine(BlinkRope());
+            else gameObject.SetActive(false);
+            return true;
+        }
+
+        private IEnumerator BlinkRope()
+        {
+            // The loose blocks already exist. Only the binding remains visible at the impact pose.
+            foreach (var piece in bundlePieces)
+                foreach (var visual in piece.GetComponentsInChildren<SpriteRenderer>())
+                    if (visual != rope) visual.enabled = false;
+
+            var wait = new WaitForSeconds(blinkInterval);
+            for (int step = 0; step < 5; step++)
+            {
+                rope.enabled = step % 2 == 0;
+                yield return wait;
+            }
+            rope.enabled = false;
+            gameObject.SetActive(false);
+        }
+    }
+}

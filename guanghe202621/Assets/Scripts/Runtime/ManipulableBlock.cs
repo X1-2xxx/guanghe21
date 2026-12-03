@@ -48,6 +48,11 @@ namespace LevelKit
 
         internal void RestoreInitialPose()
         {
+            if (TryGetComponent<DominoTree>(out var tree) && tree.IsLoose)
+            {
+                tree.LandLoose();
+                return;
+            }
             var current = Body;
             current.linearVelocity = Vector2.zero;
             current.angularVelocity = 0f;

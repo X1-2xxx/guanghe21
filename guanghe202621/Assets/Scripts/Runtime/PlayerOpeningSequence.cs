@@ -13,7 +13,7 @@ namespace LevelKit
         [SerializeField] private Transform emergePoint;
         [SerializeField] private Transform destination;
         [SerializeField, Tooltip("由主线黑幕结束后的 opening.emerge 指令开始出屋。")] private bool waitForStoryCue;
-        [Tooltip("Existing Walk clip. Temporarily replaces Run during the opening.")]
+        [Tooltip("Optional override for the Walk clip during the opening.")]
         [SerializeField] private AnimationClip walkingClip;
         [SerializeField, Min(0f)] private float fadeSeconds = .65f;
         [SerializeField, Min(.1f)] private float walkingSpeed = 2.5f;
@@ -121,8 +121,11 @@ namespace LevelKit
                 {
                     var nextPosition = Vector3.Lerp(emergence, arrival, progress);
                     openingStepDistance += Vector3.Distance(player.transform.position, nextPosition);
-                    if (openingStepDistance >= .65f)
-                    { openingStepDistance %= .65f; GameEventCenter.RequestSfx(GameplaySfx.Footstep); }
+                    if (openingStepDistance >= PlayerAudioFeedback.DefaultWalkStepDistance)
+                    {
+                        openingStepDistance %= PlayerAudioFeedback.DefaultWalkStepDistance;
+                        GameEventCenter.RequestSfx(GameplaySfx.Footstep);
+                    }
                     SetPosition(nextPosition);
                     player.SetOpeningWalking(arrival.x < emergence.x ? -1 : 1, true);
                 }
@@ -139,7 +142,7 @@ namespace LevelKit
             {
                 originalController = animator.runtimeAnimatorController;
                 foreach (var clip in originalController.animationClips)
-                    if (clip.name == "Run")
+                    if (clip.name == "Walk" && clip != walkingClip)
                     {
                         openingController = new AnimatorOverrideController(originalController);
                         openingController[clip] = walkingClip;
