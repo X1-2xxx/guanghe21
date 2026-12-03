@@ -15,6 +15,7 @@ namespace GameSaving
         [SerializeField, InspectorName("确认文字")] private Text confirmationText;
         [SerializeField, InspectorName("确认按钮")] private Button confirmButton;
         [SerializeField, InspectorName("取消按钮")] private Button cancelButton;
+        [SerializeField, InspectorName("整版排版（按窗口等比适配）")] private RectTransform designLayout;
         private static readonly List<SaveGamePanel> open = new List<SaveGamePanel>();
         public static bool AnyOpen { get { open.RemoveAll(panel => !panel || !panel.isActiveAndEnabled); return open.Count > 0; } }
         private Action pending;
@@ -39,6 +40,8 @@ namespace GameSaving
                 if (parent) canvas.sortingLayerID = parent.sortingLayerID;
                 canvas.overrideSorting = true; canvas.sortingOrder = 31000;
             }
+            Canvas.ForceUpdateCanvases();
+            FitLayout();
             open.Remove(this); open.Add(this);
             TooltipManager.SetSuppressed(this, true);
             manager = GameSaveManager.Instance;
@@ -48,6 +51,18 @@ namespace GameSaving
             if (cancelButton) cancelButton.onClick.AddListener(Cancel);
             if (cards != null) foreach (var card in cards) if (card) card.Bind(this);
             Cancel(); SetStatus(string.Empty); Refresh();
+        }
+        private void LateUpdate() => FitLayout();
+        private void OnRectTransformDimensionsChange() => FitLayout();
+        private void FitLayout()
+        {
+            if (!designLayout || transform is not RectTransform viewport) return;
+            Vector2 available = viewport.rect.size, design = designLayout.rect.size;
+            if (available.x <= 0f || available.y <= 0f || design.x <= 0f || design.y <= 0f) return;
+            // 用整版设计尺寸适配，卡片、人物与风车不各自拉伸或移位。
+            float scale = Mathf.Min(available.x / design.x, available.y / design.y);
+            Vector3 target = new Vector3(scale, scale, 1f);
+            if (designLayout.localScale != target) designLayout.localScale = target;
         }
         private void OnDisable()
         {

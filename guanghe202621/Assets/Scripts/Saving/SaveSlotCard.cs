@@ -19,6 +19,7 @@ namespace GameSaving
         [SerializeField, InspectorName("读取按钮")] private Button loadButton;
         private SaveGamePanel owner;
         private bool canSave;
+        private string configuredSlotType;
 
         internal void Bind(SaveGamePanel panel)
         {
@@ -30,9 +31,12 @@ namespace GameSaving
         {
             canSave = allowSaving;
             if (title) title.text = info.IsValid ? info.Title + (info.RecoveredBackup ? "（备份）" : string.Empty) : emptyTitle;
-            if (slotType) slotType.text = info.RecoveredBackup
-                ? (slot == 0 ? "自动 · 备份恢复" : "手动 · 备份恢复")
-                : slot == 0 ? "自动存档" : "手动存档";
+            if (slotType)
+            {
+                // 保留美术在预制体里写好的“手动存档1/2/3”等名称。
+                configuredSlotType ??= slotType.text ?? string.Empty;
+                slotType.text = configuredSlotType + (info.RecoveredBackup ? "（备份恢复）" : string.Empty);
+            }
             if (details)
                 details.text = info.IsValid
                     ? info.PlayTime + " · " + info.Chapter
