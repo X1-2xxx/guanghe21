@@ -86,6 +86,8 @@ namespace GameSaving
         public string Error { get; internal set; }
         public SaveGameData Data { get; internal set; }
         public string Title => "存档 " + (Slot + 1);
+        public string Act => Data == null ? string.Empty : SaveGameText.Act(Data.chapter);
+        public string Location => Data == null ? string.Empty : SaveGameText.Location(Data.chapter);
         public string Chapter => Data == null ? "尚未开始" : SaveGameText.Chapter(Data.chapter);
         public string PlayTime => Data == null ? "--:--:--" : SaveGameText.Duration(Data.playSeconds);
     }
@@ -101,11 +103,16 @@ namespace GameSaving
 
     public static class SaveGameText
     {
-        public static string Chapter(int chapter) => chapter == 3 ? "第三幕 旅馆" : chapter == 2 ? "第二幕 郊外" : "第一幕 村庄";
+        public static string Act(int chapter) => chapter == 3 ? "第三幕" : chapter == 2 ? "第二幕" : "第一幕";
+        public static string Location(int chapter) => chapter == 3 ? "旅馆" : chapter == 2 ? "郊外" : "村庄";
+        public static string Chapter(int chapter) => Act(chapter) + " " + Location(chapter);
         public static string Duration(double seconds)
         {
             long whole = (long)Math.Max(0, Math.Floor(seconds));
-            return (whole / 3600).ToString("00") + ":" + (whole / 60 % 60).ToString("00") + ":" + (whole % 60).ToString("00");
+            // 一小时内显示“分、息”；达到一小时后改为“时、分”，省略秒数。
+            return whole < 3600
+                ? (whole / 60) + "分" + (whole % 60).ToString("00") + "息"
+                : (whole / 3600) + "时" + (whole / 60 % 60).ToString("00") + "分";
         }
     }
 }

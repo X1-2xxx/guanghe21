@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 33a08fbe661f5dc46b692525e88f5667
+guid: 228cb24680f1ac54f87fc62732346441
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -855298285791758126
-    second: 1_0
+      213: -3716927788995155690
+    second: IMG_1394_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -51,7 +51,7 @@ TextureImporter:
   spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
-  spritePixelsToUnits: 100
+  spritePixelsToUnits: 200
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
   alphaUsage: 1
@@ -102,13 +102,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: 1_0
+      name: IMG_1394_0
       rect:
         serializedVersion: 2
-        x: 37
-        y: 22
-        width: 722
-        height: 818
+        x: 20
+        y: 14
+        width: 396
+        height: 404
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -117,8 +117,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: 2d8b16a9dbe5124f0800000000000000
-      internalID: -855298285791758126
+      spriteID: 6196a297ed1da6cc0800000000000000
+      internalID: -3716927788995155690
       vertices: []
       indices: 
       edges: []
@@ -137,7 +137,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      1_0: -855298285791758126
+      IMG_1394_0: -3716927788995155690
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -49,7 +49,7 @@ namespace GameSaving
                     !Finite(data.player.position.x) || !Finite(data.player.position.y)) throw new InvalidDataException("版本或内容不受支持");
                 return true;
             }
-            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException || exception is ArgumentException)
+            catch (Exception exception) when (exception is IOException || exception is InvalidDataException || exception is UnauthorizedAccessException || exception is ArgumentException)
             { data = null; error = exception.Message; return false; }
         }
 
