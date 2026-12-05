@@ -165,14 +165,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ImageAlphaRaycastFilter
   threshold: 0.15
   hitOutline:
-  - {x: 0.974667, y: 1.000000}
-  - {x: 1.000000, y: 0.979971}
-  - {x: 0.981333, y: 0.836910}
+  - {x: 0.974667, y: 1}
+  - {x: 1, y: 0.979971}
+  - {x: 0.981333, y: 0.83691}
   - {x: 0.858667, y: 0.596567}
-  - {x: 0.692000, y: 0.363376}
+  - {x: 0.692, y: 0.363376}
   - {x: 0.457333, y: 0.091559}
   - {x: 0.394667, y: 0.091559}
-  - {x: 0.164000, y: 0.427754}
+  - {x: 0.164, y: 0.427754}
   - {x: 0.157333, y: 0.466381}
 --- !u!1 &585010394499341831
 GameObject:
@@ -907,7 +907,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -7192166337892377293, guid: e18520a1d7016ce459cb18d3998cef54, type: 3}
+  m_Sprite: {fileID: 3742602838777495941, guid: ee34f66d55a8b6a4c92feb0102626057, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -954,7 +954,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.68, y: 0.20000002}
   m_AnchorMax: {x: 0.94, y: 0.28000003}
-  m_AnchoredPosition: {x: -164.56, y: -59}
+  m_AnchoredPosition: {x: -164.55981, y: -72}
   m_SizeDelta: {x: 263.724, y: 356.609}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &6859834568645211251
@@ -1092,7 +1092,7 @@ MonoBehaviour:
   - {x: 0.601493, y: 0.181818}
   - {x: 0.452239, y: 0.358852}
   - {x: 0.398507, y: 0.502392}
-  - {x: 0.400000, y: 0.557416}
+  - {x: 0.4, y: 0.557416}
 --- !u!1 &7855597524495139985
 GameObject:
   m_ObjectHideFlags: 0
