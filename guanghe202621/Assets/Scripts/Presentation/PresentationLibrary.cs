@@ -69,6 +69,27 @@ namespace GamePresentation
         [InspectorName("立绘 Sprite")] public Sprite portrait;
     }
 
+    public enum PrincessExpression
+    {
+        [InspectorName("说话")] Talking = 0,
+        [InspectorName("嘻嘻")] Giggling,
+        [InspectorName("呵呵")] Heh,
+        [InspectorName("惊讶")] Surprised,
+        [InspectorName("震惊")] Shocked,
+        [InspectorName("疑惑")] Puzzled,
+        [InspectorName("呆")] Blank,
+        [InspectorName("困")] Sleepy,
+        [InspectorName("哭")] Crying,
+        [InspectorName("呜呜")] Whimpering,
+        [InspectorName("不想上班")] Reluctant
+    }
+
+    [Serializable] public sealed class PrincessPortraitVariant
+    {
+        [InspectorName("表情")] public PrincessExpression expression;
+        [InspectorName("立绘 Sprite")] public Sprite portrait;
+    }
+
     [Serializable] public sealed class StoryChoice
     {
         [InspectorName("选项文字"), TextArea(2, 5)] public string text;
@@ -81,6 +102,7 @@ namespace GamePresentation
         [InspectorName("说话人")] public string speaker = "堂吉诃德";
         [InspectorName("堂吉诃德表情")] public StoryExpression expression;
         [InspectorName("帕洛梅克表情")] public InnkeeperExpression innkeeperExpression;
+        [InspectorName("杜尔西内娅表情")] public PrincessExpression princessExpression;
         [InspectorName("台词"), TextArea(2, 10), Tooltip("对白和报幕遇到空行会换页，较长的段落会自动分段。")]
         public string text;
         [InspectorName("下一节点")] public string next;
@@ -132,6 +154,7 @@ namespace GamePresentation
         [InspectorName("杜尔西内娅立绘")] public Sprite princessPortrait;
         [InspectorName("风车发言画面")] public Sprite windmillPortrait;
         [InspectorName("帕洛梅克表情差分")] public List<InnkeeperPortraitVariant> innkeeperExpressions = new List<InnkeeperPortraitVariant>();
+        [InspectorName("杜尔西内娅表情差分")] public List<PrincessPortraitVariant> princessExpressions = new List<PrincessPortraitVariant>();
         [InspectorName("未能拖动物块的音效（可留空）")] public AudioClip deniedClip;
         [InspectorName("开场坠坑音效（可留空）")] public AudioClip pitImpactClip;
         [InspectorName("原型结束图片（可留空）")] public Sprite endingSprite;
@@ -145,7 +168,7 @@ namespace GamePresentation
         /// <summary>表情随对白节点切换。未提供差分时继续使用角色的默认立绘。</summary>
         public Sprite ResolvePortrait(StoryStep step)
         {
-            if (IsPrincess(step.speaker)) return princessPortrait;
+            if (IsPrincess(step.speaker)) return ResolvePrincessPortrait(step.princessExpression);
             if (IsWindmill(step.speaker)) return windmillPortrait;
             return IsInnkeeper(step.speaker) ? ResolveInnkeeperPortrait(step.innkeeperExpression) : ResolveHeroPortrait(step.expression);
         }
@@ -160,6 +183,13 @@ namespace GamePresentation
             foreach (var slide in endingSlides)
                 if (slide != null && slide.key == key) return slide.image;
             return null;
+        }
+
+        public Sprite ResolvePrincessPortrait(PrincessExpression expression)
+        {
+            foreach (var variant in princessExpressions)
+                if (variant != null && variant.expression == expression && variant.portrait) return variant.portrait;
+            return princessPortrait;
         }
 
         public Sprite ResolveInnkeeperPortrait(InnkeeperExpression expression)

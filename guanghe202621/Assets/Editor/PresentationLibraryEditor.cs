@@ -23,6 +23,8 @@ public sealed class PresentationLibraryEditor : Editor
             EditorGUILayout.PropertyField(serializedObject.FindProperty("heroExpressions"), true);
         }
         EditorGUILayout.PropertyField(serializedObject.FindProperty("innkeeperExpressions"), true);
+        EditorGUILayout.HelpBox("杜尔西内娅表情差分：在公主台词节点的「杜尔西内娅表情」里选择；未配置的表情退回上面的公主立绘。", MessageType.None);
+        EditorGUILayout.PropertyField(serializedObject.FindProperty("princessExpressions"), true);
         var library=(PresentationLibrary)target;
         if(library.episodes.Count>0)
         {

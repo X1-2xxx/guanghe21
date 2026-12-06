@@ -65,6 +65,29 @@ MonoBehaviour:
   pitImpactClip: {fileID: 0}
   endingSprite: {fileID: 0}
   princessPortrait: {fileID: 6897633045348926411, guid: b62d78adad7dc9e4d90b544d481276f3, type: 3}
+  princessExpressions:
+  - expression: 0
+    portrait: {fileID: -7037893383955389786, guid: 3d244ca73b915644fa6b05d07b47d938, type: 3}
+  - expression: 1
+    portrait: {fileID: -5171176250345756334, guid: 0468e267e382b3e4d8e5f8eb7bc06383, type: 3}
+  - expression: 2
+    portrait: {fileID: 2519876494029989756, guid: 1f9b67b50a9ac204cbf6282da95d19bf, type: 3}
+  - expression: 3
+    portrait: {fileID: 3055958915741896692, guid: 5b11b5eb448d48947836f6ccf1d14e4f, type: 3}
+  - expression: 4
+    portrait: {fileID: -8619107870719867631, guid: d3f767672588ac845aa8c29c259241a3, type: 3}
+  - expression: 5
+    portrait: {fileID: -6119127269735886828, guid: 22e451747eebffb43a63c51f4b210352, type: 3}
+  - expression: 6
+    portrait: {fileID: -7618614344672936106, guid: c3c0797884271c140b30739010a6f153, type: 3}
+  - expression: 7
+    portrait: {fileID: -3189180099490769896, guid: 306cf873ea5e6444e9cbb8378e36d570, type: 3}
+  - expression: 8
+    portrait: {fileID: -7179748949176288106, guid: 1c32c26a6f4418146b89d0c46e24263c, type: 3}
+  - expression: 9
+    portrait: {fileID: 1809713239767069391, guid: 79d4dab20084b34448ce19d6203831a8, type: 3}
+  - expression: 10
+    portrait: {fileID: -8325140279978430064, guid: 04a05ccc6cbfd79499dfa3e51772b662, type: 3}
   windmillPortrait: {fileID: 0}
   endingSlides:
   - key: slide1
@@ -624,9 +647,9 @@ MonoBehaviour:
     repeat: []
     brief: []
     duration: 7
-    cooldown: 60
+    cooldown: 30
     priority: 130
-    once: 1
+    once: 0
   episodes:
   - id: village.opening
     title: "\u7B2C\u4E00\u5E55 1.1\u20131.2\uFF1A\u88AB\u6253\u65AD\u7684\u5F00\u573A\u4E0E\u91CD\u7F6E\u6559\u5B66"
@@ -2739,6 +2762,7 @@ MonoBehaviour:
       speaker: "\u675C\u5C14\u897F\u5185\u5A05"
       expression: 5
       innkeeperExpression: 0
+      princessExpression: 3
       text: "\u55EF\uFF1F\u8C01\u5728\u8BF4\u8BDD......\u545C\u54C7\uFF01\u4F60\u662F\u600E\u4E48\u627E\u5230\u8FD9\u91CC\u7684\uFF01"
       next: "name_choices"
       alternate: 
@@ -2771,6 +2795,7 @@ MonoBehaviour:
       speaker: "\u675C\u5C14\u897F\u5185\u5A05"
       expression: 4
       innkeeperExpression: 0
+      princessExpression: 5
       text: "\u8FD9\u6B21\u53C8\u662F\u8C01\u5728\u8BF4\u8BDD\uFF1F\u7B49\u7B49\uFF0C\u4F60\u8EAB\u8FB9\u4E5F\u6709\u4ECE\u5929\u4E0A\u4F20\u6765\u7684\u58F0\u97F3\uFF1F\n\u96BE\u9053\uFF0C\u4F60\u5C31\u662F\u5DE8\u4EBA\u8BF4\u7684\u4F1A\u628A\u6211\u5E26\u8D70\u7684\u9A91\u58EB\uFF1F"
       next: "hero_offers_rescue"
       alternate: 
@@ -2799,6 +2824,7 @@ MonoBehaviour:
       speaker: "\u675C\u5C14\u897F\u5185\u5A05"
       expression: 2
       innkeeperExpression: 0
+      princessExpression: 10
       text: "\u6211\u4E0D\u8981\uFF01\uFF01"
       next: "hero_huh"
       alternate: 
@@ -2845,6 +2871,7 @@ MonoBehaviour:
       speaker: "\u675C\u5C14\u897F\u5185\u5A05"
       expression: 2
       innkeeperExpression: 0
+      princessExpression: 10
       text: "\u6211\u624D\u4E0D\u8981\u56DE\u53BB\u4E0A\u73ED\uFF01\uFF01\n\u4EC0\u4E48\u675C\u5C14\u897F\u5185\u5A05\u516C\u4E3B\uFF0C\u6211\u8981\u771F\u662F\u516C\u4E3B\u5C31\u597D\u4E86\uFF0C\u6211\u672C\u6765\u5C31\u53EA\u662F\u4E00\u4E2A\u6751\u59D1\u554A\uFF01\n\u5982\u679C\u548C\u4F60\u4EEC\u56DE\u53BB\u7684\u8BDD\uFF0C\u80AF\u5B9A\u8981\u7EE7\u7EED\u65E9\u4E0A\u4E5D\u70B9\u8D77\u5E8A\uFF0C\u4E0B\u5348\u4E94\u70B9\u4E0B\u73ED\uFF0C\u4E00\u5468\u8981\u5DE5\u4F5C\u4E94\u5929\u7684\u9AD8\u5F3A\u5EA6\u5DE5\u4F5C\uFF01"
       next: "work_choices"
       alternate: 
@@ -2979,6 +3006,7 @@ MonoBehaviour:
       speaker: "\u675C\u5C14\u897F\u5185\u5A05"
       expression: 9
       innkeeperExpression: 0
+      princessExpression: 0
       text: "\u540D\u5B57\u5E76\u4E0D\u91CD\u8981\uFF0C\u5979\u662F\u5426\u662F\u771F\u7684\u5802\u5409\u8BC3\u5FB7\u4E5F\u4E0D\u91CD\u8981\uFF0C\u5C31\u50CF\u6211\u4E5F\u662F\u4ECA\u5929\u624D\u77E5\u9053\u6211\u53EB\u675C\u5C14\u897F\u5185\u5A05\u3002"
       next: "princess_says_bye"
       alternate: 
@@ -2993,6 +3021,7 @@ MonoBehaviour:
       speaker: "\u675C\u5C14\u897F\u5185\u5A05"
       expression: 9
       innkeeperExpression: 0
+      princessExpression: 0
       text: "\u5E76\u4E0D\u662F\u5B83\u628A\u6211\u7ED1\u8D70\u7684\uFF0C\u6BD5\u7ADF\u98CE\u8F66\u600E\u4E48\u80FD\u52A8\u5566\u3002\u6211\u662F\u81EA\u5DF1\u8FC7\u6765\u6478\u9C7C\u7684\u3002"
       next: "princess_says_bye"
       alternate: 
@@ -3007,6 +3036,7 @@ MonoBehaviour:
       speaker: "\u675C\u5C14\u897F\u5185\u5A05"
       expression: 13
       innkeeperExpression: 0
+      princessExpression: 1
       text: "\u603B\u4E4B\u6211\u662F\u4E0D\u4F1A\u56DE\u53BB\u4E0A\u73ED\u7684\uFF0C\u518D\u89C1\u5566~"
       next: "princess_departs"
       alternate: 
@@ -3229,6 +3259,7 @@ MonoBehaviour:
       speaker: "\u675C\u5C14\u897F\u5185\u5A05"
       expression: 11
       innkeeperExpression: 0
+      princessExpression: 9
       text: "\u545C\u2026\u2026\u8FD8\u662F\u88AB\u6293\u5230\u4E86\u2026\u2026\n\u90A3\u2026\u2026\u90A3\u80FD\u4E0D\u80FD\u81F3\u5C11\u7533\u8BF7\u534A\u5929\u8C03\u4F11\uFF0C\u8BA9\u6211\u628A\u521A\u624D\u6CA1\u7761\u5B8C\u7684\u5348\u89C9\u8865\u5B8C\u561B\u2026\u2026"
       next: "windmill_defeat"
       alternate: 
@@ -3331,6 +3362,7 @@ MonoBehaviour:
       speaker: "\u675C\u5C14\u897F\u5185\u5A05"
       expression: 9
       innkeeperExpression: 0
+      princessExpression: 0
       text: "\u662F\u7684\uFF0C\u5176\u5B9E\u6545\u4E8B\u7684\u4E3B\u89D2\u662F\u5802\u5409\u8BC3\u5FB7\u8FD8\u662FO\u514B\u3001\u516C\u4E3B\u662F\u675C\u5C14\u897F\u5185\u5A05\u8FD8\u662F\u585EO\u8FBE\u90FD\u65E0\u6240\u8C13\uFF0C\n\u5728\u8FD9\u4E2A\u6545\u4E8B\u91CC\uFF0C\u540D\u5B57\u5E76\u4E0D\u91CD\u8981\uFF0C\u91CD\u8981\u7684\u662F\u89C1\u8BC1\u4E86\u8FD9\u4E2A\u6545\u4E8B\u7684\u4F60\u2014\u2014\n\u4F5C\u4E3A\u53D9\u8FF0\u8005\u7684\u4F60\uFF0C\u6211\u7684\u670B\u53CB\uFF0C\u6211\u4EB2\u7231\u7684\u585E\u4E07\u63D0\u65AF......"
       next: "princess_tomorrow"
       alternate: 
@@ -3345,6 +3377,7 @@ MonoBehaviour:
       speaker: "\u675C\u5C14\u897F\u5185\u5A05"
       expression: 9
       innkeeperExpression: 0
+      princessExpression: 0
       text: "\u4F60\u660E\u5929\u8FD8\u8981\u4E0A\u73ED\u3002"
       next: "tomorrow_choices"
       alternate: 

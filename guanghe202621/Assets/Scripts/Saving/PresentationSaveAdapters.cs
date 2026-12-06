@@ -27,7 +27,7 @@ namespace GamePresentation
                 if (episode != null)
                 {
                     host.storyView.BeginEpisode(episode.showInnkeeper || episode.showPrincess, host.library.ResolveHeroPortrait(StoryExpression.NeutralClosedMouth),
-                        episode.showPrincess ? host.library.princessPortrait : host.library.ResolveInnkeeperPortrait(InnkeeperExpression.Normal));
+                        episode.showPrincess ? host.library.ResolvePrincessPortrait(PrincessExpression.Talking) : host.library.ResolveInnkeeperPortrait(InnkeeperExpression.Normal));
                     saveDialogueStep = episode.steps.Find(item => item.id == data.lastDialogueStep);
                     if (saveDialogueStep != null) host.storyView.RememberDialogue(data.lastDialogueLine, saveDialogueStep.speaker, host.library.ResolvePortrait(saveDialogueStep));
                     string node = episode.steps.Exists(item => item.id == data.step) ? data.step : episode.entry;
