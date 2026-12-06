@@ -37,6 +37,7 @@ public sealed class PresentationLibraryEditor : Editor
             EditorGUILayout.PropertyField(episode.FindPropertyRelative("entry"));
             EditorGUILayout.PropertyField(episode.FindPropertyRelative("showInnkeeper"));
             EditorGUILayout.PropertyField(episode.FindPropertyRelative("showPrincess"));
+            EditorGUILayout.PropertyField(episode.FindPropertyRelative("hidePrincessUntilSpoken"));
             var steps=episode.FindPropertyRelative("steps");
             var labels=library.episodes[chapter].steps.ConvertAll(s=>s.id+" · "+s.kind+" · "+(s.text??"").Replace("\n"," ")).ToArray();
             if(labels.Length>0)

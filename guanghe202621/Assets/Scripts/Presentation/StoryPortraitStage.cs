@@ -12,22 +12,27 @@ namespace GamePresentation
         [SerializeField, InspectorName("说话角色颜色")] private Color speakingColor = Color.white;
         [SerializeField, InspectorName("右侧显示选项时隐藏右侧立绘")] private bool hideInnkeeperForChoices = true;
         private Sprite heroExpression, innkeeperExpression;
-        private bool dual, innkeeperSpeaking;
+        private bool dual, innkeeperSpeaking, innkeeperHidden;
 
         public bool HeroVisible => heroImage && heroImage.gameObject.activeInHierarchy && (dual || !innkeeperSpeaking);
 
-        public void BeginEpisode(bool twoCharacters, Sprite hero, Sprite innkeeper)
+        public void BeginEpisode(bool twoCharacters, Sprite hero, Sprite innkeeper, bool hideInnkeeper = false)
         {
             dual = twoCharacters && hero && innkeeper;
             heroExpression = hero; innkeeperExpression = innkeeper;
             innkeeperSpeaking = false;
+            // 公主还没开口时可以只在左侧显示堂吉诃德，轮到她说话再显形。
+            innkeeperHidden = dual && hideInnkeeper;
             Hide();
         }
+
+        public void RevealInnkeeper() => innkeeperHidden = false;
 
         /// <summary>台词只更新说话者的表情，另一位保留上一张差分，靠亮度区分发言状态。</summary>
         public void Show(bool isInnkeeper, Sprite expression, bool choices, bool showDialogue)
         {
             if (!showDialogue) { Hide(); return; }
+            if (isInnkeeper) innkeeperHidden = false;
             if (!choices) innkeeperSpeaking = isInnkeeper;
             if (dual)
             {
@@ -37,7 +42,7 @@ namespace GamePresentation
                     else if (expression) heroExpression = expression;
                 }
                 SetImage(heroImage, heroExpression, true);
-                SetImage(innkeeperImage, innkeeperExpression, !choices || !hideInnkeeperForChoices);
+                SetImage(innkeeperImage, innkeeperExpression, !innkeeperHidden && (!choices || !hideInnkeeperForChoices));
             }
             else
             {

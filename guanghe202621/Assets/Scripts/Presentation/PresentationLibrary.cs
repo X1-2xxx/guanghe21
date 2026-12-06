@@ -122,6 +122,7 @@ namespace GamePresentation
         [InspectorName("只播放一次")] public bool once = true;
         [InspectorName("堂吉诃德与帕洛梅克双人同屏")] public bool showInnkeeper;
         [InspectorName("堂吉诃德与杜尔西内娅双人同屏")] public bool showPrincess;
+        [InspectorName("公主开口前先不显示立绘")] public bool hidePrincessUntilSpoken;
         [InspectorName("剧情节点")] public List<StoryStep> steps = new List<StoryStep>();
     }
     [Serializable] public sealed class BarkRule
