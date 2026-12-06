@@ -302,7 +302,8 @@ namespace LevelKit
 
         private bool CanConnectTo(Collider2D target)
         {
-            if (!IsSolid(target)) return false;
+            if (!IsSolid(target) || target.GetComponent<MillObstacle>()) return false;
+            if (target.GetComponent<MillSurface>()) return true;
             var body = target.attachedRigidbody;
             if (!body || body.bodyType == RigidbodyType2D.Static)
                 return target.GetComponent<Tilemap>() ||
@@ -330,6 +331,17 @@ namespace LevelKit
             return body.position + (Vector2)(Quaternion.Euler(0f, 0f, body.rotation) * (Vector3)scaled);
         }
 
+        internal bool Linked(Rigidbody2D body, Rigidbody2D wheel, bool wheelOnly)
+        {
+            group.Clear();
+            group.Add(body);
+            ExpandGroup();
+            foreach (var link in links)
+                if (link.IsValid && group.Contains(link.BodyA) &&
+                    (!wheelOnly || link.Joint.connectedBody == wheel)) return true;
+            return false;
+        }
+
         private void ExpandGroup()
         {
             foreach (var body in group) pending.Enqueue(body);
@@ -339,7 +351,7 @@ namespace LevelKit
                 foreach (var link in links)
                 {
                     // A Tilemap can contain both shores, so it ends a chain instead of joining islands.
-                    if (link.IsPlatform || !link.IsValid) continue;
+                    if (link.IsPlatform || !link.IsValid || link.Target.GetComponent<MillSurface>()) continue;
                     var next = link.BodyA == body ? link.BlockB : link.BlockB == body ? link.BodyA : null;
                     if (next && group.Add(next)) pending.Enqueue(next);
                 }

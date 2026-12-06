@@ -64,6 +64,32 @@ public sealed class CameraPerformanceManager : MonoBehaviour
     private float phaseStartSize;
     private Vector2 lastFocus;
     private int operationVersion;
+    private MonoBehaviour shotOwner;
+
+    // Keep the original room pose across successive shots of one dialogue.
+    internal void HoldShot(MonoBehaviour owner, Vector2 focus, float size, float seconds)
+    {
+        var shot = new Shot { position = focus, orthographicSize = size, moveDuration = seconds };
+        if (shotOwner == owner && IsPerforming)
+        {
+            shots.Clear();
+            shots.Add(shot);
+            shotIndex = 0;
+            BeginPhase(Phase.Moving);
+        }
+        else
+        {
+            PlaySequence(new[] { shot });
+            if (IsPerforming) shotOwner = owner;
+        }
+    }
+
+    internal void ReleaseShot(MonoBehaviour owner, bool immediate = false)
+    {
+        if (shotOwner != owner || !IsPerforming) return;
+        if (immediate) StopPerformance();
+        else if (phase != Phase.Returning) BeginPhase(Phase.Returning);
+    }
 
     private void Awake()
     {
@@ -224,7 +250,7 @@ public sealed class CameraPerformanceManager : MonoBehaviour
             Finish(false, false, true);
             return;
         }
-        float delta = useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+        float delta = (useUnscaledTime || shotOwner) ? Time.unscaledDeltaTime : Time.deltaTime;
         if (delta <= 0f) return;
         elapsed += delta;
 
@@ -257,7 +283,7 @@ public sealed class CameraPerformanceManager : MonoBehaviour
         {
             // 停留阶段也跟随演出目标，目标被销毁后保持最后一个有效位置。
             if (shot.target != null) controlledCamera.transform.position = targetPosition;
-            if (elapsed < shot.holdDuration) return;
+            if (shotOwner || elapsed < shot.holdDuration) return;
             shotIndex++;
             BeginPhase(shotIndex < shots.Count ? Phase.Moving : Phase.Returning);
         }
@@ -314,6 +340,7 @@ public sealed class CameraPerformanceManager : MonoBehaviour
 
     private void Finish(bool completed, bool restoreCamera, bool notify)
     {
+        shotOwner = null;
         phase = Phase.Idle;
         StatusText = completed ? "演出结束，已返回玩家" : "演出已中断";
         if (restoreCamera && controlledCamera != null)

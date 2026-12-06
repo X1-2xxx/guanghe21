@@ -55,6 +55,7 @@ namespace LevelKit
 
         internal bool ShouldReturn(Rigidbody2D body, Rigidbody2D held)
         {
+            if (body && MillBattle.ManagedBlock(body)) return false;
             if (!body || !body.simulated || body.bodyType != RigidbodyType2D.Dynamic) return false;
             if (held && body != held) warningUntil = 0f;
             bool isHeld = body == held;

@@ -32,6 +32,18 @@ namespace LevelKit
         public bool AwaitingDialogue => phase == Phase.AwaitingDialogue;
         public bool PrincessReachedRoof => phase == Phase.OnRoof;
 
+        internal Campfire Third => thirdFloorCheckpoint;
+        internal Rigidbody2D Wheel => rotorBody;
+        internal Transform Princess => princess;
+        internal Transform Roof => roofDismount;
+        internal PlatformEffector2D[] Blades => bladeSurfaces;
+        internal bool Finished;
+        internal void ResumeBattle()
+        {
+            var art = princess.GetComponentInChildren<SpriteRenderer>();
+            princess.position += roofDismount.position - new Vector3(art.bounds.center.x, art.bounds.min.y, princess.position.z);
+            phase = Phase.OnRoof;
+        }
         private void Awake() => AlignSurfaces(0f);
 
         private void Update()
@@ -44,14 +56,14 @@ namespace LevelKit
             }
 
             var keyboard = Keyboard.current;
-            if (AwaitingDialogue && keyboard != null &&
+            if (!GetComponent<MillBattle>() && AwaitingDialogue && keyboard != null &&
                 (keyboard.digit0Key.wasPressedThisFrame || keyboard.numpad0Key.wasPressedThisFrame))
                 CompleteDialogue();
         }
 
         private void FixedUpdate()
         {
-            if (!rotorBody || GameStateManager.Current != GameState.Playing ||
+            if (Finished || !rotorBody || GameStateManager.Current != GameState.Playing ||
                 (phase != Phase.Riding && phase != Phase.Dismounting && phase != Phase.OnRoof)) return;
 
             float step = degreesPerSecond * Time.fixedDeltaTime;
@@ -130,7 +142,7 @@ namespace LevelKit
             boardElapsed = 0f;
             phase = Phase.Boarding;
             var presentation = GamePresentation.PresentationRuntime.Instance;
-            if (presentation && presentation.CanPresent)
+            if (!GetComponent<MillBattle>() && presentation && presentation.CanPresent)
                 presentation.PlayCamera("mill_princess_ride", BoardSeconds + remainingAngle / degreesPerSecond + DismountSeconds + .35f);
         }
     }

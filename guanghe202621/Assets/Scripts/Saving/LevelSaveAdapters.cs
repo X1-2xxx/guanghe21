@@ -130,7 +130,7 @@ namespace LevelKit
                 var hinge = body.gameObject.AddComponent<HingeJoint2D>();
                 hinge.autoConfigureConnectedAnchor = false; hinge.connectedBody = connected;
                 hinge.anchor = state.anchor; hinge.connectedAnchor = state.connectedAnchor;
-                hinge.useMotor = hinge.useLimits = false; hinge.enableCollision = state.platform;
+                hinge.useLimits = false; hinge.useMotor = false; hinge.enableCollision = state.platform;
                 hinge.breakForce = hinge.breakTorque = Mathf.Infinity;
                 var mark = CreateMark("Tape", body, configuredSprite ? Color.white : TapeColor);
                 mark.transform.position = (BodyToWorld(body, state.anchor) + (connected ? BodyToWorld(connected, state.connectedAnchor) : state.connectedAnchor)) * .5f;

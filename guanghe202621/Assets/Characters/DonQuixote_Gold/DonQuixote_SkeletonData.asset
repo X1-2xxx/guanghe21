@@ -13,9 +13,9 @@ MonoBehaviour:
   m_Name: DonQuixote_SkeletonData
   m_EditorClassIdentifier: 
   atlasAssets:
-  - {fileID: 11400000, guid: e93b7d6bc54409947b20a6eae96b2470, type: 2}
+  - {fileID: 11400000, guid: ec524b3ddfb343b385f6e6548a610cef, type: 2}
   scale: 0.01
-  skeletonJSON: {fileID: 4900000, guid: 874a516318d55614e974abb1046556c8, type: 3}
+  skeletonJSON: {fileID: 4900000, guid: 6f693236a3cb436daa1427c0be528d6f, type: 3}
   isUpgradingBlendModeMaterials: 0
   blendModeMaterials:
     requiresBlendModeMaterials: 0

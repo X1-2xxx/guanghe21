@@ -15,6 +15,6 @@ MonoBehaviour:
   serializedMaterialOverrides: []
   textureLoadingMode: 0
   onDemandTextureLoader: {fileID: 0}
-  atlasFile: {fileID: 4900000, guid: 7961b29c60080b746ba5d01588712ae2, type: 3}
+  atlasFile: {fileID: 4900000, guid: 1c105aa801194f0d8b1c2b5eae74d5fa, type: 3}
   materials:
-  - {fileID: 2100000, guid: abe708004e5eb584399df58fa151be2f, type: 2}
+  - {fileID: 2100000, guid: e9a7b184f04a41f991861dbea62e4f5c, type: 2}

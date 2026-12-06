@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace LevelKit
 {
-    [DefaultExecutionOrder(200)]
+    [DefaultExecutionOrder(900)]
     [DisallowMultipleComponent, RequireComponent(typeof(SpriteRenderer))]
     [AddComponentMenu("Level Kit/Parallax Mountain Layer")]
     public sealed class ParallaxMountainLayer : MonoBehaviour
@@ -26,7 +26,7 @@ namespace LevelKit
 
         private readonly List<SpriteRenderer> copies = new List<SpriteRenderer>();
         private SpriteRenderer source;
-        private Vector3 initialLocalPosition;
+        private Vector3 initialLocalPosition, initialScale;
         private Vector3 motionOrigin;
         private Transform motionSource;
         private Color initialColor;
@@ -47,6 +47,7 @@ namespace LevelKit
             if (!targetCamera) targetCamera = GetComponentInParent<Camera>();
             if (!targetCamera || !source.sprite) return;
             initialLocalPosition = transform.localPosition;
+            initialScale = transform.localScale;
             initialColor = source.color;
             initialFlipX = source.flipX;
             initialEnabled = source.enabled;
@@ -89,6 +90,14 @@ namespace LevelKit
                 parentLayer.Initialize();
                 parentLayer.UpdateLayer(deltaTime);
                 inheritedOffset = parentLayer.worldScrollOffset;
+            }
+            // Scale the sky once. The child hills inherit the same zoom, including their offset.
+            // Preserve depth so the scenery stays behind the world and inside the clip planes.
+            if (!parentLayer && skyBackground == source && targetCamera.orthographic)
+            {
+                float height = source.sprite.bounds.size.y * Mathf.Abs(initialScale.y);
+                float zoom = Mathf.Max(1f, 2.02f * targetCamera.orthographicSize / Mathf.Max(.001f, height));
+                transform.localScale = Vector3.Scale(initialScale, new Vector3(zoom, zoom, 1f));
             }
             float localWidth = source.sprite.bounds.size.x;
             float worldWidth = transform.TransformVector(Vector3.right * localWidth).magnitude;
@@ -178,6 +187,7 @@ namespace LevelKit
             if (initialized)
             {
                 transform.localPosition = initialLocalPosition;
+                transform.localScale = initialScale;
                 if (skyBackground != source)
                 {
                     source.color = initialColor;

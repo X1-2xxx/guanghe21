@@ -2484,3 +2484,105 @@ MonoBehaviour:
       hidePreviousDialogue: 0
       seconds: 3
       choices: []
+  - id: mill.arrival
+    title: "\u78E8\u574A \xB7 \u4EF0\u671B\u9601\u697C"
+    entry: s0
+    once: 0
+    showInnkeeper: 0
+    steps:
+    - id: s0
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 13
+      innkeeperExpression: 0
+      text: "\u675C\u5C14\u897F\u5185\u5A05\uFF01\u543E\u6765\u63A5\u4F60\u4E86\uFF01"
+      next: s1
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: s1
+      kind: 1
+      speaker: 
+      expression: 13
+      innkeeperExpression: 0
+      text: "\u9601\u697C\u91CC\uFF0C\u4E00\u7247\u98CE\u8F66\u53F6\u4F38\u4E86\u8FDB\u6765\u3002\u675C\u5C14\u897F\u5185\u5A05\u4F38\u624B\u6293\u4F4F\u4E86\u6728\u6881\u3002"
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+  - id: mill.rescue
+    title: "\u78E8\u574A \xB7 \u5C4B\u9876\u91CD\u9022"
+    entry: s0
+    once: 0
+    showInnkeeper: 0
+    steps:
+    - id: s0
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 13
+      innkeeperExpression: 0
+      text: "\u675C\u5C14\u897F\u5185\u5A05\uFF01\u543E\u7EC8\u4E8E\u8D76\u4E0A\u4F60\u4E86\uFF01"
+      next: s1
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: s1
+      kind: 1
+      speaker: 
+      expression: 13
+      innkeeperExpression: 0
+      text: "\u98CE\u8F66\u6162\u6162\u9759\u4E86\u4E0B\u6765\u3002\u5C4B\u9876\u4E0A\uFF0C\u4E24\u4EBA\u7EC8\u4E8E\u91CD\u9022\u3002"
+      next: s2
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: s2
+      kind: 9
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 13
+      innkeeperExpression: 0
+      text: To Be Continued
+      next: 
+      alternate: 
+      argument: elevator
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+  - id: mill.ascent
+    title: "\u78E8\u574A \xB7 \u516C\u4E3B\u767B\u9876"
+    entry: s2
+    once: 0
+    showInnkeeper: 0
+    steps:
+    - id: s2
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 13
+      innkeeperExpression: 0
+      text: "\u6851\u4E18\uFF0C\u53BB\u4E09\u697C\u5DE6\u8FB9\u7684\u5916\u53F0\uFF01\u543E\u4E5F\u8981\u4E58\u98CE\u800C\u4E0A\uFF01"
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []

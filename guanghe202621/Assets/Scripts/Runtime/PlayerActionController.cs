@@ -81,6 +81,7 @@ namespace LevelKit
         private Vector2 returnPosition;
         private Vector2 lastPosition;
         private CameraRegion activeCameraRegion;
+        internal Transform CurrentRoomView => activeCameraRegion ? activeCameraRegion.Center : null;
         internal ElevatorPlatform CurrentElevator { get; set; }
         internal event Action<Vector2> ReturnedToCheckpoint;
         private Transform movingCamera;
@@ -121,6 +122,14 @@ namespace LevelKit
         internal bool AudioGrounded => traversal != null && traversal.AudioGrounded;
         internal bool HasLandedForPresentation => traversal != null && traversal.HasSettledSupport;
         private int conversationInputFrame = -1;
+        private int gameplaySpaceFrame = -1;
+
+        private static bool StoryOwnsSpace()
+        {
+            var director = GamePresentation.PresentationRuntime.Instance?.Director;
+            return MillBattle.PlayingIntroduction ||
+                (director != null && (director.Active || director.HasPendingEpisodes));
+        }
         internal bool ConversationBlocksInput => IsInConversation || conversationInputFrame == Time.frameCount;
         internal void UnlockJump() => jumpEnabled = true;
         internal void UnlockBreak() => breakEnabled = true;
@@ -230,20 +239,10 @@ namespace LevelKit
             else if (!GamePresentation.PresentationEvents.CheckpointResetAvailable) lastPlayerClick = double.NegativeInfinity;
 
             if (GamePresentation.PresentationEvents.ResetOnly) return;
-            bool space = keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
-            if (IsActing && (space || (left && overPlayer)))
-            {
-                StopWalking();
-                ShowDialogue(now);
-                GamePresentation.PresentationEvents.Report(space ? GamePresentation.PlayEvent.StopBySpace : GamePresentation.PlayEvent.StopByClick, this);
-            }
-            else if (space)
-            {
-                walkDirection = facing;
-                HideDialogue();
-                SetActing(true);
-                GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.RunStarted, this);
-            }
+            if (keyboard != null && keyboard.spaceKey.wasPressedThisFrame && !StoryOwnsSpace())
+                gameplaySpaceFrame = Time.frameCount;
+            else if (IsActing && left && overPlayer)
+                StopWithFeedback(now, GamePresentation.PlayEvent.StopByClick);
             else if (!IsActing && right && overPlayer)
             {
                 ShowDialogue(now);
@@ -330,8 +329,31 @@ namespace LevelKit
             activeCameraRegion = null;
         }
 
+        private void StopWithFeedback(double now, GamePresentation.PlayEvent reason)
+        {
+            StopWalking();
+            ShowDialogue(now);
+            GamePresentation.PresentationEvents.Report(reason, this);
+        }
+
         private void LateUpdate()
         {
+            // Check again after checkpoint and mill scripts have had a chance to queue a story.
+            // A press belongs only to this frame and cannot carry over from the last dialogue.
+            if (gameplaySpaceFrame == Time.frameCount && !StoryOwnsSpace() &&
+                !ConversationBlocksInput && reaction == Reaction.None && !LevelGameFlow.BlocksGameplayInput(this))
+            {
+                if (IsActing)
+                    StopWithFeedback(Time.unscaledTimeAsDouble, GamePresentation.PlayEvent.StopBySpace);
+                else
+                {
+                    walkDirection = facing;
+                    HideDialogue();
+                    SetActing(true);
+                    GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.RunStarted, this);
+                }
+            }
+
             if (!GamePresentation.PresentationEvents.CameraOwned) AdvanceCamera(Time.deltaTime);
         }
 
@@ -417,6 +439,7 @@ namespace LevelKit
             }
             if (reached && reached != checkpoint) SetCheckpoint(reached);
         }
+
 
         private void SetCheckpoint(Campfire campfire, bool snapCamera = false)
         {

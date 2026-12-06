@@ -36,6 +36,9 @@ namespace LevelKit
         private float targetRotation;
         private float warningUntil;
 
+        internal bool Linked(Rigidbody2D body, Rigidbody2D wheel, bool wheelOnly) =>
+            glue != null && glue.Linked(body, wheel, wheelOnly);
+
         internal bool IsHolding(Rigidbody2D body) => held == body;
         internal bool HasWorldTapeConnection(Rigidbody2D body) => glue != null && glue.IsLinkedToStaticGround(body);
 
