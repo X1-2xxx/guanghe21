@@ -85,13 +85,17 @@ namespace GamePresentation
             Hide(); ClearEquipmentNotice(); SetResetHint(false);
         }
         public void RememberDialogue(string text, string speaker, Sprite image)
-        { lastLine = text; lastSpeaker = speaker; lastPortrait = image; }
+        {
+            lastLine = text; lastSpeaker = speaker; lastPortrait = image;
+            // 读档恢复到公主已经开口的节点时，立绘不能还停在“未出场”状态。
+            if (portraitStage && PresentationLibrary.IsSupportingSpeaker(speaker)) portraitStage.RevealInnkeeper();
+        }
         public void ResetDialogueMemory() { lastLine = lastSpeaker = null; lastPortrait = null; }
-        public void BeginEpisode(bool twoCharacters, Sprite hero, Sprite innkeeper)
+        public void BeginEpisode(bool twoCharacters, Sprite hero, Sprite innkeeper, bool hideInnkeeper = false)
         {
             ResetDialogueMemory(); dialogueEntrancePlayed = false;
             if (dialogueEntrance) dialogueEntrance.Complete();
-            if (portraitStage) portraitStage.BeginEpisode(twoCharacters, hero, innkeeper);
+            if (portraitStage) portraitStage.BeginEpisode(twoCharacters, hero, innkeeper, hideInnkeeper);
         }
         private void Continue() => onContinue?.Invoke();
         private void LateUpdate()

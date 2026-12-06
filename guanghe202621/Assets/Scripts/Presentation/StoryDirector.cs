@@ -64,7 +64,8 @@ namespace GamePresentation
                 if (pending.Count == 0) return;
                 episode = host.library.FindEpisode(pending.Dequeue());
                 host.storyView.BeginEpisode(episode.showInnkeeper || episode.showPrincess, host.library.ResolveHeroPortrait(StoryExpression.NeutralClosedMouth),
-                    episode.showPrincess ? host.library.ResolvePrincessPortrait(PrincessExpression.Talking) : host.library.ResolveInnkeeperPortrait(InnkeeperExpression.Normal));
+                    episode.showPrincess ? host.library.ResolvePrincessPortrait(PrincessExpression.Talking) : host.library.ResolveInnkeeperPortrait(InnkeeperExpression.Normal),
+                    episode.hidePrincessUntilSpoken);
                 // Detection starts a grace period; stop the actor only when the timer expires.
                 host.HoldActor(false); SetWorldPaused(false);
                 formalSegmentActive = false; delayedEntry = episode.entry;
