@@ -191,6 +191,7 @@ GameObject:
   - component: {fileID: 990100000000000001}
   - component: {fileID: 8938756316872266369}
   - component: {fileID: 7359974474048109689}
+  - component: {fileID: 5536626113908181164}
   m_Layer: 0
   m_Name: MainMenu
   m_TagString: Untagged
@@ -417,6 +418,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StartMenuController
   animator: {fileID: 8938756316872266369}
   blendTime: 0.08
+--- !u!114 &5536626113908181164
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 585010394499341831}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e972a13c7683de24b925e7df33975ff9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameSaving.SaveGameMenuEntry
+  openButton: {fileID: 0}
+  panel: {fileID: 0}
+  allowSaving: 0
 --- !u!1 &1293454424511010104
 GameObject:
   m_ObjectHideFlags: 0
