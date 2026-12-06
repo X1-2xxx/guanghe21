@@ -21,6 +21,11 @@ namespace GamePresentation
         [InspectorName("全局教学：半路叫停"), SerializeField] public bool flag_taught_midstop;
         [InspectorName("全局教学：脚下物块不可拖"), SerializeField] public bool flag_taught_underfoot_lock;
         [InspectorName("全局教学：奔跑时不可编辑"), SerializeField] public bool flag_taught_run_lock;
+        [InspectorName("全局教学：叠块晃动弹射"), SerializeField] public bool flag_taught_stack_launch;
+        [InspectorName("全局教学：需两格助跑距离"), SerializeField] public bool flag_taught_runup;
+        [InspectorName("已在旅馆撞破过至少一次裂墙"), SerializeField] public bool flag_broken_wall_once;
+        [SerializeField, InspectorName("助跑提示进行中")] private bool runupHintActive;
+        [SerializeField, Min(1f), InspectorName("助跑提示重复间隔（秒）")] private float runupHintInterval = 14f;
         [SerializeField, Min(0f), InspectorName("触发剧情后继续运行的秒数")] private float checkpointPauseSeconds = .5f;
         [SerializeField, Min(0f), InspectorName("气泡最短阅读秒数")] private float minimumBubbleSeconds = 2f;
         [SerializeField, InspectorName("正式对白期间暂停玩法世界")] private bool pauseWorldDuringDialogue = false;
@@ -39,7 +44,7 @@ namespace GamePresentation
         private PendingBubble pendingBubble;
         private sealed class PendingBubble
         {
-            public string text; public float seconds; public int priority;
+            public string text; public float seconds; public int priority; public Component actor;
         }
         public string VisibleHeadText { get; private set; }
         public bool V4Mode => Scene && Scene.enableMainline;
@@ -58,8 +63,12 @@ namespace GamePresentation
         private bool openingPitFallStarted, openingPitImpactStarted;
         private float openingPitImpactRemaining;
         private bool pendingBridgeIntroduction, pendingJumpIntroduction, pendingJumpDiscovery;
+        private string pendingRunupEpisode;
+        private float nextRunupHintAt;
         private int bridgeArrivalFrame = -1, jumpArrivalFrame = -1, jumpDiscoveryFrame = -1;
         private int shownCharacters;
+        private Transform headActor;
+        private Collider2D headActorCollider;
         private Rigidbody2D body;
         private CapsuleCollider2D capsule;
         private BlockManipulation manipulation;
@@ -94,12 +103,14 @@ namespace GamePresentation
             { Debug.LogError("剧情场景绑定缺少玩家或相机，请在 Inspector 中拖入场景引用。", binding); return; }
             CancelOpeningRun(); Director.Clear(); Scene = binding;
             body = Scene.player.GetComponent<Rigidbody2D>(); capsule = Scene.player.GetComponent<CapsuleCollider2D>();
+            StackLaunchObserver.Ensure(Scene.player);
             manipulation = null;
             foreach (var controls in FindObjectsByType<BlockManipulation>(FindObjectsSortMode.None))
                 if (controls.gameObject.scene == Scene.gameObject.scene) { manipulation = controls; break; }
             audioRouter = FindAnyObjectByType<AudioManager>();
             gameFlow = FindAnyObjectByType<GameFlowTemplate>();
             began = forcedRun = pendingBridgeIntroduction = pendingJumpIntroduction = pendingJumpDiscovery = villageSunk = openingReset = jumpAcquired = wallBroken = actorHeld = false;
+            pendingRunupEpisode = null; nextRunupHintAt = Time.time + 1f;
             resetTutorialUnlocked = false;
             ItemUnlockManager.SetUnlocked(GameItemId.Cardboard, !V4Mode || Scene.initialEpisode != "village.opening");
             PrepareInitialBlack();
@@ -129,7 +140,7 @@ namespace GamePresentation
         public void Detach(PresentationSceneBinding binding)
         {
             if (Scene != binding) return;
-            CancelOpeningRun(); Director.Clear(); Scene = null; body = null; capsule = null;
+            CancelOpeningRun(); Director.Clear(); Scene = null; body = null; capsule = null; pendingRunupEpisode = null;
             storyView.ClearEquipmentNotice(); pickupBarks.Clear();
             inventoryTray.SetActive(false);
         }
@@ -160,7 +171,9 @@ namespace GamePresentation
                 if (V4Mode && !string.IsNullOrEmpty(Scene.initialEpisode)) Director.Enqueue(Scene.initialEpisode);
             }
             if (V4Mode) TickCheckpointStories();
+            TickRunupTeaching();
             Director.Tick(PresentationDelta);
+            TickRunupHint();
             if (Director.IsEnding)
             {
                 if (storyView.EndingReadyForRestart && EndingRestartPressed() && gameFlow)
@@ -193,7 +206,7 @@ namespace GamePresentation
             if (!Director.Active && !Director.HasPendingEpisodes && !headIsStory && !HeadProtected && pendingBubble != null)
             {
                 var next = pendingBubble; pendingBubble = null;
-                ShowHead(next.text, next.seconds, next.priority);
+                ShowHead(next.text, next.seconds, next.priority, actor: next.actor);
             }
             // Gameplay input still works, but cannot erase text before its reading window.
             if (!headIsStory && HeadVisible && Time.frameCount > shownFrame && HadInterruptInput()) InterruptBubble(false);
@@ -202,7 +215,7 @@ namespace GamePresentation
             if (headRemaining <= 0f) { InterruptBubble(); return; }
             Scene.player.HideLegacySpeechForPresentation();
             headView.SetVisible(true);
-            headView.FollowHead(capsule, Scene.player.transform, Scene.levelCamera);
+            headView.FollowHead(headActor ? headActorCollider : capsule, headActor ? headActor : Scene.player.transform, Scene.levelCamera);
             if (headIsStory || useTypewriter)
             {
                 int count = Mathf.FloorToInt(headElapsed * Mathf.Max(1f, charactersPerSecond));
@@ -249,7 +262,9 @@ namespace GamePresentation
             float duration = count >= 3 && rule.brief != null && rule.brief.Length > 0 ? Mathf.Min(1.8f, rule.duration) : rule.duration;
             cooldowns[key] = Time.unscaledTime + (count >= 3 ? Mathf.Max(12f, rule.cooldown) : rule.cooldown);
             if (rule.once) onceBarks.Add(id);
-            ShowHead(text, duration, guidance ? 0 : rule.priority, guidance: guidance); return true;
+            bool otherSpeaker = PresentationLibrary.IsSupportingSpeaker(rule.speaker);
+            if (otherSpeaker) text = rule.speaker + "：" + text;
+            ShowHead(text, duration, guidance ? 0 : rule.priority, guidance: guidance, actor: otherSpeaker ? location : null); return true;
         }
         private string LocationKey(Component source)
         {
@@ -258,7 +273,7 @@ namespace GamePresentation
             for (Transform parent = source.transform.parent; parent; parent = parent.parent) path = parent.name + "/" + path;
             return source.gameObject.scene.path + "/" + path;
         }
-        public void ShowHead(string text, float seconds = 3f, int priority = 10, bool story = false, bool guidance = false)
+        public void ShowHead(string text, float seconds = 3f, int priority = 10, bool story = false, bool guidance = false, Component actor = null)
         {
             if (!Scene || !Scene.player || string.IsNullOrWhiteSpace(text)) return;
             // Optional instructions never replace gameplay feedback or queue across a story boundary.
@@ -266,10 +281,12 @@ namespace GamePresentation
             if (!story && HeadProtected)
             {
                 if (text != VisibleHeadText && (pendingBubble == null || priority >= pendingBubble.priority))
-                    pendingBubble = new PendingBubble { text = text, seconds = seconds, priority = priority };
+                    pendingBubble = new PendingBubble { text = text, seconds = seconds, priority = priority, actor = actor };
                 return;
             }
             pendingBubble = null;
+            headActor = actor ? actor.transform : null;
+            headActorCollider = actor ? actor.GetComponent<Collider2D>() : null;
             VisibleHeadText = text; headRemaining = Mathf.Max(story ? 0f : minimumBubbleSeconds, seconds, .1f); headElapsed = 0f;
             headPriority = priority; headIsStory = story; headIsGuidance = guidance; shownFrame = Time.frameCount; shownCharacters = -1;
             headView.Initialize(Scene.levelCamera, text);
@@ -305,6 +322,7 @@ namespace GamePresentation
             if (force) pendingBubble = null;
             headRemaining = headMinimumRemaining = 0f; headPriority = 0; headIsStory = headIsGuidance = false;
             VisibleHeadText = string.Empty; headView.SetVisible(false);
+            headActor = null; headActorCollider = null;
         }
 
         /// <summary>角色/机关的事实通知。普通小台词不会调用对话锁定和时间控制接口。</summary>
@@ -346,7 +364,7 @@ namespace GamePresentation
                     turns.Enqueue(Time.time); while (turns.Count > 0 && Time.time - turns.Peek() > 3f) turns.Dequeue();
                     if (turns.Count >= 3) { PlayBark("turns"); turns.Clear(); } break;
                 case PlayEvent.CheckpointReset:
-                    CancelOpeningRun(); forcedRun = false; InterruptBubble(); pickupBarks.Clear();
+                    CancelOpeningRun(); forcedRun = false; pendingRunupEpisode = null; InterruptBubble(); pickupBarks.Clear();
                     if (Director.ResetOnly) { Director.AllowResetOnly(false); openingReset = true; Signal("village.reset", actor); }
                     else PlayBark("reset"); break;
                 case PlayEvent.PitDeath:
@@ -372,7 +390,15 @@ namespace GamePresentation
                     else if (body.position.x > 80f && !Scene.player.BreakEnabled) PlayBark("wall_no_shoes");
                     else PlayBark(V4Mode && Scene.villagePit.Contains(body.position) ? "village_blocked" : "blocked", subject); break;
                 case PlayEvent.WallBroken:
-                    wallBroken = true; PlayBark("wall_break", subject); break;
+                    wallBroken = true; flag_broken_wall_once = true;
+                    runupHintActive = false; pendingRunupEpisode = null; DismissGuidance();
+                    PlayBark("wall_break", subject); break;
+                case PlayEvent.BreakChargeFailed:
+                    if (!flag_taught_runup && string.IsNullOrEmpty(pendingRunupEpisode))
+                        pendingRunupEpisode = flag_broken_wall_once ? "field.runup_hint" : "inn.runup_hint";
+                    break;
+                case PlayEvent.DominoToppled: PlayBark("field.domino"); break;
+                case PlayEvent.HayStackSeen: PlayBark("mill.hay_bundle"); break;
                 case PlayEvent.TapeConnected:
                     DismissGuidance();
                     tapeCount++; if (tapeCount >= 4) PlayBark("many_tapes");
@@ -389,6 +415,34 @@ namespace GamePresentation
                 case PlayEvent.Idle: PlayBark("idle"); break;
             }
         }
+        /// <summary>撞墙弹回结束后再排助跑教学，避免打断 WallStop 动画。</summary>
+        private void TickRunupTeaching()
+        {
+            if (string.IsNullOrEmpty(pendingRunupEpisode) || !Scene || !Scene.player) return;
+            if (Scene.player.IsWallStopping || Scene.player.IsRespawning) return;
+            if (Director.Active || Director.HasPendingEpisodes) return;
+            string id = pendingRunupEpisode;
+            pendingRunupEpisode = null;
+            if (library.FindEpisode(id) == null) { Debug.LogError("缺少助跑教学章节：" + id, this); return; }
+            flag_taught_runup = true;
+            Director.Enqueue(id);
+        }
+
+        /// <summary>破墙前持续提示；只走 guidance 小气泡，不占剧情、不锁操作。</summary>
+        private void TickRunupHint()
+        {
+            if (!runupHintActive || !Scene || !Scene.player) return;
+            if (Director.Active || Director.HasPendingEpisodes || HeadVisible || pendingBubble != null ||
+                Scene.player.IsInConversation) return;
+            if (Time.time < nextRunupHintAt) return;
+            string id = flag_broken_wall_once ? "runup_hint_field" : "runup_hint_inn";
+            var rule = library.FindBark(id);
+            if (rule == null || rule.lines == null || rule.lines.Length == 0 || string.IsNullOrWhiteSpace(rule.lines[0]))
+            { runupHintActive = false; return; }
+            ShowHead(rule.lines[0], Mathf.Max(3f, rule.duration), 0, guidance: true);
+            nextRunupHintAt = Time.time + Mathf.Max(1f, runupHintInterval);
+        }
+
         private void UnlockAbilityWithNotice(GameItemId item)
         {
             // Restoration/UI synchronization uses SetUnlocked directly; only a new acquisition shows this notice.
@@ -459,7 +513,7 @@ namespace GamePresentation
                     break;
                 case "jump.lower": RequestJumpDiscovery(); break;
                 case "inn.exit": if (wallBroken && Scene.player.BreakEnabled) Director.Enqueue("inn.ending"); break;
-                case "elevator.ending": if (source is ElevatorPlatform) Director.Enqueue("game.ending"); break;
+                case "elevator.ending": if (source is ElevatorPlatform && library.FindEpisode("mill.approach") == null) Director.Enqueue("game.ending"); break;
                 case "inventory.cardboard": nudgeAt = Mathf.Min(nudgeAt, Time.time + 10f); break;
             }
         }
@@ -589,6 +643,7 @@ namespace GamePresentation
                 case "opening.reset_done": Director.AllowResetOnly(false); storyView.SetResetHint(false); HoldActor(true); break;
                 case "inventory.unlock_cardboard": UnlockAbilityWithNotice(GameItemId.Cardboard); break;
                 case "hint.stone": nudgeAt = Time.time + 15f; break;
+                default: MillBattle.TryPlayCommand(command); break;
             }
         }
         internal void PlayRoomCamera(string key)
@@ -603,6 +658,7 @@ namespace GamePresentation
         {
             if (!Scene || !Scene.levelCamera) return;
             cameraAnchor.Capture(Scene.levelCamera, Scene.player.transform);
+            if (MillBattle.TryPlayStoryCamera(keys, hold)) return;
             var shots = new List<CameraPerformanceManager.Shot>();
             foreach (string key in keys.Split(','))
             {
@@ -635,14 +691,28 @@ namespace GamePresentation
                 "inn.shoes" => "对准右边的裂墙按空格冲锋，撞碎它！", _ => null };
             // Chapter-end guidance is shown once at low priority; facts and later chapters take precedence.
             if (hint != null && shownGuidance.Add(id)) ShowHead(hint, 7f, 0, guidance: true);
+            if (id == "inn.runup_hint" || id == "field.runup_hint")
+            { runupHintActive = true; nextRunupHintAt = Time.time + 1f; }
             lastInput = Time.unscaledTime;
             GameSaving.GameSaveManager.NotifyStoryProgress(id);
         }
         private void OnCameraEnded(bool completed) { if (Scene && Scene.player) Scene.player.FinishPresentationCamera(); }
         /// <summary>只有开始全新周目时主动调用；R 重置和切换场景不清空全局教学。</summary>
         public void ResetTutorialProgress()
-        { flag_taught_midstop = flag_taught_underfoot_lock = flag_taught_run_lock = false; onceBarks.Clear(); shownGuidance.Clear(); shownVillageNudges.Clear(); counts.Clear(); cooldowns.Clear(); }
+        {
+            flag_taught_midstop = flag_taught_underfoot_lock = flag_taught_run_lock = flag_taught_stack_launch = false;
+            flag_taught_runup = flag_broken_wall_once = runupHintActive = false; pendingRunupEpisode = null;
+            onceBarks.Clear(); shownGuidance.Clear(); shownVillageNudges.Clear(); counts.Clear(); cooldowns.Clear();
+        }
+
+        public void ReportStackLaunch()
+        {
+            if (flag_taught_stack_launch) return;
+            flag_taught_stack_launch = true;
+            if (!Director.HasScheduled("mill.ascent")) PlayBark("teach_stack_launch");
+            GameSaving.GameSaveManager.NotifyStoryProgress("tutorial.stack_launch");
+        }
         /// <summary>外部切换剧情/编辑器预览取消时，归还输入、重力和相机。</summary>
-        public void CancelCurrentStory() { ResetVillageGlueReview(); CancelOpeningRun(); forcedRun = false; pendingBridgeIntroduction = pendingJumpIntroduction = pendingJumpDiscovery = false; Director.Clear(); }
+        public void CancelCurrentStory() { ResetVillageGlueReview(); CancelOpeningRun(); forcedRun = false; pendingRunupEpisode = null; pendingBridgeIntroduction = pendingJumpIntroduction = pendingJumpDiscovery = false; Director.Clear(); }
     }
 }

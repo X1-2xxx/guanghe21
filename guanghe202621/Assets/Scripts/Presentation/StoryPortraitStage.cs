@@ -7,7 +7,7 @@ namespace GamePresentation
     public sealed class StoryPortraitStage : MonoBehaviour
     {
         [InspectorName("左侧堂吉诃德立绘")] public Image heroImage;
-        [InspectorName("右侧帕洛梅克立绘")] public Image innkeeperImage;
+        [InspectorName("右侧角色立绘（老板／公主／风车）")] public Image innkeeperImage;
         [SerializeField, Range(.1f, 1f), InspectorName("未说话角色亮度")] private float inactiveBrightness = .7f;
         [SerializeField, InspectorName("说话角色颜色")] private Color speakingColor = Color.white;
         [SerializeField, InspectorName("右侧显示选项时隐藏右侧立绘")] private bool hideInnkeeperForChoices = true;
@@ -31,10 +31,10 @@ namespace GamePresentation
             if (!choices) innkeeperSpeaking = isInnkeeper;
             if (dual)
             {
-                if (!choices && expression)
+                if (!choices)
                 {
                     if (isInnkeeper) innkeeperExpression = expression;
-                    else heroExpression = expression;
+                    else if (expression) heroExpression = expression;
                 }
                 SetImage(heroImage, heroExpression, true);
                 SetImage(innkeeperImage, innkeeperExpression, !choices || !hideInnkeeperForChoices);

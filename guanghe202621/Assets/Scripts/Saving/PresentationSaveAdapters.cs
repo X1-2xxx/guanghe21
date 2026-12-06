@@ -26,8 +26,8 @@ namespace GamePresentation
                 episode = host.library.FindEpisode(data.episode);
                 if (episode != null)
                 {
-                    host.storyView.BeginEpisode(episode.showInnkeeper, host.library.ResolveHeroPortrait(StoryExpression.NeutralClosedMouth),
-                        host.library.ResolveInnkeeperPortrait(InnkeeperExpression.Normal));
+                    host.storyView.BeginEpisode(episode.showInnkeeper || episode.showPrincess, host.library.ResolveHeroPortrait(StoryExpression.NeutralClosedMouth),
+                        episode.showPrincess ? host.library.princessPortrait : host.library.ResolveInnkeeperPortrait(InnkeeperExpression.Normal));
                     saveDialogueStep = episode.steps.Find(item => item.id == data.lastDialogueStep);
                     if (saveDialogueStep != null) host.storyView.RememberDialogue(data.lastDialogueLine, saveDialogueStep.speaker, host.library.ResolvePortrait(saveDialogueStep));
                     string node = episode.steps.Exists(item => item.id == data.step) ? data.step : episode.entry;
@@ -48,7 +48,8 @@ namespace GamePresentation
     public sealed partial class PresentationRuntime
     {
         internal PresentationSaveData CaptureSave() => new PresentationSaveData {
-            story = Director.CaptureSave(), midstop = flag_taught_midstop, underfoot = flag_taught_underfoot_lock, runLock = flag_taught_run_lock,
+            story = Director.CaptureSave(), midstop = flag_taught_midstop, underfoot = flag_taught_underfoot_lock, runLock = flag_taught_run_lock, stackLaunch = flag_taught_stack_launch,
+            runup = flag_taught_runup, brokenWallOnce = flag_broken_wall_once, runupHint = runupHintActive,
             resetUnlocked = resetTutorialUnlocked, began = began, forcedRun = forcedRun, villageSunk = villageSunk,
             openingReset = openingReset, jumpAcquired = jumpAcquired, wallBroken = wallBroken, actorHeld = actorHeld,
             pendingBridge = pendingBridgeIntroduction, pendingJump = pendingJumpIntroduction, pendingDiscovery = pendingJumpDiscovery,
@@ -59,6 +60,8 @@ namespace GamePresentation
         {
             CancelCurrentStory(); HoldActor(false);
             flag_taught_midstop = data.midstop; flag_taught_underfoot_lock = data.underfoot; flag_taught_run_lock = data.runLock;
+            flag_taught_stack_launch = data.stackLaunch;
+            flag_taught_runup = data.runup; flag_broken_wall_once = data.brokenWallOnce; runupHintActive = data.runupHint;
             began = data.began; resetTutorialUnlocked = data.resetUnlocked; villageSunk = data.villageSunk;
             openingReset = data.openingReset; jumpAcquired = data.jumpAcquired; wallBroken = data.wallBroken;
             pendingBridgeIntroduction = data.pendingBridge; pendingJumpIntroduction = data.pendingJump; pendingJumpDiscovery = data.pendingDiscovery;
@@ -70,6 +73,7 @@ namespace GamePresentation
             if (forcedRun) { HoldActor(false); Scene.player.RunForPresentation(1); }
             else HoldActor(data.actorHeld);
             previousPosition = body.position; stationarySeconds = 0f; lastInput = Time.unscaledTime;
+            nextRunupHintAt = Time.time + 1.5f;
             if (cameraAnchor && Scene.levelCamera) cameraAnchor.Capture(Scene.levelCamera, Scene.player.transform);
         }
     }

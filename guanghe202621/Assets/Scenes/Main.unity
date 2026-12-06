@@ -14250,7 +14250,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelKit.PlayerActionController
   levelCamera: {fileID: 209933207}
   dialogueBox: {fileID: 415483309}
-  initialCampfire: {fileID: 0}
+  initialCampfire: {fileID: 2043787774}
   moveSpeed: 2.5
   runSpeedMultiplier: 1.12
   dialogueSeconds: 1.2
@@ -20666,7 +20666,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fc3343d6566d758428adcbef863a9f84, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GamePresentation.PresentationSceneBinding
-  enableMainline: 0
+  enableMainline: 1
   includeForest: 1
   initialEpisode: village.opening
   runtimePrefab: {fileID: 245573191955928962, guid: a95501397744ec8438e17532c23fb568, type: 3}
@@ -36473,11 +36473,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5275139040555170204, guid: 2fad0405c53f4aa42ae5d4be66e21dbf, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 162.8
+      value: -20.5
       objectReference: {fileID: 0}
     - target: {fileID: 5275139040555170204, guid: 2fad0405c53f4aa42ae5d4be66e21dbf, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 36
+      value: -3
       objectReference: {fileID: 0}
     - target: {fileID: 5275139040555170204, guid: 2fad0405c53f4aa42ae5d4be66e21dbf, type: 3}
       propertyPath: m_LocalPosition.z
@@ -38556,7 +38556,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1813437789}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a1aebca31a1c48640a3cc6e31ed1ec9b, type: 3}
   m_Name: 

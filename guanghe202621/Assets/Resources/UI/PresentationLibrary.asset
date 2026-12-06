@@ -64,6 +64,16 @@ MonoBehaviour:
   deniedClip: {fileID: 0}
   pitImpactClip: {fileID: 0}
   endingSprite: {fileID: 0}
+  princessPortrait: {fileID: 6897633045348926411, guid: b62d78adad7dc9e4d90b544d481276f3, type: 3}
+  windmillPortrait: {fileID: 0}
+  endingSlides:
+  - key: slide1
+    image: {fileID: -1843028302627794106, guid: 942adf4711e2d874a8b18c8c907e5c74, type: 3}
+  - key: slide2
+    image: {fileID: 181000001, guid: 5e43671ec23b4c779f5f1bab7b75ba61, type: 3}
+  - key: slide3
+    image: {fileID: 2094253689217199315, guid: f77c23b940f469b4a8781b400f070d76, type: 3}
+  credits: ""
   barks:
   - id: teach_midstop_space
     lines:
@@ -493,6 +503,130 @@ MonoBehaviour:
     cooldown: 8
     priority: 5
     once: 0
+  - id: teach_stack_launch
+    lines:
+    - "\u54C7\u554A\u554A\u2014\u2014\uFF1F\uFF01\u600E\u4E48\u98DE\u8FD9\u4E48\u9AD8\uFF01\uFF01\n\u98DE\u8D77\u6765\u4E86\u2014\u2014\uFF01"
+    repeat: []
+    brief: []
+    duration: 6
+    cooldown: 0
+    priority: 1000
+    once: 1
+  - id: mill.entry
+    lines:
+    - "\u771F\u7684\u662F\u666E\u901A\u7684\u78E8\u574A\u2026\u2026\u5148\u5F80\u4E0A\u8D70\u770B\u770B\u5427\uFF0C\u6851\u4E18\uFF01"
+    repeat: []
+    brief: []
+    duration: 6
+    cooldown: 0
+    priority: 120
+    once: 1
+  - id: mill.stack_hint
+    lines:
+    - "\u53BB\u5DE6\u4FA7\u7684\u5916\u90E8\u5E73\u53F0\uFF0C\u53E0\u52A0\u4E24\u5757\u7269\u5757\uFF0C\u518D\u6643\u52A8\u4E0B\u9762\u90A3\u5757\u6765\u628A\u543E\u5F39\u4E0A\u98CE\u8F66\uFF01"
+    repeat: []
+    brief: []
+    duration: 7
+    cooldown: 12
+    priority: 25
+    once: 0
+  - id: mill.platform
+    lines:
+    - "\u7AD9\u4E0A\u6765\u4E86\uFF01\u53E0\u597D\u4E24\u5757\u5C31\u6643\u4E0B\u9762\u90A3\u5757\u628A\u543E\u5F39\u4E0A\u53BB\u5427\uFF0C\u6851\u4E18\uFF01"
+    repeat: []
+    brief: []
+    duration: 6
+    cooldown: 9
+    priority: 100
+    once: 0
+  - id: mill.blade
+    lines:
+    - "\u8E29\u4E2D\u53F6\u7247\u4E86\uFF01\u7A33\u4F4F\u7A33\u4F4F\uFF01"
+    - "\u522B\u8F6C\u592A\u5FEB\u554A\u98CE\u8F66\u2014\u2014\u4E0B\u4E00\u6B65\u53BB\u4E2D\u592E\u5E73\u53F0\uFF01"
+    repeat: []
+    brief: []
+    duration: 5
+    cooldown: 8
+    priority: 100
+    once: 0
+  - id: mill.center
+    lines:
+    - "\u5230\u4E2D\u5FC3\u4E86\uFF01\u5DE6\u8FB9\u8FD8\u662F\u53F3\u8FB9\u5C4B\u9876\u597D\u4E0A\u53BB\u4E00\u70B9\uFF1F"
+    repeat: []
+    brief: []
+    duration: 5
+    cooldown: 8
+    priority: 100
+    once: 1
+  - id: mill.boss_taunt
+    speaker: "\u98CE\u8F66\uFF08\u5DE8\u4EBA\uFF09"
+    lines:
+    - "\u4F11\u60F3\u518D\u7528\u90A3\u6839\u67AA\u6233\u6211\uFF01\u770B\u6211\u628A\u4F60\u8F6C\u4E0B\u53BB\uFF01"
+    - "\u5C31\u51ED\u4F60\u4EEC\u4FE9\u4E5F\u60F3\u722C\u4E0A\u5C4B\u9876\uFF1F\u505A\u68A6\uFF01"
+    repeat: []
+    brief: []
+    duration: 5
+    cooldown: 10
+    priority: 25
+    once: 0
+  - id: mill.princess_taunt
+    speaker: "\u675C\u5C14\u897F\u5185\u5A05"
+    lines:
+    - "\u5471\uFF0C\u4F60\u4EEC\u4E0D\u8981\u8FC7\u6765\u53E3\u7259\uFF01\u2026\u2026"
+    - "\u6211\u53EA\u662F\u60F3\u6478\u6478\u9C7C\u800C\u5DF2\u554A\u2026\u2026"
+    repeat: []
+    brief: []
+    duration: 5
+    cooldown: 12
+    priority: 20
+    once: 0
+  - id: mill.fall
+    lines:
+    - "\u6CA1\u5173\u7CFB\uFF0C\u518D\u6765\uFF01"
+    - "\u4E0B\u9762\u90A3\u5757\u518D\u6643\u731B\u4E00\u70B9\uFF0C\u6851\u4E18\uFF01"
+    - "\u98CE\u8F66\u8F6C\u592A\u5FEB\u4E86\uFF0C\u518D\u8BD5\u4E00\u6B21\uFF01"
+    repeat: []
+    brief: []
+    duration: 4
+    cooldown: 5
+    priority: 120
+    once: 0
+  - id: runup_hint_inn
+    lines:
+    - "\u9000\u540E\u7559\u51FA\u81F3\u5C11\u4E24\u683C\u7684\u52A9\u8DD1\u8DDD\u79BB\uFF0C\u518D\u6309\u7A7A\u683C\u51B2\u950B\uFF01"
+    repeat: []
+    brief: []
+    duration: 8
+    cooldown: 0
+    priority: 10
+    once: 0
+  - id: runup_hint_field
+    lines:
+    - "\u60F3\u529E\u6CD5\u5236\u4F5C\u51FA\u81F3\u5C11\u4E24\u683C\u7684\u52A9\u8DD1\u8DDD\u79BB\uFF0C\u518D\u6309\u7A7A\u683C\u51B2\u950B\uFF01"
+    repeat: []
+    brief: []
+    duration: 8
+    cooldown: 0
+    priority: 10
+    once: 0
+  - id: field.domino
+    lines:
+    - "\u54C7\uFF01\u50CF\u591A\u7C73\u8BFA\u9AA8\u724C\u4E00\u6837\u5168\u5012\u4E0B\u4E86\uFF01"
+    repeat: []
+    brief: []
+    duration: 4
+    cooldown: 30
+    priority: 10
+    once: 0
+  - id: mill.hay_bundle
+    lines:
+    - "\u88AB\u6346\u5728\u4E00\u8D77\u7684\u5E72\u8349\u2026\u2026\u4E5F\u8BB8\u731B\u70C8\u7684\u649E\u51FB\u53EF\u4EE5\u628A\u5B83\u4EEC\u5206\u5F00\uFF01\n\u6BD4\u5982\uFF0C\u8BA9\u543E\u51B2\u8FC7\u53BB\u8BD5\u8BD5\uFF1F"
+    repeat: []
+    brief: []
+    duration: 7
+    cooldown: 60
+    priority: 130
+    once: 1
   episodes:
   - id: village.opening
     title: "\u7B2C\u4E00\u5E55 1.1\u20131.2\uFF1A\u88AB\u6253\u65AD\u7684\u5F00\u573A\u4E0E\u91CD\u7F6E\u6559\u5B66"
@@ -2465,38 +2599,53 @@ MonoBehaviour:
       seconds: 3
       choices: []
   - id: game.ending
-    title: "\u7EC8\u7AE0\uFF1A\u5347\u964D\u673A\u4E0E\u672A\u5B8C\u5F85\u7EED"
+    title: "\u9636\u6BB5\u8854\u63A5\uFF1A\u5347\u964D\u673A\u540E\u7EE7\u7EED\u524D\u5F80\u90CA\u5916\u4E0E\u78E8\u574A"
     entry: end
     once: 1
     showInnkeeper: 0
     steps:
     - id: end
-      kind: 9
+      kind: 6
       speaker: "\u5802\u5409\u8BC3\u5FB7"
       expression: 0
       innkeeperExpression: 0
-      text: To Be Continued
+      text: 
       next: 
       alternate: 
-      argument: elevator
+      argument: "noop"
       showHeadWhileWaiting: 0
       autoAdvance: 0
       hidePreviousDialogue: 0
       seconds: 3
       choices: []
-  - id: mill.arrival
-    title: "\u78E8\u574A \xB7 \u4EF0\u671B\u9601\u697C"
-    entry: s0
-    once: 0
+  - id: mill.approach
+    title: "\u7B2C\u56DB\u5E55 4.1\uFF1A\u4E34\u8FD1\u57CE\u5821"
+    entry: exterior_camera
+    once: 1
     showInnkeeper: 0
+    showPrincess: 0
     steps:
-    - id: s0
+    - id: exterior_camera
+      kind: 4
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: "castle_question"
+      alternate: 
+      argument: "mill_exterior"
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 1.4
+      choices: []
+    - id: castle_question
       kind: 0
       speaker: "\u5802\u5409\u8BC3\u5FB7"
-      expression: 13
+      expression: 4
       innkeeperExpression: 0
-      text: "\u675C\u5C14\u897F\u5185\u5A05\uFF01\u543E\u6765\u63A5\u4F60\u4E86\uFF01"
-      next: s1
+      text: "\u6851\u4E18\uFF0C\u524D\u9762\u5C31\u662F\u5267\u672C\u91CC\u8BF4\u7684\u201C\u5DE8\u4EBA\u57CE\u5821\u201D\u4E86\u2026\u2026\u5427\uFF1F\n......\u770B\u8D77\u6765\u662F\u4E0D\u662F\u6709\u70B9\u592A\u666E\u901A\u4E86\uFF1F"
+      next: "castle_choices"
       alternate: 
       argument: 
       showHeadWhileWaiting: 0
@@ -2504,12 +2653,548 @@ MonoBehaviour:
       hidePreviousDialogue: 0
       seconds: 3
       choices: []
-    - id: s1
-      kind: 1
-      speaker: 
+    - id: castle_choices
+      kind: 3
+      speaker: "\u6851\u4E18"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices:
+      - text: "\u770B\u8D77\u6765\u53EA\u662F\u666E\u901A\u7684\u78E8\u574A\uFF0C\u5DE8\u4EBA\u5C31\u4F4F\u5728\u8FD9\u91CC\u5417\uFF1F"
+        next: castle_answer_a
+      - text: "\u8FD9\u770B\u8D77\u6765\u53EA\u662F\u5EA7\u98CE\u8F66\u561B\uFF0C\u6240\u8C13\u7684\u5DE8\u4EBA\u4E0D\u4F1A\u5C31\u662F\u98CE\u8F66\u5427\uFF1F"
+        next: castle_answer_b
+    - id: castle_answer_a
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 3
+      innkeeperExpression: 0
+      text: "\u662F\u554A\uFF0C\u6211\u672C\u6765\u8FD8\u4EE5\u4E3A\u4F1A\u66F4\u9634\u68EE\u4E00\u70B9......"
+      next: "enter_castle"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: castle_answer_b
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 1
+      innkeeperExpression: 0
+      text: "\u6211\u7684\u773C\u775B\u6CA1\u6709\u95EE\u9898\u54E6\uFF0C\u8FD9\u786E\u5B9E\u53EA\u662F\u4E00\u5EA7\u98CE\u8F66\u3002"
+      next: "enter_castle"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: enter_castle
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 9
+      innkeeperExpression: 0
+      text: "\u603B\u4E4B\uFF0C\u5148\u8FDB\u53BB\u770B\u770B\u5427\u3002\u4E0D\u77E5\u9053\u675C\u5C14\u897F\u5185\u5A05\u516C\u4E3B\u5728\u54EA\u513F\u3002"
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+  - id: mill.arrival
+    title: "\u7B2C\u4E94\u5E55 5.2\u20135.3\uFF1A\u558A\u9192\u516C\u4E3B\u3001\u98CE\u8F66\u5BA3\u8A00\u4E0E\u516C\u4E3B\u8DD1\u8DEF"
+    entry: wake_princess
+    once: 1
+    showInnkeeper: 0
+    showPrincess: 1
+    steps:
+    - id: wake_princess
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 7
+      innkeeperExpression: 0
+      text: "\u770B\uFF0C\u6851\u4E18\uFF01\u4E0A\u9762\u6709\u4E2A\u5973\u5B69\uFF01\n\u5582\u2014\u2014\u9192\u9192\uFF0C\u9192\u9192\u2014\u2014\u8BF7\u95EE\u662F\u675C\u5C14\u897F\u5185\u5A05\u516C\u4E3B\u5417\uFF1F"
+      next: "princess_wakes"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: princess_wakes
+      kind: 0
+      speaker: "\u675C\u5C14\u897F\u5185\u5A05"
+      expression: 5
+      innkeeperExpression: 0
+      text: "\u55EF\uFF1F\u8C01\u5728\u8BF4\u8BDD......\u545C\u54C7\uFF01\u4F60\u662F\u600E\u4E48\u627E\u5230\u8FD9\u91CC\u7684\uFF01"
+      next: "name_choices"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: name_choices
+      kind: 3
+      speaker: "\u6851\u4E18"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices:
+      - text: "\u56E0\u4E3A\u5267\u672C\u2026\u2026"
+        next: princess_hears_player
+      - text: "\u6211\u8FD9\u8FB9\u80FD\u770B\u5230\u540D\u5B57\uFF0C\u5979\u5C31\u662F\u675C\u5C14\u897F\u5185\u5A05\u516C\u4E3B\uFF01"
+        next: princess_hears_player
+    - id: princess_hears_player
+      kind: 0
+      speaker: "\u675C\u5C14\u897F\u5185\u5A05"
+      expression: 4
+      innkeeperExpression: 0
+      text: "\u8FD9\u6B21\u53C8\u662F\u8C01\u5728\u8BF4\u8BDD\uFF1F\u7B49\u7B49\uFF0C\u4F60\u8EAB\u8FB9\u4E5F\u6709\u4ECE\u5929\u4E0A\u4F20\u6765\u7684\u58F0\u97F3\uFF1F\n\u96BE\u9053\uFF0C\u4F60\u5C31\u662F\u5DE8\u4EBA\u8BF4\u7684\u4F1A\u628A\u6211\u5E26\u8D70\u7684\u9A91\u58EB\uFF1F"
+      next: "hero_offers_rescue"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: hero_offers_rescue
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
       expression: 13
       innkeeperExpression: 0
-      text: "\u9601\u697C\u91CC\uFF0C\u4E00\u7247\u98CE\u8F66\u53F6\u4F38\u4E86\u8FDB\u6765\u3002\u675C\u5C14\u897F\u5185\u5A05\u4F38\u624B\u6293\u4F4F\u4E86\u6728\u6881\u3002"
+      text: "\u662F\u7684\uFF0C\u543E\u8F88\u548C\u6851\u4E18\u662F\u6765\u6551\u6C5D\u7684\uFF01\u8D81\u73B0\u5728\u5DE8\u4EBA\u4E0D\u5728\uFF0C\u5FEB\u548C\u543E\u8F88\u8D70\u5427\uFF01"
+      next: "princess_refuses"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: princess_refuses
+      kind: 0
+      speaker: "\u675C\u5C14\u897F\u5185\u5A05"
+      expression: 2
+      innkeeperExpression: 0
+      text: "\u6211\u4E0D\u8981\uFF01\uFF01"
+      next: "hero_huh"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: hero_huh
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 6
+      innkeeperExpression: 0
+      text: "\u54C8\uFF1F"
+      next: "refusal_choices"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: refusal_choices
+      kind: 3
+      speaker: "\u6851\u4E18"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices:
+      - text: "\u554A\uFF1F"
+        next: princess_work_complaint
+      - text: "\u4F55\u610F\u5473"
+        next: princess_work_complaint
+    - id: princess_work_complaint
+      kind: 0
+      speaker: "\u675C\u5C14\u897F\u5185\u5A05"
+      expression: 2
+      innkeeperExpression: 0
+      text: "\u6211\u624D\u4E0D\u8981\u56DE\u53BB\u4E0A\u73ED\uFF01\uFF01\n\u4EC0\u4E48\u675C\u5C14\u897F\u5185\u5A05\u516C\u4E3B\uFF0C\u6211\u8981\u771F\u662F\u516C\u4E3B\u5C31\u597D\u4E86\uFF0C\u6211\u672C\u6765\u5C31\u53EA\u662F\u4E00\u4E2A\u6751\u59D1\u554A\uFF01\n\u5982\u679C\u548C\u4F60\u4EEC\u56DE\u53BB\u7684\u8BDD\uFF0C\u80AF\u5B9A\u8981\u7EE7\u7EED\u65E9\u4E0A\u4E5D\u70B9\u8D77\u5E8A\uFF0C\u4E0B\u5348\u4E94\u70B9\u4E0B\u73ED\uFF0C\u4E00\u5468\u8981\u5DE5\u4F5C\u4E94\u5929\u7684\u9AD8\u5F3A\u5EA6\u5DE5\u4F5C\uFF01"
+      next: "work_choices"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: work_choices
+      kind: 3
+      speaker: "\u6851\u4E18"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices:
+      - text: "\u8FD9\u7B97\u4EC0\u4E48\u9AD8\u5F3A\u5EA6\u5DE5\u4F5C\uFF0C\u4F60\u8BF4\u7684\u8FD9\u79CD\u5DE5\u4F5C\u5230\u5E95\u54EA\u91CC\u624D\u6709\u554A\uFF1F\uFF1F"
+        next: blade_enters
+      - text: "\u8BF4\u8D77\u6765\uFF0C\u675C\u5C14\u897F\u5185\u5A05\u5728\u539F\u8457\u91CC\u7684\u786E\u53EA\u662F\u4E00\u4E2A\u6751\u59D1......\u516C\u4E3B\u7684\u8EAB\u4EFD\u53EA\u662F\u5802\u5409\u8BC3\u5FB7\u7684\u5E7B\u60F3\u3002"
+        next: blade_enters
+    - id: blade_enters
+      kind: 6
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: "hero_sees_blade"
+      alternate: 
+      argument: "mill.blade_enter"
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: hero_sees_blade
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 5
+      innkeeperExpression: 0
+      text: "\u545C\u54C7\uFF01\u54EA\u513F\u6765\u7684\u98CE\u8F66\u53F6\u7247\uFF01\u8FD9\u662F\u600E\u4E48\u8FDB\u6765\u7684\uFF01"
+      next: "windmill_entrance"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: windmill_entrance
+      kind: 0
+      speaker: "\u98CE\u8F66\uFF08\u5DE8\u4EBA\uFF09"
+      expression: 13
+      innkeeperExpression: 0
+      text: "\u6840\u6840\u6840\uFF0C\u6211\u5C31\u662F\u7ED1\u8D70\u516C\u4E3B\u7684\u5DE8\u4EBA\uFF01\u53C8\u89C1\u9762\u4E86\uFF0C\u5802\u5409\u8BC3\u5FB7\uFF01"
+      next: "hero_hears_windmill"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: hero_hears_windmill
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 6
+      innkeeperExpression: 0
+      text: "\u98CE\u3001\u98CE\u8F66\u8BF4\u8BDD\u4E86\uFF1F\uFF01\n\u2026\u2026\u4E0D\u5BF9\uFF0C\u543E\u8F88\u89C1\u8FC7\u4F60\u5417\uFF1F"
+      next: "windmill_grievance"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: windmill_grievance
+      kind: 0
+      speaker: "\u98CE\u8F66\uFF08\u5DE8\u4EBA\uFF09"
+      expression: 2
+      innkeeperExpression: 0
+      text: "\u6CA1\u6709\uFF01\n\u4F46\u662F\u6BCF\u6B21\uFF0C\u6BCF\u6B21\u5F53\u6545\u4E8B\u91CC\u51FA\u73B0\u5802\u5409\u8BC3\u5FB7\u7684\u65F6\u5019\uFF0C\u5C31\u4F1A\u6709\u4E00\u5EA7\u98CE\u8F66\u88AB\u4ED6\u7528\u957F\u67AA\u649E\uFF01\n\u4F60\u8003\u8651\u8FC7\u88AB\u897F\u897F\u5F17\u65AF\u4E00\u76F4\u63A8\u7684\u90A3\u5757\u77F3\u5934\u7684\u611F\u89C9\u5417\uFF1F\n\u4F60\u8003\u8651\u8FC7\u88AB\u957F\u67AA\u4E00\u76F4\u6233\u7684\u6211\u7684\u611F\u89C9\u5417\uFF1F\n\u4F60\u6CA1\u6709\uFF01\u4F60\u53EA\u8003\u8651\u4F60\u81EA\u5DF1\uFF01"
+      next: "hero_freezes"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: hero_freezes
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 18
+      innkeeperExpression: 0
+      text: "......"
+      next: "windmill_choices"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: windmill_choices
+      kind: 3
+      speaker: "\u6851\u4E18"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices:
+      - text: "\u6709\u4E00\u8BF4\u4E00\uFF0C\u6211\u89C9\u5F97\u5979\u8FDE\u81EA\u5DF1\u53EB\u5802\u5409\u8BC3\u5FB7\u90FD\u662F\u4ECA\u5929\u521A\u77E5\u9053\u7684\u3002"
+        next: princess_explains_a
+      - text: "\u6240\u4EE5\u5267\u672C\u91CC\u5199\u7684\u5DE8\u4EBA\u771F\u7684\u662F\u98CE\u8F66\u3002\u8FD9\u5C31\u662F\u4F60\u7ED1\u8D70\u675C\u5C14\u897F\u5185\u5A05\u7684\u7406\u7531\uFF1F"
+        next: princess_explains_b
+    - id: princess_explains_a
+      kind: 0
+      speaker: "\u675C\u5C14\u897F\u5185\u5A05"
+      expression: 9
+      innkeeperExpression: 0
+      text: "\u540D\u5B57\u5E76\u4E0D\u91CD\u8981\uFF0C\u5979\u662F\u5426\u662F\u771F\u7684\u5802\u5409\u8BC3\u5FB7\u4E5F\u4E0D\u91CD\u8981\uFF0C\u5C31\u50CF\u6211\u4E5F\u662F\u4ECA\u5929\u624D\u77E5\u9053\u6211\u53EB\u675C\u5C14\u897F\u5185\u5A05\u3002"
+      next: "princess_says_bye"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: princess_explains_b
+      kind: 0
+      speaker: "\u675C\u5C14\u897F\u5185\u5A05"
+      expression: 9
+      innkeeperExpression: 0
+      text: "\u5E76\u4E0D\u662F\u5B83\u628A\u6211\u7ED1\u8D70\u7684\uFF0C\u6BD5\u7ADF\u98CE\u8F66\u600E\u4E48\u80FD\u52A8\u5566\u3002\u6211\u662F\u81EA\u5DF1\u8FC7\u6765\u6478\u9C7C\u7684\u3002"
+      next: "princess_says_bye"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: princess_says_bye
+      kind: 0
+      speaker: "\u675C\u5C14\u897F\u5185\u5A05"
+      expression: 13
+      innkeeperExpression: 0
+      text: "\u603B\u4E4B\u6211\u662F\u4E0D\u4F1A\u56DE\u53BB\u4E0A\u73ED\u7684\uFF0C\u518D\u89C1\u5566~"
+      next: "princess_departs"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: princess_departs
+      kind: 6
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: "hero_chases"
+      alternate: 
+      argument: "mill.princess_depart"
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: hero_chases
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 5
+      innkeeperExpression: 0
+      text: "\u554A\uFF1F\u5582\uFF0C\u7B49\u7B49\uFF01\uFF01\u600E\u4E48\u76F4\u63A5\u4E0A\u53BB\u4E86\uFF01\u6C5D\u5C31\u8FD9\u4E48\u8DD1\u4E86\u90A3\u543E\u8F88\u548C\u6851\u4E18\u600E\u4E48\u529E\uFF01\uFF01"
+      next: "chase_choices"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: chase_choices
+      kind: 3
+      speaker: "\u6851\u4E18"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices:
+      - text: "\u770B\u8D77\u6765\u53EA\u80FD\u8FFD\u4E86\u3002"
+        next: chase_route_camera
+      - text: "\u6211\u4EEC\u8BE5\u600E\u4E48\u4E0A\u53BB\u5462\uFF1F"
+        next: chase_route_camera
+    - id: chase_route_camera
+      kind: 4
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: "external_platform_route"
+      alternate: 
+      argument: "mill_attic,mill_blade_left,mill_launch_platform"
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 1.1
+      choices: []
+    - id: external_platform_route
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 3
+      innkeeperExpression: 0
+      text: "\u9601\u697C\u4E0A\u6709\u4E00\u4E9B\u53EF\u4EE5\u5229\u7528\u7684\u7269\u4F53\uFF0C\u4F46\u901A\u5F80\u9876\u90E8\u7684\u8DEF\u5C01\u6B7B\u4E86\uFF0C\u543E\u8F88\u4E5F\u6CA1\u6CD5\u548C\u516C\u4E3B\u4E00\u6837\u76F4\u63A5\u6293\u4F4F\u53F6\u7247\u51FA\u53BB\u3002\u4E0D\u8FC7\uFF0C\u54B1\u4EEC\u73B0\u5728\u6240\u5728\u7684\u4E09\u697C\u5DE6\u8FB9\u521A\u597D\u6709\u4E2A\u4F38\u51FA\u53BB\u7684\u5916\u90E8\u5E73\u53F0\uFF01"
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+  - id: mill.ascent
+    title: "\u7B2C\u4E94\u5E55 5.3.1\uFF1A\u53E0\u5757\u5F39\u5C04\u7279\u6027\u6559\u5B66\u4E0E\u5DF2\u5B66\u4F1A\u5206\u652F"
+    entry: stack_launch_branch
+    once: 1
+    showInnkeeper: 0
+    showPrincess: 1
+    steps:
+    - id: stack_launch_branch
+      kind: 14
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: "unknown_launch_idea"
+      alternate: "known_launch_idea"
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: unknown_launch_idea
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 4
+      innkeeperExpression: 0
+      text: "\u53EA\u662F......\u98CE\u8F66\u8F6C\u5F97\u8FD9\u4E48\u9AD8\uFF0C\u5C31\u7B97\u6709\u5E73\u53F0\uFF0C\u51ED\u543E\u8F88\u81EA\u5DF1\u53EF\u8DF3\u4E0D\u4E0A\u53BB\u3002\n\u2026\u2026\u8BDD\u8BF4\u56DE\u6765\uFF0C\u6851\u4E18\uFF0C\u4E4B\u524D\u6C5D\u4E0D\u662F\u62FD\u4E0D\u52A8\u543E\u811A\u4E0B\u76F4\u63A5\u8E29\u7740\u7684\u4E1C\u897F\u5417\uFF1F\n\u90A3\u5982\u679C\u53E0\u4E24\u5757\u4E1C\u897F\uFF0C\u543E\u7AD9\u5230\u4E0A\u9762\u90A3\u5757\u2014\u2014\u6C5D\u80FD\u4E0D\u80FD\u6643\u52A8\u4E0B\u9762\u90A3\u5757\uFF0C\u628A\u543E\u6574\u4E2A\u4EBA\u5F39\u4E0A\u53BB\uFF1F"
+      next: "unknown_launch_choices"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: unknown_launch_choices
+      kind: 3
+      speaker: "\u6851\u4E18"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices:
+      - text: "\u5BF9\u54E6\uFF01\u6E38\u620F\u53EA\u9501\u4E86\u4F60\u76F4\u63A5\u8E29\u7740\u7684\u90A3\u4E00\u5757\uFF0C\u4E0B\u9762\u57AB\u7740\u7684\u90A3\u4E00\u5757\u662F\u53EF\u4EE5\u62D6\u7684\uFF01"
+        next: unknown_launch_ready
+      - text: "\u628A\u4E24\u5757\u53E0\u8D77\u6765\uFF0C\u4F60\u7AD9\u4E0A\u53BB\u4E4B\u540E\u6211\u731B\u6643\u4E0B\u9762\u90A3\u5757\uFF0C\u5C31\u80FD\u628A\u4F60\u5F53\u53D1\u5C04\u67B6\u5F39\u4E0A\u98CE\u8F66\uFF01"
+        next: unknown_launch_ready
+    - id: unknown_launch_ready
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 13
+      innkeeperExpression: 0
+      text: "\u5F88\u673A\u7075\u561B\uFF0C\u6851\u4E18\uFF01\u5C45\u7136\u80FD\u60F3\u5230\u8FD9\u79CD\u529E\u6CD5\uFF0C\u543E\u8F88\u771F\u662F\u5929\u624D\u3002\n\u90A3\u8FD8\u7B49\u4EC0\u4E48\uFF0C\u53BB\u8FFD\u516C\u4E3B\u5427\uFF01"
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: known_launch_idea
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 13
+      innkeeperExpression: 0
+      text: "\u8FD9\u4E48\u9AD8\u7684\u5730\u65B9\u8DF3\u80AF\u5B9A\u591F\u4E0D\u7740\u2026\u2026\n\u5BF9\u4E86\uFF01\u521A\u597D\u7528\u4E0A\u6C5D\u4E4B\u524D\u53D1\u73B0\u7684\u90A3\u62DB\u2014\u2014\u53E0\u4E24\u5757\u7269\u5757\uFF0C\u6643\u52A8\u4E0B\u9762\u90A3\u5757\u628A\u543E\u5F39\u4E0A\u98CE\u8F66\u53F6\u7247\uFF0C\u600E\u4E48\u6837\uFF01"
+      next: "known_launch_choices"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: known_launch_choices
+      kind: 3
+      speaker: "\u6851\u4E18"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices:
+      - text: "\u6CA1\u95EE\u9898\uFF0C\u6211\u5DF2\u5B8C\u5168\u638C\u63E1\u6B64\u6E38\u620F\u7684\u7269\u7406\u5F15\u64CE\u3002"
+        next: known_launch_ready
+      - text: "\u6B63\u6709\u6B64\u610F\uFF0C\u8BE5\u5229\u7528\u4E0B\u6E38\u620F\u7279\u6027\u4E86\u3002"
+        next: known_launch_ready
+    - id: known_launch_ready
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 13
+      innkeeperExpression: 0
+      text: "\u4EA4\u7531\u6C5D\u4E86\uFF0C\u6851\u4E18\uFF01\u8FFD\u4E0A\u675C\u5C14\u897F\u5185\u5A05\u516C\u4E3B\u5427\uFF01"
       next: 
       alternate: 
       argument: 
@@ -2519,18 +3204,19 @@ MonoBehaviour:
       seconds: 3
       choices: []
   - id: mill.rescue
-    title: "\u78E8\u574A \xB7 \u5C4B\u9876\u91CD\u9022"
-    entry: s0
-    once: 0
+    title: "\u7B2C\u4E94\u5E55 5.5\u20135.6\uFF1A\u6293\u56DE\u516C\u4E3B\u3001\u8EAB\u4EFD\u63ED\u6653\u4E0E\u7ED3\u5C40"
+    entry: caught_princess
+    once: 1
     showInnkeeper: 0
+    showPrincess: 1
     steps:
-    - id: s0
+    - id: caught_princess
       kind: 0
       speaker: "\u5802\u5409\u8BC3\u5FB7"
       expression: 13
       innkeeperExpression: 0
-      text: "\u675C\u5C14\u897F\u5185\u5A05\uFF01\u543E\u7EC8\u4E8E\u8D76\u4E0A\u4F60\u4E86\uFF01"
-      next: s1
+      text: "\u6293\u5230\u4E86\uFF01\u4E56\u4E56\u8DDF\u543E\u8F88\u56DE\u53BB\u5427\uFF0C\u516C\u4E3B\u6BBF\u4E0B\uFF01"
+      next: "princess_caught"
       alternate: 
       argument: 
       showHeadWhileWaiting: 0
@@ -2538,13 +3224,13 @@ MonoBehaviour:
       hidePreviousDialogue: 0
       seconds: 3
       choices: []
-    - id: s1
-      kind: 1
-      speaker: 
-      expression: 13
+    - id: princess_caught
+      kind: 0
+      speaker: "\u675C\u5C14\u897F\u5185\u5A05"
+      expression: 11
       innkeeperExpression: 0
-      text: "\u98CE\u8F66\u6162\u6162\u9759\u4E86\u4E0B\u6765\u3002\u5C4B\u9876\u4E0A\uFF0C\u4E24\u4EBA\u7EC8\u4E8E\u91CD\u9022\u3002"
-      next: s2
+      text: "\u545C\u2026\u2026\u8FD8\u662F\u88AB\u6293\u5230\u4E86\u2026\u2026\n\u90A3\u2026\u2026\u90A3\u80FD\u4E0D\u80FD\u81F3\u5C11\u7533\u8BF7\u534A\u5929\u8C03\u4F11\uFF0C\u8BA9\u6211\u628A\u521A\u624D\u6CA1\u7761\u5B8C\u7684\u5348\u89C9\u8865\u5B8C\u561B\u2026\u2026"
+      next: "windmill_defeat"
       alternate: 
       argument: 
       showHeadWhileWaiting: 0
@@ -2552,32 +3238,310 @@ MonoBehaviour:
       hidePreviousDialogue: 0
       seconds: 3
       choices: []
-    - id: s2
-      kind: 9
+    - id: windmill_defeat
+      kind: 0
+      speaker: "\u98CE\u8F66\uFF08\u5DE8\u4EBA\uFF09"
+      expression: 2
+      innkeeperExpression: 0
+      text: "\u53EF\u6076\u2026\u2026\u8FD8\u662F\u505A\u4E0D\u5230\u5417\u2026\u2026\n\u6211\u53EA\u662F\u2026\u2026\u4E0D\u60F3\u518D\u88AB\u90A3\u6839\u67AA\u6233\u4E86\u554A\uFF01\n\u554A\u554A\uFF0C\u53EF\u6076\u7684\u5802\u5409\u8BC3\u5FB7\uFF01\u53EF\u6076\u7684\u585E\u4E07\u63D0\u65AF\uFF01"
+      next: "hero_remembers_author"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: hero_remembers_author
+      kind: 0
       speaker: "\u5802\u5409\u8BC3\u5FB7"
-      expression: 13
+      expression: 5
       innkeeperExpression: 0
-      text: To Be Continued
+      text: "\u585E\u4E07\u63D0\u65AF\uFF1F\n\u585E\u4E07\u63D0\u65AF\u662F\u8C01\uFF0C\u548C\u543E\u8F88\u5728\u4E00\u8D77\u7684\u4E0D\u662F\u6851\u4E18\u5417\u2026\u2026\n\u8BF6\uFF0C\u7B49\u7B49\uFF0C\u585E\u4E07\u63D0\u65AF\u4E0D\u5C31\u662F\u300A\u5802\u5409\u8BC3\u5FB7\u300B\u7684\u4F5C\u8005\u5417\uFF1F\uFF01"
+      next: "author_choices"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: author_choices
+      kind: 3
+      speaker: "\u6851\u4E18"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
       next: 
       alternate: 
-      argument: elevator
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices:
+      - text: "\u5BF9\u54E6\uFF0C\u6211\u4E00\u5F00\u59CB\u662F\u5FF5\u65C1\u767D\u7684\u4EBA\u6765\u7740\u3002"
+        next: hero_author_answer_a
+      - text: "\u4F60\u662F\u5802\u5409\u8BC3\u5FB7\uFF0C\u6211\u662F\u585E\u4E07\u63D0\u65AF\uFF0C\u90A3\u771F\u6B63\u7684\u6851\u4E18\u53BB\u54EA\u513F\u4E86\uFF1F"
+        next: hero_author_answer_b
+    - id: hero_author_answer_a
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 3
+      innkeeperExpression: 0
+      text: "\u56E0\u4E3A\u90A3\u4E2A\u5760\u843DBug\uFF0C\u543E\u628A\u4F5C\u8005\u62C9\u6765\u5F53\u6851\u4E18\u4E86\u5417......"
+      next: "hero_companion"
+      alternate: 
+      argument: 
       showHeadWhileWaiting: 0
       autoAdvance: 0
       hidePreviousDialogue: 0
       seconds: 3
       choices: []
-  - id: mill.ascent
-    title: "\u78E8\u574A \xB7 \u516C\u4E3B\u767B\u9876"
-    entry: s2
-    once: 0
-    showInnkeeper: 0
-    steps:
-    - id: s2
+    - id: hero_author_answer_b
       kind: 0
       speaker: "\u5802\u5409\u8BC3\u5FB7"
-      expression: 13
+      expression: 3
       innkeeperExpression: 0
-      text: "\u6851\u4E18\uFF0C\u53BB\u4E09\u697C\u5DE6\u8FB9\u7684\u5916\u53F0\uFF01\u543E\u4E5F\u8981\u4E58\u98CE\u800C\u4E0A\uFF01"
+      text: "\u5982\u679C\u8FD9\u4E2A\u6545\u4E8B\u91CC\u7684\u9A7D\u8F9B\u96BE\u5F97\u5176\u5B9E\u662F\u4E00\u53CC\u978B\uFF0C\u90A3\u6851\u4E18......"
+      next: "hero_companion"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: hero_companion
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 9
+      innkeeperExpression: 0
+      text: "\u561B\uFF0C\u65E0\u6240\u8C13\u4E86\u3002\u5BF9\u543E\u8F88\u6765\u8BF4\uFF0C\u65E0\u8BBA\u6C5D\u662F\u6851\u4E18\u8FD8\u662F\u585E\u4E07\u63D0\u65AF\uFF0C\u966A\u4F34\u543E\u5230\u73B0\u5728\u7684\u6C5D\u662F\u6BCB\u5EB8\u7F6E\u7591\u7684\u540C\u4F34\u3002"
+      next: "princess_identity"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: princess_identity
+      kind: 0
+      speaker: "\u675C\u5C14\u897F\u5185\u5A05"
+      expression: 9
+      innkeeperExpression: 0
+      text: "\u662F\u7684\uFF0C\u5176\u5B9E\u6545\u4E8B\u7684\u4E3B\u89D2\u662F\u5802\u5409\u8BC3\u5FB7\u8FD8\u662FO\u514B\u3001\u516C\u4E3B\u662F\u675C\u5C14\u897F\u5185\u5A05\u8FD8\u662F\u585EO\u8FBE\u90FD\u65E0\u6240\u8C13\uFF0C\n\u5728\u8FD9\u4E2A\u6545\u4E8B\u91CC\uFF0C\u540D\u5B57\u5E76\u4E0D\u91CD\u8981\uFF0C\u91CD\u8981\u7684\u662F\u89C1\u8BC1\u4E86\u8FD9\u4E2A\u6545\u4E8B\u7684\u4F60\u2014\u2014\n\u4F5C\u4E3A\u53D9\u8FF0\u8005\u7684\u4F60\uFF0C\u6211\u7684\u670B\u53CB\uFF0C\u6211\u4EB2\u7231\u7684\u585E\u4E07\u63D0\u65AF......"
+      next: "princess_tomorrow"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: princess_tomorrow
+      kind: 0
+      speaker: "\u675C\u5C14\u897F\u5185\u5A05"
+      expression: 9
+      innkeeperExpression: 0
+      text: "\u4F60\u660E\u5929\u8FD8\u8981\u4E0A\u73ED\u3002"
+      next: "tomorrow_choices"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: tomorrow_choices
+      kind: 3
+      speaker: "\u6851\u4E18"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices:
+      - text: "\u4F60\u4E3A\u4EC0\u4E48\u8981\u8BF4\u8FD9\u4E2A\uFF0C\u4F60\u6709\u75C5\u5427\uFF01\uFF01"
+        next: narrator_ending
+      - text: "\u4F46\u6211\u662F\u5B66\u751F\u4E0D\u7528\u4E0A\u73ED\u554A\u3002"
+        next: narrator_ending
+      - text: "\u4F46\u6211\u660E\u5929\u4F11\u5047\u554A\u3002"
+        next: narrator_ending
+    - id: narrator_ending
+      kind: 13
+      speaker: "\u65C1\u767D"
+      expression: 0
+      innkeeperExpression: 0
+      text: "\u201C\u4E8E\u662F\uFF0C\u52C7\u6562\u7684\u9A91\u58EB\u5802\u5409\u8BC3\u5FB7\u6253\u8D25\u4E86\u90AA\u6076\u7684\u5DE8\u4EBA\uFF0C\u6551\u51FA\u4E86\u675C\u5C14\u897F\u5185\u5A05\u516C\u4E3B\u3002\u4E16\u754C\u6062\u590D\u4E86\u6B63\u5E38\uFF0C\u53EF\u559C\u53EF\u8D3A\uFF0C\u53EF\u559C\u53EF\u8D3A\uFF01\u201D"
+      next: "ending_slide1"
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 1
+      hidePreviousDialogue: 0
+      seconds: 6
+      choices: []
+    - id: ending_slide1
+      kind: 15
+      speaker: "\u65C1\u767D"
+      expression: 0
+      innkeeperExpression: 0
+      text: "\u4ECE\u6B64\u4EE5\u540E\uFF0C\u4E16\u754C\u6062\u590D\u4E86\u201C\u6B63\u5E38\u201D\u3002"
+      next: "ending_slide2"
+      alternate: 
+      argument: "slide1"
+      showHeadWhileWaiting: 0
+      autoAdvance: 1
+      hidePreviousDialogue: 0
+      seconds: 6
+      choices: []
+    - id: ending_slide2
+      kind: 15
+      speaker: "\u65C1\u767D"
+      expression: 0
+      innkeeperExpression: 0
+      text: "\u675C\u5C14\u897F\u5185\u5A05\u516C\u4E3B\u8001\u8001\u5B9E\u5B9E\u56DE\u53BB\u4E0A\u73ED\u4E86\uFF0C\u6CA1\u4EBA\u518D\u542C\u5230\u8FC7\u90A3\u5EA7\u98CE\u8F66\u8BF4\u8BDD\u3002"
+      next: "ending_slide3"
+      alternate: 
+      argument: "slide2"
+      showHeadWhileWaiting: 0
+      autoAdvance: 1
+      hidePreviousDialogue: 0
+      seconds: 9
+      choices: []
+    - id: ending_slide3
+      kind: 15
+      speaker: "\u65C1\u767D"
+      expression: 0
+      innkeeperExpression: 0
+      text: "\u9A91\u58EB\u7684\u6545\u4E8B\u6682\u65F6\u544A\u4E00\u6BB5\u843D\u3002\u81F3\u4E8E\u6211\u4EEC\u7684\u585E\u4E07\u63D0\u65AF\u2014\u2014\u795D\u4F60\u751F\u6D3B\u6109\u5FEB\uFF01"
+      next: "final_end"
+      alternate: 
+      argument: "slide3"
+      showHeadWhileWaiting: 0
+      autoAdvance: 1
+      hidePreviousDialogue: 0
+      seconds: 9
+      choices: []
+    - id: final_end
+      kind: 9
+      speaker: "\u65C1\u767D"
+      expression: 0
+      innkeeperExpression: 0
+      text: "THE END \u00B7 \u611F\u8C22\u6E38\u73A9"
+      next: 
+      alternate: 
+      argument: "final"
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+  - id: inn.runup_hint
+    title: "\u7B2C\u4E09\u5E55\uFF1A\u52A9\u8DD1\u8DDD\u79BB\u4E0D\u8DB3\uFF08\u65C5\u9986\uFF09"
+    entry: s001
+    once: 1
+    showInnkeeper: 0
+    showPrincess: 0
+    steps:
+    - id: s001
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 4
+      innkeeperExpression: 0
+      text: "\u5947\u602A\u2026\u2026\u660E\u660E\u62FF\u5230\u4E86\u8DD1\u978B\uFF0C\u8FD9\u5757\u6EE1\u662F\u88C2\u7F1D\u7684\u77F3\u5934\u600E\u4E48\u8FD8\u662F\u649E\u4E0D\u7834\u2026\u2026"
+      next: s002
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: s002
+      kind: 3
+      speaker: "\u6851\u4E18"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices:
+      - text: "\u6BD5\u7ADF\u662F\u8DD1\u978B\uFF0C\u96BE\u9053\u662F\u52A9\u8DD1\u8DDD\u79BB\u4E0D\u591F\uFF1F"
+        next: s003
+      - text: "\u5F80\u540E\u9000\u4E24\u6B65\u518D\u51B2\u8FC7\u53BB\u8BD5\u8BD5\uFF1F"
+        next: s003
+    - id: s003
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 0
+      innkeeperExpression: 0
+      text: "\u6709\u9053\u7406\uFF0C\u52A9\u8DD1\u7684\u786E\u9700\u8981\u7A7A\u95F4\u3002\n\u6851\u4E18\uFF0C\u8BA9\u543E\u79BB\u5899\u8FDC\u4E9B\u518D\u51B2\u8FC7\u53BB\u8BD5\u8BD5\uFF01"
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+  - id: field.runup_hint
+    title: "\u90CA\u5916\u540E\u6BB5/\u78E8\u574A\uFF1A\u52A9\u8DD1\u8DDD\u79BB\u4E0D\u8DB3"
+    entry: s001
+    once: 1
+    showInnkeeper: 0
+    showPrincess: 0
+    steps:
+    - id: s001
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 3
+      innkeeperExpression: 0
+      text: "\u5947\u602A\u2026\u2026\u8FD9\u5757\u6EE1\u662F\u88C2\u7F1D\u7684\u77F3\u5934\u600E\u4E48\u51B2\u4E0D\u7834\uFF1F\n\u660E\u660E\u5728\u65C5\u9986\u65F6\u8FD8\u80FD\u51B2\u7834\u7684\u2026\u2026\u96BE\u9053\u9700\u8981\u4E00\u6BB5\u8DDD\u79BB\u7684\u52A9\u8DD1\uFF1F"
+      next: s002
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: s002
+      kind: 3
+      speaker: "\u6851\u4E18"
+      expression: 0
+      innkeeperExpression: 0
+      text: 
+      next: 
+      alternate: 
+      argument: 
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices:
+      - text: "\u6709\u53EF\u80FD\u3002"
+        next: s003
+      - text: "\u5728\u65C5\u9986\u65F6\u7684\u786E\u6709\u4E00\u6BB5\u633A\u957F\u7684\u51B2\u950B\u8DDD\u79BB\u3002"
+        next: s003
+    - id: s003
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 0
+      innkeeperExpression: 0
+      text: "\u90A3\u5C31\u5148\u9000\u8FDC\u4E00\u70B9\u518D\u51B2\u8FC7\u53BB\u3002\n\u6851\u4E18\uFF0C\u7ED9\u543E\u5236\u9020\u51FA\u81F3\u5C11\u4E24\u683C\u7684\u52A9\u8DD1\u7A7A\u95F4\uFF01"
       next: 
       alternate: 
       argument: 

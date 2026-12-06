@@ -63,8 +63,8 @@ namespace GamePresentation
             {
                 if (pending.Count == 0) return;
                 episode = host.library.FindEpisode(pending.Dequeue());
-                host.storyView.BeginEpisode(episode.showInnkeeper, host.library.ResolveHeroPortrait(StoryExpression.NeutralClosedMouth),
-                    host.library.ResolveInnkeeperPortrait(InnkeeperExpression.Normal));
+                host.storyView.BeginEpisode(episode.showInnkeeper || episode.showPrincess, host.library.ResolveHeroPortrait(StoryExpression.NeutralClosedMouth),
+                    episode.showPrincess ? host.library.princessPortrait : host.library.ResolveInnkeeperPortrait(InnkeeperExpression.Normal));
                 // Detection starts a grace period; stop the actor only when the timer expires.
                 host.HoldActor(false); SetWorldPaused(false);
                 formalSegmentActive = false; delayedEntry = episode.entry;
@@ -109,7 +109,7 @@ namespace GamePresentation
                 return;
             }
             bool text = step.kind == StoryStepKind.Dialogue || step.kind == StoryStepKind.Narration ||
-                step.kind == StoryStepKind.BlackTitle || step.kind == StoryStepKind.SkySubtitle;
+                step.kind == StoryStepKind.BlackTitle || step.kind == StoryStepKind.SkySubtitle || step.kind == StoryStepKind.EndingSlide;
             if (!text) return; // Space never chooses an answer or bypasses gameplay-signal waits.
             if (host.storyView.IsEntering)
             {
@@ -162,8 +162,8 @@ namespace GamePresentation
                     formalSegmentActive = false;
                 enteredFrame = Time.frameCount; remaining = Mathf.Max(0.1f, step.seconds);
                 bool visualText = step.kind == StoryStepKind.Dialogue || step.kind == StoryStepKind.Choice ||
-                    step.kind == StoryStepKind.Narration || step.kind == StoryStepKind.SkySubtitle || step.kind == StoryStepKind.BlackTitle;
-                bool instant = step.kind == StoryStepKind.Command || step.kind == StoryStepKind.BranchMidStop || step.kind == StoryStepKind.BranchEpisodeComplete;
+                    step.kind == StoryStepKind.Narration || step.kind == StoryStepKind.SkySubtitle || step.kind == StoryStepKind.BlackTitle || step.kind == StoryStepKind.EndingSlide;
+                bool instant = step.kind == StoryStepKind.Command || step.kind == StoryStepKind.BranchMidStop || step.kind == StoryStepKind.BranchEpisodeComplete || step.kind == StoryStepKind.BranchStackLaunch;
                 if (!visualText && !instant) host.storyView.Hide();
                 if (!instant) SetWorldPaused(host.PauseWorldDuringDialogue &&
                     (visualText || step.kind == StoryStepKind.HeadBubble || step.kind == StoryStepKind.FadeOut || step.kind == StoryStepKind.End));
@@ -171,6 +171,7 @@ namespace GamePresentation
                 // 空白对白不能变成需要玩家点击的空纸框；选项节点可以没有正文。
                 if (step.kind == StoryStepKind.Dialogue && string.IsNullOrWhiteSpace(step.text)) { id = step.next; continue; }
                 if (step.kind == StoryStepKind.BranchMidStop) { id = host.flag_taught_midstop ? step.alternate : step.next; continue; }
+                if (step.kind == StoryStepKind.BranchStackLaunch) { id = host.flag_taught_stack_launch ? step.alternate : step.next; continue; }
                 if (step.kind == StoryStepKind.BranchEpisodeComplete) { id = HasCompleted(step.argument) ? step.alternate : step.next; continue; }
                 if (step.kind == StoryStepKind.Command)
                 {
@@ -203,19 +204,22 @@ namespace GamePresentation
                 if (step.kind == StoryStepKind.End)
                 {
                     host.storyView.ClearEquipmentNotice(); host.storyView.SetResetHint(false);
-                    host.storyView.ShowEnding(step.argument == "elevator" ? null : host.library.endingSprite,
+                    host.storyView.ShowEnding(step.argument == "elevator" || step.argument == "final" ? null : host.library.endingSprite,
                         string.IsNullOrWhiteSpace(step.text) ? "To Be Continued" : step.text);
+                    host.storyView.SetEndingCredits(step.argument == "final" ? host.library.credits : null);
                     host.HoldActor(true); return;
                 }
                 host.HoldActor(true);
-                host.storyView.Show(step, host.library.ResolvePortrait(step));
+                if (step.kind == StoryStepKind.EndingSlide)
+                    host.storyView.ShowEndingSlide(host.library.ResolveEndingSlide(step.argument), step.text, step.autoAdvance);
+                else host.storyView.Show(step, host.library.ResolvePortrait(step));
                 if (IsTimedText(step)) remaining = ReadingTime();
                 return;
             }
             Debug.LogError("剧情即时节点形成循环，请检查下一节点。", host); Finish();
         }
 
-        private static bool IsTimedText(StoryStep node) => node.kind == StoryStepKind.Narration || node.kind == StoryStepKind.SkySubtitle ||
+        private static bool IsTimedText(StoryStep node) => node.kind == StoryStepKind.Narration || node.kind == StoryStepKind.SkySubtitle || node.kind == StoryStepKind.EndingSlide ||
             (node.kind == StoryStepKind.BlackTitle && node.autoAdvance);
 
         private float ReadingTime() => Mathf.Max(step.seconds, 0.65f + host.storyView.CurrentPageLength / 22f);

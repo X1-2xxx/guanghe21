@@ -71,7 +71,8 @@ namespace GameSaving
     [Serializable] public sealed class PresentationSaveData
     {
         public StorySaveData story = new StorySaveData();
-        public bool midstop, underfoot, runLock, resetUnlocked;
+        public bool midstop, underfoot, runLock, resetUnlocked, stackLaunch;
+        public bool runup, brokenWallOnce, runupHint;
         public bool began, forcedRun, villageSunk, openingReset, jumpAcquired, wallBroken, actorHeld;
         public bool pendingBridge, pendingJump, pendingDiscovery;
         public List<string> onceBarks = new List<string>();
@@ -103,8 +104,8 @@ namespace GameSaving
 
     public static class SaveGameText
     {
-        public static string Act(int chapter) => chapter == 3 ? "第三幕" : chapter == 2 ? "第二幕" : "第一幕";
-        public static string Location(int chapter) => chapter == 3 ? "旅馆" : chapter == 2 ? "郊外" : "村庄";
+        public static string Act(int chapter) => chapter switch { 5 => "第五幕", 4 => "第四幕", 3 => "第三幕", 2 => "第二幕", _ => "第一幕" };
+        public static string Location(int chapter) => chapter switch { 5 => "磨坊", 4 => "郊外后段", 3 => "旅馆", 2 => "郊外", _ => "村庄" };
         public static string Chapter(int chapter) => Act(chapter) + " " + Location(chapter);
         public static string Duration(double seconds)
         {

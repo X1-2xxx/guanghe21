@@ -205,7 +205,7 @@ namespace LevelKit
 
             if (grounded || (!risingFromLaunch && FindFootContact(origin)))
             {
-                player.HitWall(direction, ObstacleReason(obstacle));
+                player.HitWall(direction, ObstacleReason(obstacle), obstacle.collider);
                 return;
             }
 
@@ -382,7 +382,7 @@ namespace LevelKit
                     blocker.normal.x * direction < -Mathf.Abs(blocker.normal.y) &&
                     TryImpact(blocker, Vector2.right * direction)) return true;
 
-                player.HitWall(player.WalkDirection, ObstacleReason(blocker));
+                player.HitWall(player.WalkDirection, ObstacleReason(blocker), blocker.collider);
                 return true;
             }
 

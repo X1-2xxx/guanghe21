@@ -35,11 +35,15 @@ namespace GamePresentation
             endingElapsed >= Mathf.Max(0f, endingFadeSeconds) + Mathf.Max(0f, endingTitleFadeSeconds) + .25f;
         [InspectorName("双人立绘显示与亮度")] public StoryPortraitStage portraitStage;
         public Button continueButton, blackContinueButton, narratorContinueButton;
-        public Button choiceA, choiceB;
+        public Button choiceA, choiceB, choiceC;
         [InspectorName("点击纸张对话框继续")] public Button dialogueAdvanceButton;
         [InspectorName("A 选项前缀")] public string choiceAPrefix = "A. ";
         [InspectorName("B 选项前缀")] public string choiceBPrefix = "B. ";
-        public Text choiceAText, choiceBText, resetHint;
+        [InspectorName("C 选项前缀")] public string choiceCPrefix = "C. ";
+        public Text choiceAText, choiceBText, choiceCText, resetHint;
+        [Header("结局插图字幕与制作名单")]
+        public Text endingCaptionText, endingCreditsText;
+        public GameObject endingCaptionBackground;
         [SerializeField, Min(1f), InspectorName("字幕每秒字数")] private float subtitleCharactersPerSecond = 32f;
         [SerializeField, Min(0f), InspectorName("对话框滑入秒数")] private float panelSlideSeconds = .32f;
         [SerializeField, Min(0f), InspectorName("对话框滑入距离（画布像素）")] private float panelSlideDistance = 220f;
@@ -76,6 +80,7 @@ namespace GamePresentation
             if (dialogueAdvanceButton) dialogueAdvanceButton.onClick.AddListener(Continue);
             choiceA.onClick.AddListener(() => onChoice?.Invoke(0));
             choiceB.onClick.AddListener(() => onChoice?.Invoke(1));
+            if (choiceC) choiceC.onClick.AddListener(() => onChoice?.Invoke(2));
             UIFontUtility.ApplyToHierarchy(gameObject);
             Hide(); ClearEquipmentNotice(); SetResetHint(false);
         }
@@ -102,6 +107,9 @@ namespace GamePresentation
         {
             endingActive = false;
             if (endingTitleText) endingTitleText.gameObject.SetActive(false);
+            if (endingCaptionText) endingCaptionText.gameObject.SetActive(false);
+            if (endingCreditsText) endingCreditsText.gameObject.SetActive(false);
+            if (endingCaptionBackground) endingCaptionBackground.SetActive(false);
             if (!keepEntrance) { entrance.Reset(); if (dialogueEntrance) dialogueEntrance.Complete(); }
             blackPanel.SetActive(false); dialoguePanel.SetActive(false);
             choicesPanel.SetActive(false); narratorPanel.SetActive(false);
@@ -151,7 +159,7 @@ namespace GamePresentation
             if (dialogueFrame) dialogueFrame.SetActive(showDialogue);
             speakerText.text = retain ? lastSpeaker : step.speaker;
             Sprite image = !showDialogue ? null : (retain ? lastPortrait : actorPortrait);
-            if (portraitStage) portraitStage.Show(PresentationLibrary.IsInnkeeper(retain ? lastSpeaker : step.speaker), image, choices, showDialogue);
+            if (portraitStage) portraitStage.Show(PresentationLibrary.IsSupportingSpeaker(retain ? lastSpeaker : step.speaker), image, choices, showDialogue);
             else { portrait.sprite = image; portrait.gameObject.SetActive(image != null); }
             if (choices)
             {
@@ -168,10 +176,12 @@ namespace GamePresentation
             if (choices)
             {
                 choiceA.gameObject.SetActive(step.choices.Count > 0); choiceB.gameObject.SetActive(step.choices.Count > 1);
+                if (choiceC) choiceC.gameObject.SetActive(step.choices.Count > 2);
                 choiceLayout ??= new StoryChoiceLayout((RectTransform)choicesPanel.transform, choiceAText, choiceBText,
-                    (RectTransform)choiceA.transform, (RectTransform)choiceB.transform);
+                    (RectTransform)choiceA.transform, (RectTransform)choiceB.transform, choiceCText, choiceC ? (RectTransform)choiceC.transform : null);
                 choiceLayout.Apply(step.choices.Count > 0 ? choiceAPrefix + step.choices[0].text : string.Empty,
-                    step.choices.Count > 1 ? choiceBPrefix + step.choices[1].text : string.Empty);
+                    step.choices.Count > 1 ? choiceBPrefix + step.choices[1].text : string.Empty,
+                    step.choices.Count > 2 ? choiceCPrefix + step.choices[2].text : string.Empty);
             }
             if (!dialogueEntrancePlayed && showDialogue)
             {

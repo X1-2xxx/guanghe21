@@ -103,13 +103,19 @@ namespace LevelKit
             var plannedCenter = nextPosition + Rotate(trunk.offset + reach * .5f, angle);
             hits.Clear();
             gameObject.scene.GetPhysicsScene2D().OverlapBox(plannedCenter, trunk.size + reach, angle, solids, hits);
+            bool toppledSibling = false;
             foreach (var hit in hits)
             {
                 var otherBody = hit.attachedRigidbody;
                 if (!otherBody || otherBody == body || !otherBody.TryGetComponent<DominoTree>(out var other) ||
                     !other.CanTopple || other.transform.parent != transform.parent) continue;
                 other.BeginFall();
+                toppledSibling = true;
             }
+            // 一次连锁只上报一次；气泡冷却与是否重复由台词配置控制。
+            if (toppledSibling)
+                GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.DominoToppled,
+                    player ? player : (Component)this, this);
 
             body.MovePosition(nextPosition);
             body.MoveRotation(angle);

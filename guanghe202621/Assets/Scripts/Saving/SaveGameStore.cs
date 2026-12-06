@@ -45,7 +45,7 @@ namespace GameSaving
                     !data.scenePath.StartsWith("Assets/", StringComparison.Ordinal) || !data.scenePath.EndsWith(".unity", StringComparison.Ordinal) ||
                     data.scenePath.Contains("..") || data.player == null || data.presentation == null || data.presentation.story == null ||
                     data.world == null || data.tapes == null || data.quests == null || data.playSeconds < 0 ||
-                    double.IsNaN(data.playSeconds) || double.IsInfinity(data.playSeconds) || data.chapter < 1 || data.chapter > 3 ||
+                    double.IsNaN(data.playSeconds) || double.IsInfinity(data.playSeconds) || data.chapter < 1 || data.chapter > 5 ||
                     !Finite(data.player.position.x) || !Finite(data.player.position.y)) throw new InvalidDataException("版本或内容不受支持");
                 return true;
             }

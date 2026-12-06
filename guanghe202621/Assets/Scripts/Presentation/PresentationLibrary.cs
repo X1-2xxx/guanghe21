@@ -19,7 +19,9 @@ namespace GamePresentation
         [InspectorName("黑幕淡出")] FadeOut,
         [InspectorName("是否已完成指定剧情")] BranchEpisodeComplete,
         [InspectorName("切换关卡镜头并等待")] RoomEntranceCamera,
-        [InspectorName("天空字幕（无纸框）")] SkySubtitle
+        [InspectorName("天空字幕（无纸框）")] SkySubtitle,
+        [InspectorName("是否提前发现叠块弹射")] BranchStackLaunch,
+        [InspectorName("结局插图与字幕")] EndingSlide
     }
 
     public enum StoryExpression
@@ -97,11 +99,13 @@ namespace GamePresentation
         [InspectorName("入口节点")] public string entry;
         [InspectorName("只播放一次")] public bool once = true;
         [InspectorName("堂吉诃德与帕洛梅克双人同屏")] public bool showInnkeeper;
+        [InspectorName("堂吉诃德与杜尔西内娅双人同屏")] public bool showPrincess;
         [InspectorName("剧情节点")] public List<StoryStep> steps = new List<StoryStep>();
     }
     [Serializable] public sealed class BarkRule
     {
         [InspectorName("触发标识")] public string id;
+        [InspectorName("发言角色（留空为堂吉诃德）")] public string speaker;
         [InspectorName("首次台词"), TextArea(1, 5)] public string[] lines;
         [InspectorName("第二次短句"), TextArea(1, 4)] public string[] repeat;
         [InspectorName("第三次起短句"), TextArea(1, 3)] public string[] brief;
@@ -109,6 +113,12 @@ namespace GamePresentation
         [InspectorName("同类冷却秒数")] public float cooldown = 8f;
         [InspectorName("优先级")] public int priority = 10;
         [InspectorName("一次性")] public bool once;
+    }
+
+    [Serializable] public sealed class StoryEndingIllustration
+    {
+        [InspectorName("插图标识")] public string key;
+        [InspectorName("画面 Sprite（可直接替换占位素材）")] public Sprite image;
     }
 
     /// <summary>策划在 Inspector 修改台词和分支；运行进度不写回这份资产。</summary>
@@ -119,22 +129,38 @@ namespace GamePresentation
         [InspectorName("堂吉诃德无语差分")] public Sprite heroSpeechlessPortrait;
         [InspectorName("堂吉诃德其他表情差分")] public List<StoryPortraitVariant> heroExpressions = new List<StoryPortraitVariant>();
         [InspectorName("旅馆老板立绘")] public Sprite innkeeperPortrait;
+        [InspectorName("杜尔西内娅立绘")] public Sprite princessPortrait;
+        [InspectorName("风车发言画面")] public Sprite windmillPortrait;
         [InspectorName("帕洛梅克表情差分")] public List<InnkeeperPortraitVariant> innkeeperExpressions = new List<InnkeeperPortraitVariant>();
         [InspectorName("未能拖动物块的音效（可留空）")] public AudioClip deniedClip;
         [InspectorName("开场坠坑音效（可留空）")] public AudioClip pitImpactClip;
         [InspectorName("原型结束图片（可留空）")] public Sprite endingSprite;
+        [InspectorName("结局插图（slide1 / slide2 / slide3）")] public List<StoryEndingIllustration> endingSlides = new List<StoryEndingIllustration>();
+        [InspectorName("结尾制作人员名单"), TextArea(2, 12)] public string credits;
         [InspectorName("小气泡台词")] public List<BarkRule> barks = new List<BarkRule>();
-        [InspectorName("三幕主线剧情")] public List<StoryEpisode> episodes = new List<StoryEpisode>();
+        [InspectorName("主线剧情（含郊外与磨坊）")] public List<StoryEpisode> episodes = new List<StoryEpisode>();
         public BarkRule FindBark(string id) => barks.Find(b => b.id == id);
         public StoryEpisode FindEpisode(string id) => episodes.Find(e => e.id == id);
 
         /// <summary>表情随对白节点切换。未提供差分时继续使用角色的默认立绘。</summary>
         public Sprite ResolvePortrait(StoryStep step)
         {
+            if (IsPrincess(step.speaker)) return princessPortrait;
+            if (IsWindmill(step.speaker)) return windmillPortrait;
             return IsInnkeeper(step.speaker) ? ResolveInnkeeperPortrait(step.innkeeperExpression) : ResolveHeroPortrait(step.expression);
         }
 
         public static bool IsInnkeeper(string speaker) => speaker == "旅馆老板" || speaker == "帕洛梅克";
+        public static bool IsPrincess(string speaker) => speaker == "杜尔西内娅" || speaker == "杜尔西内娅公主";
+        public static bool IsWindmill(string speaker) => speaker == "风车" || speaker == "风车（巨人）" || speaker == "巨人";
+        public static bool IsSupportingSpeaker(string speaker) => IsInnkeeper(speaker) || IsPrincess(speaker) || IsWindmill(speaker);
+
+        public Sprite ResolveEndingSlide(string key)
+        {
+            foreach (var slide in endingSlides)
+                if (slide != null && slide.key == key) return slide.image;
+            return null;
+        }
 
         public Sprite ResolveInnkeeperPortrait(InnkeeperExpression expression)
         {

@@ -10,15 +10,16 @@ namespace GamePresentation
         private const float TextHeightMargin = 6f;
         private const float ExpandedTopInset = 16f;
         private readonly RectTransform panel;
-        private readonly Row first, second;
+        private readonly Row first, second, third;
         private Vector2 lastSize;
 
         public StoryChoiceLayout(RectTransform panel, Text firstLabel, Text secondLabel,
-            RectTransform firstButton, RectTransform secondButton)
+            RectTransform firstButton, RectTransform secondButton, Text thirdLabel = null, RectTransform thirdButton = null)
         {
             this.panel = panel;
             first = new Row(firstButton, firstLabel);
             second = new Row(secondButton, secondLabel);
+            if (thirdLabel && thirdButton) third = new Row(thirdButton, thirdLabel);
         }
 
         public void RefreshIfNeeded()
@@ -26,10 +27,11 @@ namespace GamePresentation
             if (panel.gameObject.activeInHierarchy && panel.rect.size != lastSize) Apply();
         }
 
-        public void Apply(string firstText, string secondText)
+        public void Apply(string firstText, string secondText, string thirdText = "")
         {
             first.Content = firstText;
             second.Content = secondText;
+            if (third != null) third.Content = thirdText;
             Apply();
         }
 
@@ -37,6 +39,19 @@ namespace GamePresentation
         {
             lastSize = panel.rect.size;
             if (!first.Button.gameObject.activeSelf || lastSize.x <= 0f || lastSize.y <= 0f) return;
+            if (third != null && third.Button.gameObject.activeSelf)
+            {
+                var rows = new[] { first, second, third };
+                float compactGap = Mathf.Min(MinimumGap, lastSize.y * .03f);
+                float height = Mathf.Max(1f, (lastSize.y - compactGap * 2f) / 3f);
+                for (int i = 0; i < rows.Length; i++)
+                {
+                    rows[i].Restore(panel);
+                    float top = panel.rect.yMax - i * (height + compactGap);
+                    rows[i].PlaceCompact(panel, top - height, top);
+                }
+                return;
+            }
             first.Restore(panel);
             second.Restore(panel);
 
@@ -151,6 +166,25 @@ namespace GamePresentation
                 var layout = new StoryTextLayout(label, size);
                 formatted = layout.Wrap(Content);
                 return layout.MeasureHeight(formatted);
+            }
+
+            public void PlaceCompact(RectTransform panel, float bottom, float top)
+            {
+                var area = panel.rect;
+                SetOffsets(Button, bottom - area.yMin - area.height * Button.anchorMin.y,
+                    top - area.yMin - area.height * Button.anchorMax.y);
+                int size = FontSize;
+                string formatted;
+                while (true)
+                {
+                    var layout = new StoryTextLayout(label, size);
+                    formatted = layout.Wrap(Content);
+                    if (size <= 1 || layout.MeasureHeight(formatted) + TextHeightMargin <= label.rectTransform.rect.height) break;
+                    size--;
+                }
+                label.resizeTextForBestFit = false;
+                label.fontSize = size;
+                label.text = formatted;
             }
 
             private static void SetOffsets(RectTransform rect, float min, float max)

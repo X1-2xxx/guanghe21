@@ -14,7 +14,7 @@ public sealed class PresentationLibraryEditor : Editor
     {
         serializedObject.Update();
         EditorGUILayout.HelpBox("对白与选项在这里修改；气泡/对话框的布局和图片在预制体里修改。运行进度不会写回本资产。", MessageType.Info);
-        foreach (string key in new[]{"heroPortrait","heroSpeechlessPortrait","innkeeperPortrait","endingSprite","deniedClip","pitImpactClip"})
+        foreach (string key in new[]{"heroPortrait","heroSpeechlessPortrait","innkeeperPortrait","princessPortrait","windmillPortrait","endingSprite","endingSlides","credits","deniedClip","pitImpactClip"})
             EditorGUILayout.PropertyField(serializedObject.FindProperty(key));
         showExpressions = EditorGUILayout.Foldout(showExpressions, "堂吉诃德其他表情差分", true);
         if (showExpressions)
@@ -34,6 +34,7 @@ public sealed class PresentationLibraryEditor : Editor
             EditorGUILayout.PropertyField(episode.FindPropertyRelative("title"));
             EditorGUILayout.PropertyField(episode.FindPropertyRelative("entry"));
             EditorGUILayout.PropertyField(episode.FindPropertyRelative("showInnkeeper"));
+            EditorGUILayout.PropertyField(episode.FindPropertyRelative("showPrincess"));
             var steps=episode.FindPropertyRelative("steps");
             var labels=library.episodes[chapter].steps.ConvertAll(s=>s.id+" · "+s.kind+" · "+(s.text??"").Replace("\n"," ")).ToArray();
             if(labels.Length>0)
@@ -63,7 +64,7 @@ public sealed class PresentationLibraryEditor : Editor
             {
                 Check(step.next);Check(step.alternate);
                 foreach(var choice in step.choices)Check(choice.next);
-                if(step.kind==StoryStepKind.Choice&&(step.choices.Count<1||step.choices.Count>2))errors.Add(episode.id+"/"+step.id+" 选项数量须为 1–2");
+                if(step.kind==StoryStepKind.Choice&&(step.choices.Count<1||step.choices.Count>3))errors.Add(episode.id+"/"+step.id+" 选项数量须为 1–3");
                 void Check(string id){if(!string.IsNullOrEmpty(id)&&!ids.Contains(id))errors.Add(episode.id+"/"+step.id+" 指向不存在的节点："+id);}
             }
         }

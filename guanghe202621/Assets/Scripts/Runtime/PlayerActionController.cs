@@ -707,9 +707,14 @@ namespace LevelKit
             }
         }
 
-        internal void HitWall(int direction, WallStopReason reason)
+        internal void HitWall(int direction, WallStopReason reason, Collider2D obstacle = null)
         {
             if (reaction != Reaction.None || IsInConversation) return;
+            // 冲锋撞上薄板/裂墙，但助跑距离不足以进入奔跑冲击：记录失败原因供演出教学使用。
+            var marker = obstacle ? obstacle.GetComponentInParent<IBreakable>() : null;
+            var breakable = marker as Component;
+            bool failedCharge = (marker is BreakableBlock || marker is MillObstacle) &&
+                                breakEnabled && !CanUseRunImpact && !IsJumping;
             StopWalking();
             LastWallStopReason = reason;
             bounceDirection = -direction;
@@ -722,6 +727,8 @@ namespace LevelKit
             ShowDialogue(Time.unscaledTimeAsDouble);
             onWallStopped?.Invoke(reason);
             GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.WallBlocked, this);
+            if (failedCharge)
+                GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.BreakChargeFailed, this, breakable);
         }
 
         private void AdvanceReaction(float deltaTime)

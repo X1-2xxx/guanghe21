@@ -19,6 +19,19 @@ namespace LevelKit
         Collider2D[] blades;
         Collider2D floor, summit;
         public Collider2D ground;
+        [SerializeField, Tooltip("抓回公主时的咔哒声；留空沿用物块连接音效。")] AudioClip captureClip;
+        [SerializeField, Tooltip("抓回公主时的白烟；留空使用内置轻量白烟。")] ParticleSystem captureSmoke;
+        [Header("磨坊外景镜头（磨坊之前）")]
+        [SerializeField, Min(0f), Tooltip("终点缩放；0 = 沿用当前玩法缩放。")]
+        float exteriorSize = 0f;
+        [SerializeField, Tooltip("终点机位相对风车转轴的高度偏移。")]
+        float exteriorFocusYOffset = 3f;
+        [SerializeField, Min(0f), Tooltip("风车与画面右缘的留白；风车会出画时才右移，调大则右移更多、风车更居中。")]
+        float exteriorRightMargin = 2f;
+        [SerializeField, Min(.05f), Tooltip("竖直上移时长。")]
+        float exteriorRiseSeconds = 1.2f;
+        [SerializeField, Min(.05f), Tooltip("终点右移时长。")]
+        float exteriorNudgeSeconds = .45f;
         SpriteRenderer princess;
         static MillBattle current;
         Vector2 Hub => wheel.position;
@@ -29,28 +42,44 @@ namespace LevelKit
         CameraPerformanceManager storyCamera;
         internal static bool PlayingIntroduction => current && current.storyCamera;
         bool showingAscent;
+        Campfire entrance;
+        bool wasOnBlade, pendingBlade, hadLaunchAttempt, pendingFall, alternateTaunt;
+        float nextHint, nextTaunt, smokeElapsed;
+        SpriteRenderer[] smokePuffs;
+        Sprite smokeSprite;
+        Texture2D smokeTexture;
         [System.Serializable] sealed class Progress
         {
             // Keep the serialized names. active records the princess landing, centerReached starts combat.
             public bool intro, active, centerReached, won;
+            public bool approach, entryBark, departed, ascentQueued, platformAnnounced, centerAnnounced;
             public float grow, angle;
             public int growths;
+            public string rideState;
         }
         Progress state = new Progress();
         public string SaveKey => "mill.battle";
         public string CaptureSaveState()
         {
             state.angle = wheel.rotation;
+            state.rideState = ride.CaptureRideState();
             return JsonUtility.ToJson(state);
         }
         public void RestoreSaveState(string json)
         {
             EndShot(true);
-            state = JsonUtility.FromJson<Progress>(json);
+            state = JsonUtility.FromJson<Progress>(json) ?? new Progress();
             wheel.rotation = state.angle;
-            if (state.active) ride.ResumeBattle();
-
+            if (!ride.RestoreRideState(state.rideState))
+            {
+                // 兼容旧存档：旧 active 就表示公主已经在屋顶。
+                if (state.active) ride.ResumeBattle();
+                else if (state.intro) ride.RestoreAwaitingDialogue();
+            }
             ride.Finished = state.won;
+            wasOnBlade = pendingBlade = hadLaunchAttempt = pendingFall = false;
+            nextHint = Time.time + 4f; nextTaunt = Time.time + 10f;
+            ClearSmoke();
         }
 
         void Awake()
@@ -61,15 +90,20 @@ namespace LevelKit
             player = FindAnyObjectByType<PlayerActionController>();
             controls = FindAnyObjectByType<BlockManipulation>();
             actor = player.GetComponent<CapsuleCollider2D>();
+            player.ReturnedToCheckpoint += OnCheckpointReturn;
 
             princess = ride.Princess.GetComponentInChildren<SpriteRenderer>();
             floor = center.GetComponent<Collider2D>();
             summit = roof.GetComponent<Collider2D>();
             blades = System.Array.ConvertAll(ride.Blades, b => b.GetComponent<Collider2D>());
             foreach (var blade in blades) Ignore(blade, ground, true);
+            nextHint = Time.time + 5f; nextTaunt = Time.time + 12f;
         }
         void OnDestroy()
         {
+            if (player) player.ReturnedToCheckpoint -= OnCheckpointReturn;
+            if (smokeSprite) Destroy(smokeSprite);
+            if (smokeTexture) Destroy(smokeTexture);
             if (current == this) current = null;
         }
         public static bool ManagedBlock(Rigidbody2D b) =>
@@ -95,33 +129,43 @@ namespace LevelKit
         }
         void Update()
         {
+            AdvanceSmoke();
             var ui = PresentationRuntime.Instance;
             if (!ui || !ui.CanPresent || state.won) return;
-
+            DetectApproach(ui);
             if (ride.AwaitingDialogue && !state.intro)
             {
                 state.intro=true;
                 player.StopForPresentation();
-                storyCamera = ui.cameraPerformance;
-                ui.cameraAnchor.Capture(ui.Scene.levelCamera, player.transform);
                 float third = ride.Third.Position.y;
-                storyCamera.HoldShot(this, new Vector2(Hub.x, (Hub.y + third) * .5f),
+                HoldShot(ui, new Vector2(Hub.x, (Hub.y + third) * .5f),
                     Mathf.Max(8.4f, (Hub.y - third) * .5f + 2f), .45f);
                 ui.Director.Enqueue("mill.arrival");
             }
-            if (ride.AwaitingDialogue && state.intro && !ui.Director.Active && !ui.Director.HasPendingEpisodes)
+            // 旧存档可能从没有 departure command 的旧版剧情末尾恢复。
+            if (ride.AwaitingDialogue && state.intro && ui.Director.HasCompleted("mill.arrival") &&
+                !ui.Director.Active && !ui.Director.HasPendingEpisodes)
             {
                 ride.CompleteDialogue();
-                var shot = ui.Scene.FindCameraTarget("mill_princess_ride");
-                if (!ride.AwaitingDialogue && storyCamera && shot?.value != null)
-                    storyCamera.HoldShot(this, shot.value.position, shot.orthographicSize, .8f);
+                state.departed = ride.HasDeparted;
             }
-            if (!ride.PrincessReachedRoof) return;
-            if (!state.active)
+            if (!ride.PrincessReachedRoof)
             {
-                state.active=true;
+                if (state.departed && ui.Director.HasCompleted("mill.arrival") && !storyCamera)
+                {
+                    player.StopForPresentation();
+                    HoldShot(ui, Hub + Vector2.up, 8f, .35f);
+                }
+                return;
+            }
+            state.active = true;
+            if (!state.ascentQueued && ui.Director.HasCompleted("mill.arrival") && !ui.Director.Active && !ui.Director.HasPendingEpisodes)
+            {
+                // scheduled/completed 属于剧情存档；避免旧版 active 存档再次播教学。
+                state.ascentQueued = true;
+                if (ui.Director.HasScheduled("mill.ascent")) { EndShot(false); return; }
                 ui.Director.Enqueue("mill.ascent");
-                if (storyCamera) storyCamera.HoldShot(this, Hub + Vector2.up, 8f, .35f);
+                HoldShot(ui, Hub + Vector2.up, 8f, .35f);
                 showingAscent=true;
             }
             if (showingAscent && !ui.Director.Active && !ui.Director.HasPendingEpisodes)
@@ -129,12 +173,220 @@ namespace LevelKit
                 player.RefreshCameraRegion();
                 EndShot(false);
             }
+            if (ui.Director.Active || ui.Director.HasPendingEpisodes) return;
+            DetectPursuitBarks(ui);
             if (!state.centerReached) return;
             if (!new Rect((Vector2)actor.bounds.min,(Vector2)actor.bounds.size).Overlaps(new Rect((Vector2)princess.bounds.min,(Vector2)princess.bounds.size))) return;
             state.won=ride.Finished=true;
             wheel.angularVelocity=0;
             player.StopForPresentation();
+            if (captureClip && FindAnyObjectByType<AudioManager>() is AudioManager audio) audio.PlaySfx(captureClip);
+            else GameEventCenter.RequestSfx(GameplaySfx.PhysicsBlockAttach);
+            BeginSmoke();
             ui.Director.Enqueue("mill.rescue");
+        }
+
+        void DetectApproach(PresentationRuntime ui)
+        {
+            if (!entrance)
+            {
+                float nearest = float.PositiveInfinity;
+                foreach (var fire in Campfire.InScene)
+                {
+                    if (!fire || fire.gameObject.scene != gameObject.scene || fire.Position.y > ride.Third.Position.y - 10f) continue;
+                    float distance = Vector2.Distance(fire.Position, new Vector2(Hub.x - 8f, ride.Third.Position.y - 17f));
+                    if (distance < nearest && Mathf.Abs(fire.Position.x - Hub.x) < 20f) { nearest = distance; entrance = fire; }
+                }
+            }
+            if (!state.approach && entrance && entrance.IsCurrent)
+            {
+                state.approach = true;
+                ui.Director.Enqueue("mill.approach");
+            }
+            if (!state.entryBark && state.approach && ui.Director.HasCompleted("mill.approach") &&
+                !ui.Director.Active && !ui.Director.HasPendingEpisodes &&
+                actor.bounds.center.x > Hub.x - 7f && actor.bounds.center.x < Hub.x + 10f &&
+                actor.bounds.min.y < ride.Third.Position.y - 8f && ui.PlayBark("mill.entry", player))
+                state.entryBark = true;
+        }
+
+        void HoldShot(PresentationRuntime ui, Vector2 focus, float size, float seconds)
+        {
+            if (!ui.cameraPerformance || !ui.Scene.levelCamera) return;
+            if (!storyCamera) ui.cameraAnchor.Capture(ui.Scene.levelCamera, player.transform);
+            storyCamera = ui.cameraPerformance;
+            storyCamera.HoldShot(this, focus, size, seconds);
+        }
+
+        /// <summary>剧情命令在台词所在节点触发，不等待整个 arrival 播完。</summary>
+        public static bool TryPlayCommand(string command)
+        {
+            if (!current || !current.ride) return false;
+            if (command == "mill.blade_enter") { current.ride.EnterBlade(); return true; }
+            if (command != "mill.princess_depart") return false;
+            current.ride.CompleteDialogue();
+            current.state.departed = current.ride.HasDeparted;
+            var ui = PresentationRuntime.Instance;
+            if (ui && current.state.departed) current.HoldShot(ui, current.Hub + Vector2.up, 10.6f, .8f);
+            return true;
+        }
+
+        /// <summary>从已有转子、三楼检查点构造镜头，无需修改场景上的绑定。</summary>
+        public static bool TryPlayStoryCamera(string keys, float hold)
+        {
+            var ui = PresentationRuntime.Instance;
+            if (!current || !ui || !ui.cameraPerformance || string.IsNullOrWhiteSpace(keys)) return false;
+            var shots = new List<CameraPerformanceManager.Shot>();
+            float third = current.ride.Third.Position.y;
+            foreach (string entryKey in keys.Split(','))
+            {
+                string key = entryKey.Trim();
+                if (key == "mill_exterior")
+                {
+                    // 磨坊外景：先竖直上移看风车；上层磨坊偏窄、风车会出右缘时才在公主所在高度之上右移。
+                    Camera view = ui.Scene.levelCamera;
+                    float halfHeight = view ? view.orthographicSize : 4.5f;
+                    float halfWidth = halfHeight * (view ? Mathf.Max(.1f, view.aspect) : 16f / 9f);
+                    float startX = current.player.TryGetPresentationCameraPosition(out Vector3 here)
+                        ? here.x : (view ? view.transform.position.x : current.Hub.x);
+                    float focusY = current.Hub.y + current.exteriorFocusYOffset;
+                    float margin = Mathf.Clamp(current.exteriorRightMargin, 0f, Mathf.Max(0f, halfWidth - .5f));
+                    float targetX = current.Hub.x - (halfWidth - margin);
+                    bool nudge = targetX > startX + .01f;
+                    shots.Add(new CameraPerformanceManager.Shot
+                    {
+                        position = new Vector2(startX, focusY), orthographicSize = current.exteriorSize,
+                        moveDuration = current.exteriorRiseSeconds,
+                        // 还要右移时不停留，直接接下一段；不需要右移时才由这一段承担停留。
+                        holdDuration = nudge ? 0f : Mathf.Max(.35f, hold)
+                    });
+                    if (nudge)
+                        shots.Add(new CameraPerformanceManager.Shot
+                        {
+                            position = new Vector2(targetX, focusY), orthographicSize = current.exteriorSize,
+                            moveDuration = current.exteriorNudgeSeconds, holdDuration = Mathf.Max(.35f, hold)
+                        });
+                    continue;
+                }
+                Vector2 position;
+                float size;
+                switch (key)
+                {
+                    case "mill_attic": position = new Vector2(current.Hub.x, third + 12.95f); size = 5.8f; break;
+                    case "mill_blade_left": position = new Vector2(current.Hub.x - 10.125f, third + 12.95f); size = 6.2f; break;
+                    case "mill_launch_platform": position = new Vector2(current.Hub.x - 10.125f, third + 3.5f); size = 6.2f; break;
+                    default: return false;
+                }
+                shots.Add(new CameraPerformanceManager.Shot { position = position, orthographicSize = size,
+                    moveDuration = .8f, holdDuration = Mathf.Max(.35f, hold) });
+            }
+            current.EndShot(true);
+            current.player.RefreshCameraRegion();
+            ui.cameraAnchor.Capture(ui.Scene.levelCamera, current.player.transform);
+            ui.cameraPerformance.PlaySequence(shots);
+            return true;
+        }
+
+        void DetectPursuitBarks(PresentationRuntime ui)
+        {
+            if (player.IsRespawning) return;
+            float third = ride.Third.Position.y;
+            Vector2 feet = new Vector2(actor.bounds.center.x, actor.bounds.min.y);
+            bool outsidePlatform = feet.x > Hub.x - 16f && feet.x < Hub.x - 4f && Mathf.Abs(feet.y - third) < 2f;
+            if (feet.y > third + 3f) hadLaunchAttempt = true;
+            else if (hadLaunchAttempt && feet.y < third + .5f)
+            { pendingFall = true; hadLaunchAttempt = false; }
+            bool onBlade = StandingOnBlade();
+            if (onBlade && !wasOnBlade) pendingBlade = true;
+            wasOnBlade = onBlade;
+            if (!ui.HeadVisible)
+            {
+                if (pendingFall && ui.PlayBark("mill.fall", player)) pendingFall = false;
+                else if (state.centerReached && !state.centerAnnounced && ui.PlayBark("mill.center", player)) state.centerAnnounced = true;
+                else if (pendingBlade && ui.PlayBark("mill.blade", player)) pendingBlade = false;
+                else if (outsidePlatform && !state.platformAnnounced && ui.PlayBark("mill.platform", player)) state.platformAnnounced = true;
+                else if (outsidePlatform && Time.time >= nextHint && ui.PlayBark("mill.stack_hint", player, guidance: true)) nextHint = Time.time + 16f;
+                else if (!outsidePlatform && Time.time >= nextTaunt)
+                {
+                    if (ui.PlayBark(alternateTaunt ? "mill.princess_taunt" : "mill.boss_taunt", alternateTaunt ? (Component)princess : wheel))
+                    { alternateTaunt = !alternateTaunt; nextTaunt = Time.time + 13f; }
+                }
+            }
+        }
+
+        bool StandingOnBlade()
+        {
+            int count = actor.GetContacts(contacts);
+            for (int i = 0; i < count; i++)
+            {
+                var hit = contacts[i];
+                foreach (var blade in blades)
+                    if ((hit.collider == blade || hit.otherCollider == blade) && hit.point.y <= actor.bounds.center.y && Mathf.Abs(hit.normal.y) > .35f) return true;
+            }
+            return false;
+        }
+
+        void OnCheckpointReturn(Vector2 position)
+        {
+            if (state.active && !state.won && hadLaunchAttempt) pendingFall = true;
+            hadLaunchAttempt = false; wasOnBlade = pendingBlade = false;
+        }
+
+        void BeginSmoke()
+        {
+            if (captureSmoke) { captureSmoke.Play(true); return; }
+            if (!smokeSprite)
+            {
+                const int size = 32;
+                smokeTexture = new Texture2D(size, size, TextureFormat.RGBA32, false) { name = "Mill Capture Smoke", hideFlags = HideFlags.DontSave };
+                var pixels = new Color[size * size];
+                for (int y = 0; y < size; y++) for (int x = 0; x < size; x++)
+                {
+                    float radius = Vector2.Distance(new Vector2(x + .5f, y + .5f), Vector2.one * (size * .5f)) / (size * .5f);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, Mathf.Clamp01((1f - radius) * 5f));
+                }
+                smokeTexture.SetPixels(pixels); smokeTexture.Apply(false, true);
+                smokeSprite = Sprite.Create(smokeTexture, new Rect(0, 0, size, size), Vector2.one * .5f, size);
+                smokeSprite.hideFlags = HideFlags.DontSave;
+            }
+            if (smokePuffs == null)
+            {
+                smokePuffs = new SpriteRenderer[7];
+                for (int i = 0; i < smokePuffs.Length; i++)
+                {
+                    var puff = new GameObject("Capture Smoke " + i, typeof(SpriteRenderer));
+                    puff.transform.SetParent(transform, true);
+                    smokePuffs[i] = puff.GetComponent<SpriteRenderer>();
+                    smokePuffs[i].sprite = smokeSprite;
+                    smokePuffs[i].sortingLayerID = princess.sortingLayerID;
+                    smokePuffs[i].sortingOrder = princess.sortingOrder + 20;
+                }
+            }
+            smokeElapsed = 0f;
+            foreach (var puff in smokePuffs) puff.gameObject.SetActive(true);
+        }
+
+        void AdvanceSmoke()
+        {
+            if (smokePuffs == null || !smokePuffs[0].gameObject.activeSelf || GameStateManager.Current != GameState.Playing) return;
+            smokeElapsed += Time.unscaledDeltaTime;
+            float progress = Mathf.Clamp01(smokeElapsed / 1.2f);
+            for (int i = 0; i < smokePuffs.Length; i++)
+            {
+                float angle = i * Mathf.PI * 2f / smokePuffs.Length;
+                var direction = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                smokePuffs[i].transform.position = (Vector3)(Hub + Vector2.up * .5f + direction * (.35f + progress * 1.15f) + Vector2.up * progress * .9f);
+                smokePuffs[i].transform.localScale = Vector3.one * Mathf.Lerp(.6f, 1.6f, progress);
+                smokePuffs[i].color = new Color(1f, .98f, .92f, .65f * (1f - progress));
+            }
+            if (progress >= 1f) ClearSmoke();
+        }
+
+        void ClearSmoke()
+        {
+            if (captureSmoke) captureSmoke.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            if (smokePuffs == null) return;
+            foreach (var puff in smokePuffs) if (puff) puff.gameObject.SetActive(false);
         }
 
         void FixedUpdate()
@@ -220,6 +472,6 @@ namespace LevelKit
             storyCamera = null;
         }
 
-        void OnDisable() => EndShot(true);
+        void OnDisable() { EndShot(true); ClearSmoke(); }
     }
 }

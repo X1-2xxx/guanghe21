@@ -10,7 +10,8 @@ namespace GamePresentation
         Turned, CheckpointReset, PitDeath, Jumped, Bounced, JumpAcquired, ShoesAcquired,
         WallBlocked, WallBroken, TapeConnected, TapeRemoved, BlockGrabbed, CheckpointReached,
         Falling, StuckInPit, BridgeShook, CrookedBridgePassed, SupportCollapsed, TreeNearMiss, Idle,
-        InnVaseCollected, InnChocolateCollected, InnPortraitCollected
+        InnVaseCollected, InnChocolateCollected, InnPortraitCollected,
+        BreakChargeFailed, DominoToppled, HayStackSeen
     }
 
     public static class PresentationEvents

@@ -141,7 +141,9 @@ namespace GameSaving
         public static void NotifyStoryProgress(string episode)
         {
             if (!Instance || IsLoading) return;
-            if (episode == "inn.intro" || episode == "inn.quest_done" || episode == "inn.shoes") Instance.Chapter = 3;
+            if (episode == "mill.approach") Instance.Chapter = Math.Max(Instance.Chapter, 4);
+            else if (episode.StartsWith("mill.", StringComparison.Ordinal)) Instance.Chapter = Math.Max(Instance.Chapter, 5);
+            else if (episode == "inn.intro" || episode == "inn.quest_done" || episode == "inn.shoes") Instance.Chapter = 3;
             else if (episode.StartsWith("bridge.", StringComparison.Ordinal) || episode.StartsWith("forest.", StringComparison.Ordinal) || episode.StartsWith("jump.", StringComparison.Ordinal))
                 Instance.Chapter = Math.Max(Instance.Chapter, 2);
             Instance.RequestAutomaticSave();

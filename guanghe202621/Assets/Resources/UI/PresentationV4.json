@@ -567,6 +567,121 @@
       "cooldown": 8,
       "priority": 5,
       "once": false
+    },
+    {
+      "id": "teach_stack_launch",
+      "lines": [
+        "哇啊啊——？！怎么飞这么高！！\n飞起来了——！"
+      ],
+      "repeat": [],
+      "brief": [],
+      "duration": 6,
+      "cooldown": 0,
+      "priority": 1000,
+      "once": true
+    },
+    {
+      "id": "mill.entry",
+      "lines": [
+        "真的是普通的磨坊……先往上走看看吧，桑丘！"
+      ],
+      "repeat": [],
+      "brief": [],
+      "duration": 6,
+      "cooldown": 0,
+      "priority": 120,
+      "once": true
+    },
+    {
+      "id": "mill.stack_hint",
+      "lines": [
+        "去左侧的外部平台，叠加两块物块，再晃动下面那块来把吾弹上风车！"
+      ],
+      "repeat": [],
+      "brief": [],
+      "duration": 7,
+      "cooldown": 12,
+      "priority": 25,
+      "once": false
+    },
+    {
+      "id": "mill.platform",
+      "lines": [
+        "站上来了！叠好两块就晃下面那块把吾弹上去吧，桑丘！"
+      ],
+      "repeat": [],
+      "brief": [],
+      "duration": 6,
+      "cooldown": 9,
+      "priority": 100,
+      "once": false
+    },
+    {
+      "id": "mill.blade",
+      "lines": [
+        "踩中叶片了！稳住稳住！",
+        "别转太快啊风车——下一步去中央平台！"
+      ],
+      "repeat": [],
+      "brief": [],
+      "duration": 5,
+      "cooldown": 8,
+      "priority": 100,
+      "once": false
+    },
+    {
+      "id": "mill.center",
+      "lines": [
+        "到中心了！左边还是右边屋顶好上去一点？"
+      ],
+      "repeat": [],
+      "brief": [],
+      "duration": 5,
+      "cooldown": 8,
+      "priority": 100,
+      "once": true
+    },
+    {
+      "id": "mill.boss_taunt",
+      "lines": [
+        "休想再用那根枪戳我！看我把你转下去！",
+        "就凭你们俩也想爬上屋顶？做梦！"
+      ],
+      "repeat": [],
+      "brief": [],
+      "duration": 5,
+      "cooldown": 10,
+      "priority": 25,
+      "once": false,
+      "speaker": "风车（巨人）"
+    },
+    {
+      "id": "mill.princess_taunt",
+      "lines": [
+        "呱，你们不要过来口牙！……",
+        "我只是想摸摸鱼而已啊……"
+      ],
+      "repeat": [],
+      "brief": [],
+      "duration": 5,
+      "cooldown": 12,
+      "priority": 20,
+      "once": false,
+      "speaker": "杜尔西内娅"
+    },
+    {
+      "id": "mill.fall",
+      "lines": [
+        "没关系，再来！",
+        "下面那块再晃猛一点，桑丘！",
+        "风车转太快了，再试一次！"
+      ],
+      "repeat": [],
+      "brief": [],
+      "duration": 4,
+      "cooldown": 5,
+      "priority": 120,
+      "once": false
     }
   ],
   "episodes": [
@@ -2940,21 +3055,1019 @@
     },
     {
       "id": "game.ending",
-      "title": "终章：升降机与未完待续",
+      "title": "阶段衔接：升降机后继续前往郊外与磨坊",
       "entry": "end",
       "once": true,
       "showInnkeeper": false,
       "steps": [
         {
           "id": "end",
-          "kind": 9,
+          "kind": 6,
           "speaker": "堂吉诃德",
           "expression": 0,
           "innkeeperExpression": 0,
-          "text": "To Be Continued",
+          "text": "",
           "next": "",
           "alternate": "",
-          "argument": "elevator",
+          "argument": "noop",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        }
+      ]
+    },
+    {
+      "id": "mill.approach",
+      "title": "第四幕 4.1：临近城堡",
+      "entry": "exterior_camera",
+      "once": true,
+      "showInnkeeper": false,
+      "showPrincess": false,
+      "steps": [
+        {
+          "id": "exterior_camera",
+          "kind": 4,
+          "speaker": "堂吉诃德",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "castle_question",
+          "alternate": "",
+          "argument": "mill_exterior",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 1.4,
+          "choices": []
+        },
+        {
+          "id": "castle_question",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 4,
+          "innkeeperExpression": 0,
+          "text": "桑丘，前面就是剧本里说的“巨人城堡”了……吧？\n......看起来是不是有点太普通了？",
+          "next": "castle_choices",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "castle_choices",
+          "kind": 3,
+          "speaker": "桑丘",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": [
+            {
+              "text": "看起来只是普通的磨坊，巨人就住在这里吗？",
+              "next": "castle_answer_a"
+            },
+            {
+              "text": "这看起来只是座风车嘛，所谓的巨人不会就是风车吧？",
+              "next": "castle_answer_b"
+            }
+          ]
+        },
+        {
+          "id": "castle_answer_a",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 3,
+          "innkeeperExpression": 0,
+          "text": "是啊，我本来还以为会更阴森一点......",
+          "next": "enter_castle",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "castle_answer_b",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 1,
+          "innkeeperExpression": 0,
+          "text": "我的眼睛没有问题哦，这确实只是一座风车。",
+          "next": "enter_castle",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "enter_castle",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 9,
+          "innkeeperExpression": 0,
+          "text": "总之，先进去看看吧。不知道杜尔西内娅公主在哪儿。",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        }
+      ]
+    },
+    {
+      "id": "mill.arrival",
+      "title": "第五幕 5.2–5.3：喊醒公主、风车宣言与公主跑路",
+      "entry": "wake_princess",
+      "once": true,
+      "showInnkeeper": false,
+      "showPrincess": true,
+      "steps": [
+        {
+          "id": "wake_princess",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 7,
+          "innkeeperExpression": 0,
+          "text": "看，桑丘！上面有个女孩！\n喂——醒醒，醒醒——请问是杜尔西内娅公主吗？",
+          "next": "princess_wakes",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "princess_wakes",
+          "kind": 0,
+          "speaker": "杜尔西内娅",
+          "expression": 5,
+          "innkeeperExpression": 0,
+          "text": "嗯？谁在说话......呜哇！你是怎么找到这里的！",
+          "next": "name_choices",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "name_choices",
+          "kind": 3,
+          "speaker": "桑丘",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": [
+            {
+              "text": "因为剧本……",
+              "next": "princess_hears_player"
+            },
+            {
+              "text": "我这边能看到名字，她就是杜尔西内娅公主！",
+              "next": "princess_hears_player"
+            }
+          ]
+        },
+        {
+          "id": "princess_hears_player",
+          "kind": 0,
+          "speaker": "杜尔西内娅",
+          "expression": 4,
+          "innkeeperExpression": 0,
+          "text": "这次又是谁在说话？等等，你身边也有从天上传来的声音？\n难道，你就是巨人说的会把我带走的骑士？",
+          "next": "hero_offers_rescue",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "hero_offers_rescue",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 13,
+          "innkeeperExpression": 0,
+          "text": "是的，吾辈和桑丘是来救汝的！趁现在巨人不在，快和吾辈走吧！",
+          "next": "princess_refuses",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "princess_refuses",
+          "kind": 0,
+          "speaker": "杜尔西内娅",
+          "expression": 2,
+          "innkeeperExpression": 0,
+          "text": "我不要！！",
+          "next": "hero_huh",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "hero_huh",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 6,
+          "innkeeperExpression": 0,
+          "text": "哈？",
+          "next": "refusal_choices",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "refusal_choices",
+          "kind": 3,
+          "speaker": "桑丘",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": [
+            {
+              "text": "啊？",
+              "next": "princess_work_complaint"
+            },
+            {
+              "text": "何意味",
+              "next": "princess_work_complaint"
+            }
+          ]
+        },
+        {
+          "id": "princess_work_complaint",
+          "kind": 0,
+          "speaker": "杜尔西内娅",
+          "expression": 2,
+          "innkeeperExpression": 0,
+          "text": "我才不要回去上班！！\n什么杜尔西内娅公主，我要真是公主就好了，我本来就只是一个村姑啊！\n如果和你们回去的话，肯定要继续早上九点起床，下午五点下班，一周要工作五天的高强度工作！",
+          "next": "work_choices",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "work_choices",
+          "kind": 3,
+          "speaker": "桑丘",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": [
+            {
+              "text": "这算什么高强度工作，你说的这种工作到底哪里才有啊？？",
+              "next": "blade_enters"
+            },
+            {
+              "text": "说起来，杜尔西内娅在原著里的确只是一个村姑......公主的身份只是堂吉诃德的幻想。",
+              "next": "blade_enters"
+            }
+          ]
+        },
+        {
+          "id": "blade_enters",
+          "kind": 6,
+          "speaker": "堂吉诃德",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "hero_sees_blade",
+          "alternate": "",
+          "argument": "mill.blade_enter",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "hero_sees_blade",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 5,
+          "innkeeperExpression": 0,
+          "text": "呜哇！哪儿来的风车叶片！这是怎么进来的！",
+          "next": "windmill_entrance",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "windmill_entrance",
+          "kind": 0,
+          "speaker": "风车（巨人）",
+          "expression": 13,
+          "innkeeperExpression": 0,
+          "text": "桀桀桀，我就是绑走公主的巨人！又见面了，堂吉诃德！",
+          "next": "hero_hears_windmill",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "hero_hears_windmill",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 6,
+          "innkeeperExpression": 0,
+          "text": "风、风车说话了？！\n……不对，吾辈见过你吗？",
+          "next": "windmill_grievance",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "windmill_grievance",
+          "kind": 0,
+          "speaker": "风车（巨人）",
+          "expression": 2,
+          "innkeeperExpression": 0,
+          "text": "没有！\n但是每次，每次当故事里出现堂吉诃德的时候，就会有一座风车被他用长枪撞！\n你考虑过被西西弗斯一直推的那块石头的感觉吗？\n你考虑过被长枪一直戳的我的感觉吗？\n你没有！你只考虑你自己！",
+          "next": "hero_freezes",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "hero_freezes",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 18,
+          "innkeeperExpression": 0,
+          "text": "......",
+          "next": "windmill_choices",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "windmill_choices",
+          "kind": 3,
+          "speaker": "桑丘",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": [
+            {
+              "text": "有一说一，我觉得她连自己叫堂吉诃德都是今天刚知道的。",
+              "next": "princess_explains_a"
+            },
+            {
+              "text": "所以剧本里写的巨人真的是风车。这就是你绑走杜尔西内娅的理由？",
+              "next": "princess_explains_b"
+            }
+          ]
+        },
+        {
+          "id": "princess_explains_a",
+          "kind": 0,
+          "speaker": "杜尔西内娅",
+          "expression": 9,
+          "innkeeperExpression": 0,
+          "text": "名字并不重要，她是否是真的堂吉诃德也不重要，就像我也是今天才知道我叫杜尔西内娅。",
+          "next": "princess_says_bye",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "princess_explains_b",
+          "kind": 0,
+          "speaker": "杜尔西内娅",
+          "expression": 9,
+          "innkeeperExpression": 0,
+          "text": "并不是它把我绑走的，毕竟风车怎么能动啦。我是自己过来摸鱼的。",
+          "next": "princess_says_bye",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "princess_says_bye",
+          "kind": 0,
+          "speaker": "杜尔西内娅",
+          "expression": 13,
+          "innkeeperExpression": 0,
+          "text": "总之我是不会回去上班的，再见啦~",
+          "next": "princess_departs",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "princess_departs",
+          "kind": 6,
+          "speaker": "堂吉诃德",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "hero_chases",
+          "alternate": "",
+          "argument": "mill.princess_depart",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "hero_chases",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 5,
+          "innkeeperExpression": 0,
+          "text": "啊？喂，等等！！怎么直接上去了！汝就这么跑了那吾辈和桑丘怎么办！！",
+          "next": "chase_choices",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "chase_choices",
+          "kind": 3,
+          "speaker": "桑丘",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": [
+            {
+              "text": "看起来只能追了。",
+              "next": "chase_route_camera"
+            },
+            {
+              "text": "我们该怎么上去呢？",
+              "next": "chase_route_camera"
+            }
+          ]
+        },
+        {
+          "id": "chase_route_camera",
+          "kind": 4,
+          "speaker": "堂吉诃德",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "external_platform_route",
+          "alternate": "",
+          "argument": "mill_attic,mill_blade_left,mill_launch_platform",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 1.1,
+          "choices": []
+        },
+        {
+          "id": "external_platform_route",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 3,
+          "innkeeperExpression": 0,
+          "text": "阁楼上有一些可以利用的物体，但通往顶部的路封死了，吾辈也没法和公主一样直接抓住叶片出去。不过，咱们现在所在的三楼左边刚好有个伸出去的外部平台！",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        }
+      ]
+    },
+    {
+      "id": "mill.ascent",
+      "title": "第五幕 5.3.1：叠块弹射特性教学与已学会分支",
+      "entry": "stack_launch_branch",
+      "once": true,
+      "showInnkeeper": false,
+      "showPrincess": true,
+      "steps": [
+        {
+          "id": "stack_launch_branch",
+          "kind": 14,
+          "speaker": "堂吉诃德",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "unknown_launch_idea",
+          "alternate": "known_launch_idea",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "unknown_launch_idea",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 4,
+          "innkeeperExpression": 0,
+          "text": "只是......风车转得这么高，就算有平台，凭吾辈自己可跳不上去。\n……话说回来，桑丘，之前汝不是拽不动吾脚下直接踩着的东西吗？\n那如果叠两块东西，吾站到上面那块——汝能不能晃动下面那块，把吾整个人弹上去？",
+          "next": "unknown_launch_choices",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "unknown_launch_choices",
+          "kind": 3,
+          "speaker": "桑丘",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": [
+            {
+              "text": "对哦！游戏只锁了你直接踩着的那一块，下面垫着的那一块是可以拖的！",
+              "next": "unknown_launch_ready"
+            },
+            {
+              "text": "把两块叠起来，你站上去之后我猛晃下面那块，就能把你当发射架弹上风车！",
+              "next": "unknown_launch_ready"
+            }
+          ]
+        },
+        {
+          "id": "unknown_launch_ready",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 13,
+          "innkeeperExpression": 0,
+          "text": "很机灵嘛，桑丘！居然能想到这种办法，吾辈真是天才。\n那还等什么，去追公主吧！",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "known_launch_idea",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 13,
+          "innkeeperExpression": 0,
+          "text": "这么高的地方跳肯定够不着……\n对了！刚好用上汝之前发现的那招——叠两块物块，晃动下面那块把吾弹上风车叶片，怎么样！",
+          "next": "known_launch_choices",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "known_launch_choices",
+          "kind": 3,
+          "speaker": "桑丘",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": [
+            {
+              "text": "没问题，我已完全掌握此游戏的物理引擎。",
+              "next": "known_launch_ready"
+            },
+            {
+              "text": "正有此意，该利用下游戏特性了。",
+              "next": "known_launch_ready"
+            }
+          ]
+        },
+        {
+          "id": "known_launch_ready",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 13,
+          "innkeeperExpression": 0,
+          "text": "交由汝了，桑丘！追上杜尔西内娅公主吧！",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        }
+      ]
+    },
+    {
+      "id": "mill.rescue",
+      "title": "第五幕 5.5–5.6：抓回公主、身份揭晓与结局",
+      "entry": "caught_princess",
+      "once": true,
+      "showInnkeeper": false,
+      "showPrincess": true,
+      "steps": [
+        {
+          "id": "caught_princess",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 13,
+          "innkeeperExpression": 0,
+          "text": "抓到了！乖乖跟吾辈回去吧，公主殿下！",
+          "next": "princess_caught",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "princess_caught",
+          "kind": 0,
+          "speaker": "杜尔西内娅",
+          "expression": 11,
+          "innkeeperExpression": 0,
+          "text": "呜……还是被抓到了……\n那……那能不能至少申请半天调休，让我把刚才没睡完的午觉补完嘛……",
+          "next": "windmill_defeat",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "windmill_defeat",
+          "kind": 0,
+          "speaker": "风车（巨人）",
+          "expression": 2,
+          "innkeeperExpression": 0,
+          "text": "可恶……还是做不到吗……\n我只是……不想再被那根枪戳了啊！\n啊啊，可恶的堂吉诃德！可恶的塞万提斯！",
+          "next": "hero_remembers_author",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "hero_remembers_author",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 5,
+          "innkeeperExpression": 0,
+          "text": "塞万提斯？\n塞万提斯是谁，和吾辈在一起的不是桑丘吗……\n诶，等等，塞万提斯不就是《堂吉诃德》的作者吗？！",
+          "next": "author_choices",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "author_choices",
+          "kind": 3,
+          "speaker": "桑丘",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": [
+            {
+              "text": "对哦，我一开始是念旁白的人来着。",
+              "next": "hero_author_answer_a"
+            },
+            {
+              "text": "你是堂吉诃德，我是塞万提斯，那真正的桑丘去哪儿了？",
+              "next": "hero_author_answer_b"
+            }
+          ]
+        },
+        {
+          "id": "hero_author_answer_a",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 3,
+          "innkeeperExpression": 0,
+          "text": "因为那个坠落Bug，吾把作者拉来当桑丘了吗......",
+          "next": "hero_companion",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "hero_author_answer_b",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 3,
+          "innkeeperExpression": 0,
+          "text": "如果这个故事里的驽辛难得其实是一双鞋，那桑丘......",
+          "next": "hero_companion",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "hero_companion",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 9,
+          "innkeeperExpression": 0,
+          "text": "嘛，无所谓了。对吾辈来说，无论汝是桑丘还是塞万提斯，陪伴吾到现在的汝是毋庸置疑的同伴。",
+          "next": "princess_identity",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "princess_identity",
+          "kind": 0,
+          "speaker": "杜尔西内娅",
+          "expression": 9,
+          "innkeeperExpression": 0,
+          "text": "是的，其实故事的主角是堂吉诃德还是O克、公主是杜尔西内娅还是塞O达都无所谓，\n在这个故事里，名字并不重要，重要的是见证了这个故事的你——\n作为叙述者的你，我的朋友，我亲爱的塞万提斯......",
+          "next": "princess_tomorrow",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "princess_tomorrow",
+          "kind": 0,
+          "speaker": "杜尔西内娅",
+          "expression": 9,
+          "innkeeperExpression": 0,
+          "text": "你明天还要上班。",
+          "next": "tomorrow_choices",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "tomorrow_choices",
+          "kind": 3,
+          "speaker": "桑丘",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": [
+            {
+              "text": "你为什么要说这个，你有病吧！！",
+              "next": "narrator_ending"
+            },
+            {
+              "text": "但我是学生不用上班啊。",
+              "next": "narrator_ending"
+            },
+            {
+              "text": "但我明天休假啊。",
+              "next": "narrator_ending"
+            }
+          ]
+        },
+        {
+          "id": "narrator_ending",
+          "kind": 13,
+          "speaker": "旁白",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "“于是，勇敢的骑士堂吉诃德打败了邪恶的巨人，救出了杜尔西内娅公主。世界恢复了正常，可喜可贺，可喜可贺！”",
+          "next": "ending_slide1",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": true,
+          "hidePreviousDialogue": false,
+          "seconds": 6,
+          "choices": []
+        },
+        {
+          "id": "ending_slide1",
+          "kind": 15,
+          "speaker": "旁白",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "从此以后，世界恢复了“正常”。",
+          "next": "ending_slide2",
+          "alternate": "",
+          "argument": "slide1",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": true,
+          "hidePreviousDialogue": false,
+          "seconds": 6,
+          "choices": []
+        },
+        {
+          "id": "ending_slide2",
+          "kind": 15,
+          "speaker": "旁白",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "杜尔西内娅公主老老实实回去上班了，没人再听到过那座风车说话。",
+          "next": "ending_slide3",
+          "alternate": "",
+          "argument": "slide2",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": true,
+          "hidePreviousDialogue": false,
+          "seconds": 9,
+          "choices": []
+        },
+        {
+          "id": "ending_slide3",
+          "kind": 15,
+          "speaker": "旁白",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "骑士的故事暂时告一段落。至于我们的塞万提斯——祝你生活愉快！",
+          "next": "final_end",
+          "alternate": "",
+          "argument": "slide3",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": true,
+          "hidePreviousDialogue": false,
+          "seconds": 9,
+          "choices": []
+        },
+        {
+          "id": "final_end",
+          "kind": 9,
+          "speaker": "旁白",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "THE END · 感谢游玩",
+          "next": "",
+          "alternate": "",
+          "argument": "final",
           "showHeadWhileWaiting": false,
           "autoAdvance": false,
           "hidePreviousDialogue": false,
