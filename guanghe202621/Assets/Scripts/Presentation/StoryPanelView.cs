@@ -37,9 +37,6 @@ namespace GamePresentation
         public Button continueButton, blackContinueButton, narratorContinueButton;
         public Button choiceA, choiceB, choiceC;
         [InspectorName("点击纸张对话框继续")] public Button dialogueAdvanceButton;
-        [InspectorName("A 选项前缀")] public string choiceAPrefix = "A. ";
-        [InspectorName("B 选项前缀")] public string choiceBPrefix = "B. ";
-        [InspectorName("C 选项前缀")] public string choiceCPrefix = "C. ";
         public Text choiceAText, choiceBText, choiceCText, resetHint;
         [Header("结局插图字幕与制作名单")]
         public Text endingCaptionText, endingCreditsText;
@@ -63,6 +60,7 @@ namespace GamePresentation
         private List<string> textPages;
         private int pageIndex;
         private StoryChoiceLayout choiceLayout;
+        private StoryNameplateLayout nameplateLayout;
         private StoryTextReveal pageReveal;
         private int[] subtitleCharacters = Array.Empty<int>();
         private float revealedCharacters;
@@ -101,6 +99,7 @@ namespace GamePresentation
         private void LateUpdate()
         {
             choiceLayout?.RefreshIfNeeded();
+            if (!IsEntering) nameplateLayout?.Refresh();
             TickEnding();
             if (equipmentRemaining <= 0f || group.alpha <= 0f) return;
             equipmentRemaining -= Time.unscaledDeltaTime;
@@ -162,6 +161,8 @@ namespace GamePresentation
             dialoguePanel.SetActive(showDialogue || choices);
             if (dialogueFrame) dialogueFrame.SetActive(showDialogue);
             speakerText.text = retain ? lastSpeaker : step.speaker;
+            nameplateLayout ??= new StoryNameplateLayout(speakerText);
+            if (!IsEntering) nameplateLayout.Refresh();
             Sprite image = !showDialogue ? null : (retain ? lastPortrait : actorPortrait);
             if (portraitStage) portraitStage.Show(PresentationLibrary.IsSupportingSpeaker(retain ? lastSpeaker : step.speaker), image, choices, showDialogue);
             else { portrait.sprite = image; portrait.gameObject.SetActive(image != null); }
@@ -183,9 +184,9 @@ namespace GamePresentation
                 if (choiceC) choiceC.gameObject.SetActive(step.choices.Count > 2);
                 choiceLayout ??= new StoryChoiceLayout((RectTransform)choicesPanel.transform, choiceAText, choiceBText,
                     (RectTransform)choiceA.transform, (RectTransform)choiceB.transform, choiceCText, choiceC ? (RectTransform)choiceC.transform : null);
-                choiceLayout.Apply(step.choices.Count > 0 ? choiceAPrefix + step.choices[0].text : string.Empty,
-                    step.choices.Count > 1 ? choiceBPrefix + step.choices[1].text : string.Empty,
-                    step.choices.Count > 2 ? choiceCPrefix + step.choices[2].text : string.Empty);
+                choiceLayout.Apply(step.choices.Count > 0 ? step.choices[0].text : string.Empty,
+                    step.choices.Count > 1 ? step.choices[1].text : string.Empty,
+                    step.choices.Count > 2 ? step.choices[2].text : string.Empty);
             }
             if (!dialogueEntrancePlayed && showDialogue)
             {

@@ -1934,9 +1934,6 @@ MonoBehaviour:
   choiceB: {fileID: 5710338680330948730}
   choiceC: {fileID: 992600000000000104}
   dialogueAdvanceButton: {fileID: 2553931739323183989}
-  choiceAPrefix: 'A. '
-  choiceBPrefix: 'B. '
-  choiceCPrefix: 'C. '
   choiceAText: {fileID: 6091002273906240957}
   choiceBText: {fileID: 5657874221833076054}
   choiceCText: {fileID: 992600000000000108}
