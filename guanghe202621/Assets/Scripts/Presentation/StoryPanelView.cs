@@ -164,6 +164,7 @@ namespace GamePresentation
             nameplateLayout ??= new StoryNameplateLayout(speakerText);
             if (!IsEntering) nameplateLayout.Refresh();
             Sprite image = !showDialogue ? null : (retain ? lastPortrait : actorPortrait);
+            if (portraitStage && step.hideSupportingPortrait) portraitStage.DismissInnkeeper();
             if (portraitStage) portraitStage.Show(PresentationLibrary.IsSupportingSpeaker(retain ? lastSpeaker : step.speaker), image, choices, showDialogue);
             else { portrait.sprite = image; portrait.gameObject.SetActive(image != null); }
             if (choices)

@@ -682,6 +682,18 @@
       "cooldown": 5,
       "priority": 120,
       "once": false
+    },
+    {
+      "id": "mill.hay_bundle",
+      "lines": [
+        "被捆在一起的干草……也许猛烈的撞击可以把它们分开！\n比如，让吾冲过去试试？"
+      ],
+      "repeat": [],
+      "brief": [],
+      "duration": 7,
+      "cooldown": 30,
+      "priority": 130,
+      "once": true
     }
   ],
   "episodes": [
@@ -3575,6 +3587,7 @@
         },
         {
           "id": "hero_chases",
+          "hideSupportingPortrait": true,
           "kind": 0,
           "speaker": "堂吉诃德",
           "expression": 5,
@@ -3591,6 +3604,7 @@
         },
         {
           "id": "chase_choices",
+          "hideSupportingPortrait": true,
           "kind": 3,
           "speaker": "桑丘",
           "expression": 0,
@@ -3632,6 +3646,7 @@
         },
         {
           "id": "external_platform_route",
+          "hideSupportingPortrait": true,
           "kind": 0,
           "speaker": "堂吉诃德",
           "expression": 3,
@@ -3655,6 +3670,7 @@
       "once": true,
       "showInnkeeper": false,
       "showPrincess": true,
+      "hidePrincessUntilSpoken": true,
       "steps": [
         {
           "id": "stack_launch_branch",

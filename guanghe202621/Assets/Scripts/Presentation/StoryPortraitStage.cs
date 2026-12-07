@@ -27,12 +27,17 @@ namespace GamePresentation
         }
 
         public void RevealInnkeeper() => innkeeperHidden = false;
+        public void DismissInnkeeper()
+        {
+            innkeeperHidden = true;
+            if (innkeeperImage) innkeeperImage.gameObject.SetActive(false);
+        }
 
         /// <summary>台词只更新说话者的表情，另一位保留上一张差分，靠亮度区分发言状态。</summary>
         public void Show(bool isInnkeeper, Sprite expression, bool choices, bool showDialogue)
         {
             if (!showDialogue) { Hide(); return; }
-            if (isInnkeeper) innkeeperHidden = false;
+            if (isInnkeeper && !choices) innkeeperHidden = false;
             if (!choices) innkeeperSpeaking = isInnkeeper;
             if (dual)
             {

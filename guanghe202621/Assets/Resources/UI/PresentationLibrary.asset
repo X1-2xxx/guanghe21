@@ -649,7 +649,7 @@ MonoBehaviour:
     duration: 7
     cooldown: 30
     priority: 130
-    once: 0
+    once: 1
   episodes:
   - id: village.opening
     title: "\u7B2C\u4E00\u5E55 1.1\u20131.2\uFF1A\u88AB\u6253\u65AD\u7684\u5F00\u573A\u4E0E\u91CD\u7F6E\u6559\u5B66"
@@ -3077,6 +3077,7 @@ MonoBehaviour:
       seconds: 3
       choices: []
     - id: hero_chases
+      hideSupportingPortrait: 1
       kind: 0
       speaker: "\u5802\u5409\u8BC3\u5FB7"
       expression: 5
@@ -3091,6 +3092,7 @@ MonoBehaviour:
       seconds: 3
       choices: []
     - id: chase_choices
+      hideSupportingPortrait: 1
       kind: 3
       speaker: "\u6851\u4E18"
       expression: 0
@@ -3123,6 +3125,7 @@ MonoBehaviour:
       seconds: 1.1
       choices: []
     - id: external_platform_route
+      hideSupportingPortrait: 1
       kind: 0
       speaker: "\u5802\u5409\u8BC3\u5FB7"
       expression: 3
@@ -3142,6 +3145,7 @@ MonoBehaviour:
     once: 1
     showInnkeeper: 0
     showPrincess: 1
+    hidePrincessUntilSpoken: 1
     steps:
     - id: stack_launch_branch
       kind: 14
