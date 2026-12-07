@@ -39,6 +39,9 @@ namespace GamePresentation
         public bool HeadVisible => headRemaining > 0f;
         internal bool HeadProtected => !headIsStory && HeadVisible && headMinimumRemaining > 0f;
         public bool CheckpointResetAvailable => !V4Mode || Scene.initialEpisode != "village.opening" || resetTutorialUnlocked;
+        // 菜单书在开场文字黑幕退场后即可使用，不必等待后面的 R 键教学。
+        private bool PauseMenuAvailable => CheckpointResetAvailable ||
+            (began && storyView && storyView.blackPanel && !storyView.blackPanel.activeSelf);
         private bool resetTutorialUnlocked;
         private float headMinimumRemaining;
         private PendingBubble pendingBubble;
@@ -627,7 +630,7 @@ namespace GamePresentation
             TooltipManager.SetSuppressed(this, live && Director.Active);
             storyView.SetPaused(!live);
             inventoryTray.SetActive(live && !Director.IsEnding && CheckpointResetAvailable);
-            if (gameFlow) gameFlow.SetOpeningHudVisible(CheckpointResetAvailable);
+            if (gameFlow) gameFlow.SetOpeningHudVisible(CheckpointResetAvailable, PauseMenuAvailable);
         }
         internal void Command(string command)
         {

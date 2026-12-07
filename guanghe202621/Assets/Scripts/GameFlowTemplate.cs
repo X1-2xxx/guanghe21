@@ -21,12 +21,18 @@ public sealed class GameFlowTemplate : MonoBehaviour
     [SerializeField, InspectorName("场景中的暂停面板")] private GameObject pausePanelPrefab;
     [Tooltip("可拖入 Hierarchy 中的 HudPanel，开始游戏后显示的就是这份场景实例。")]
     [SerializeField, InspectorName("场景中的游戏界面")] private GameObject hudPanelPrefab;
-    [SerializeField, InspectorName("开场教学暂时隐藏的右上角 UI")] private GameObject[] openingHudControls;
-    public void SetOpeningHudVisible(bool visible)
+    [SerializeField, InspectorName("开场教学暂时隐藏的 HUD 控件")] private GameObject[] openingHudControls;
+    public void SetOpeningHudVisible(bool visible) => SetOpeningHudVisible(visible, visible);
+    public void SetOpeningHudVisible(bool visible, bool pauseMenuVisible)
     {
-        if (openingHudControls == null) return;
-        foreach (var item in openingHudControls)
-            if (item && item.activeSelf != visible) item.SetActive(visible);
+        if (openingHudControls != null)
+            foreach (var item in openingHudControls)
+            {
+                bool show = item == pauseMenuButton ? pauseMenuVisible : visible;
+                if (item && item.activeSelf != show) item.SetActive(show);
+            }
+        if (pauseMenuButton && pauseMenuButton.activeSelf != pauseMenuVisible)
+            pauseMenuButton.SetActive(pauseMenuVisible);
     }
     [Header("关卡加载（可选）")]
     [Tooltip("留空时在当前场景开始游戏；填写后加载指定关卡。指定场景需要加入构建场景列表。")]
@@ -43,6 +49,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
     private GameObject mainMenu;
     private GameObject pausePanel;
     private GameObject hudPanel;
+    private GameObject pauseMenuButton;
     private GameObject mainConfirmationPanel;
     private GameObject pauseConfirmationPanel;
     private GameObject hudConfirmationPanel;
@@ -122,6 +129,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
         FixCollapsedUiLayout(mainMenu);
         FixCollapsedUiLayout(pausePanel);
         FixCollapsedUiLayout(hudPanel);
+        pauseMenuButton = FindObject(hudPanel, "PauseButton");
         mainConfirmationPanel = FindObject(mainMenu, "ConfirmationPanel");
         pauseConfirmationPanel = FindObject(pausePanel, "ConfirmationPanel");
         hudConfirmationPanel = FindObject(hudPanel, "ConfirmationPanel");
