@@ -25,6 +25,8 @@ namespace GamePresentation
         public bool Active => episode != null;
         public bool HasPendingEpisodes => pending.Count > 0;
         public bool IsEnding => Active && step?.kind == StoryStepKind.End;
+        internal bool UsesEndingMusic => EpisodeId == "mill.rescue" &&
+            (StepId == "narrator_ending" || step?.kind == StoryStepKind.EndingSlide || IsEnding);
         public string EpisodeId => episode?.id;
         public string StepId => step?.id;
         public bool ResetOnly { get; private set; }

@@ -56,7 +56,7 @@ namespace LevelKit
                         stepProgress %= 1f;
                         lastStep = Time.time;
                         // A dedicated dash cue can be supplied later; ordinary steps remain until then.
-                        GameEventCenter.RequestSfx(player.BreakEnabled ? GameplaySfx.Dash : GameplaySfx.Footstep);
+                        GameEventCenter.RequestSfx(player.BreakEnabled && player.FootstepRunBlend > 0f ? GameplaySfx.Dash : GameplaySfx.Footstep);
                     }
                 }
                 else stepProgress = 0f;

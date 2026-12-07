@@ -13,7 +13,8 @@ public enum GameplaySfx
     PhysicsBlockAttach,
     PhysicsBlockDetach,
     PauseMenuOpen, PauseMenuClose, DialogueOptionClick, SpeechBubblePop,
-    DialogueTyping, CharacterVoice, CampfireSave
+    DialogueTyping, CharacterVoice, CampfireSave,
+    ItemPickup, AbilityUnlocked, DoorOpenCreak
 }
 
 /// <summary>Typed message hub for decoupled gameplay systems.</summary>

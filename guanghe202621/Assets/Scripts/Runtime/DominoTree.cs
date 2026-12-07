@@ -18,6 +18,12 @@ namespace LevelKit
         [SerializeField, Range(0f, 30f)] private float rootedTurn = 8f;
         [SerializeField, Range(0f, 90f)] private float looseTurn = 35f;
 
+        [Header("树干与树桩（仅显示）")]
+        [SerializeField] private SpriteRenderer artwork;
+        [SerializeField] private Sprite standingArt, fallenArt;
+        [SerializeField] private SpriteRenderer stump;
+        [SerializeField] private Vector3 standingLocal, cutLocal, bridgeLocal;
+
         private enum Phase { Standing, Falling, Loose }
         private Phase phase;
         private Rigidbody2D body;
@@ -29,6 +35,9 @@ namespace LevelKit
         private Vector2 fallOrigin;
         private float upright;
         private bool reachedHorizontal;
+        private bool testingRootLimit;
+        private bool settlingAfterFall;
+        internal bool SuppressImpactSound => phase == Phase.Falling || settlingAfterFall;
         private readonly List<Collider2D> hits = new List<Collider2D>(8);
         private ContactFilter2D solids;
 
@@ -49,6 +58,22 @@ namespace LevelKit
 
             solids = new ContactFilter2D { useTriggers = false };
             solids.SetLayerMask(Physics2D.GetLayerCollisionMask(gameObject.layer));
+        }
+
+        private void ShowTree(bool cut)
+        {
+            if (!artwork || !stump) return;
+            artwork.sprite = cut ? fallenArt : standingArt;
+            artwork.transform.localPosition = cut ? cutLocal : standingLocal;
+            stump.enabled = cut;
+        }
+
+        private void LateUpdate()
+        {
+            if (!artwork || phase != Phase.Falling) return;
+            // Keep the crown aligned at the cut, then settle the log over the original bridge box.
+            float t = Mathf.Abs(Mathf.DeltaAngle(upright, transform.eulerAngles.z)) / 90f;
+            artwork.transform.localPosition = Vector3.Lerp(cutLocal, bridgeLocal, Mathf.SmoothStep(0f, 1f, t));
         }
 
         private void OnEnable()
@@ -74,6 +99,7 @@ namespace LevelKit
         private void BeginFall()
         {
             phase = Phase.Falling;
+            ShowTree(true);
             reachedHorizontal = false;
             if (manipulation) manipulation.RemoveBlockConnections(body);
             pivot.enabled = false;
@@ -87,11 +113,29 @@ namespace LevelKit
 
         private void FixedUpdate()
         {
-            if (phase != Phase.Falling || GameStateManager.Current != GameState.Playing) return;
+            if (GameStateManager.Current != GameState.Playing) return;
+            if (settlingAfterFall && (body.IsSleeping() || (manipulation && manipulation.IsHolding(body))))
+                settlingAfterFall = false;
+            if (phase == Phase.Standing && testingRootLimit)
+            {
+                if (!manipulation || !manipulation.IsHolding(body)) testingRootLimit = false;
+                else if (Mathf.Abs(Mathf.DeltaAngle(upright, body.rotation)) >= rootedTurn - .35f)
+                {
+                    testingRootLimit = false;
+                    GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.TreeTurnLimit, player, this);
+                }
+            }
+            if (phase != Phase.Falling) return;
             if (reachedHorizontal)
             {
                 phase = Phase.Loose;
+                settlingAfterFall = true;
                 LandLoose();
+                // One cue for the fall. Repositioning a loose log also calls LandLoose.
+                GameEventCenter.RequestSfx(GameplaySfx.PhysicsBlockImpact);
+                var grove = transform.parent.GetComponentsInChildren<DominoTree>();
+                if (grove.Length == 3 && System.Array.TrueForAll(grove, tree => tree.IsLoose))
+                    GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.DominoToppled, player, this);
                 return;
             }
 
@@ -103,20 +147,13 @@ namespace LevelKit
             var plannedCenter = nextPosition + Rotate(trunk.offset + reach * .5f, angle);
             hits.Clear();
             gameObject.scene.GetPhysicsScene2D().OverlapBox(plannedCenter, trunk.size + reach, angle, solids, hits);
-            bool toppledSibling = false;
             foreach (var hit in hits)
             {
                 var otherBody = hit.attachedRigidbody;
                 if (!otherBody || otherBody == body || !otherBody.TryGetComponent<DominoTree>(out var other) ||
                     !other.CanTopple || other.transform.parent != transform.parent) continue;
                 other.BeginFall();
-                toppledSibling = true;
             }
-            // 一次连锁只上报一次；气泡冷却与是否重复由台词配置控制。
-            if (toppledSibling)
-                GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.DominoToppled,
-                    player ? player : (Component)this, this);
-
             body.MovePosition(nextPosition);
             body.MoveRotation(angle);
             reachedHorizontal = Mathf.Abs(Mathf.DeltaAngle(angle, Horizontal)) < .01f;
@@ -126,7 +163,10 @@ namespace LevelKit
         {
             float tip = Mathf.Abs(Mathf.DeltaAngle(upright, angle)) / 90f;
             float rise = Mathf.Sin(tip * Mathf.PI * .5f) * trunk.size.x * .5f;
-            float slide = Mathf.SmoothStep(0f, forwardTravel, Mathf.InverseLerp(.6f, 1f, tip));
+            // Ease out the small root offset caused by the initial tilt so adjacent logs
+            // meet at the same place whichever way the player turned them.
+            float travel = standingPosition.x - fallOrigin.x + forwardTravel;
+            float slide = Mathf.SmoothStep(0f, travel, Mathf.InverseLerp(.15f, .82f, tip));
             return fallOrigin + new Vector2(slide, rise) - Rotate(groundOffset, angle);
         }
 
@@ -137,11 +177,14 @@ namespace LevelKit
         {
             float center = rooted ? upright : Horizontal;
             float range = rooted ? rootedTurn : looseTurn;
-            return center + Mathf.Clamp(Mathf.DeltaAngle(center, target), -range, range);
+            float delta = Mathf.DeltaAngle(center, target);
+            testingRootLimit = rooted && Mathf.Abs(delta) >= range;
+            return center + Mathf.Clamp(delta, -range, range);
         }
 
         internal void LandLoose()
         {
+            if (artwork) artwork.transform.localPosition = bridgeLocal;
             body.position = PositionAtAngle(Horizontal);
             body.rotation = Horizontal;
             body.bodyType = RigidbodyType2D.Dynamic;
@@ -154,7 +197,10 @@ namespace LevelKit
         {
             if (destination.x > resetBeforeX) return;
             if (manipulation) manipulation.RemoveBlockConnections(body);
+            settlingAfterFall = false;
+            testingRootLimit = false;
             phase = Phase.Standing;
+            ShowTree(false);
             reachedHorizontal = false;
             body.bodyType = RigidbodyType2D.Dynamic;
             body.position = standingPosition;

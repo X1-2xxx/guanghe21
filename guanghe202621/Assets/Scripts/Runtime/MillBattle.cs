@@ -9,14 +9,15 @@ namespace LevelKit
     public sealed class MillBattle : MonoBehaviour, ISaveGameParticipant
     {
         public MillSurface center, roof;
-        public MillObstacle[] sites;
-        [Min(1)] public float growthInterval = 18;
         MillPrincessRide ride;
         PlayerActionController player;
         CapsuleCollider2D actor;
         Rigidbody2D wheel;
         BlockManipulation controls;
         Collider2D[] blades;
+        readonly HashSet<Collider2D> roofLandingIgnoredBlades = new();
+        const float RoofLandingHeightTolerance = .06f;
+        const float RoofLandingWidthFraction = .65f;
         Collider2D floor, summit;
         public Collider2D ground;
         [SerializeField, Tooltip("抓回公主时的咔哒声；留空沿用物块连接音效。")] AudioClip captureClip;
@@ -36,25 +37,26 @@ namespace LevelKit
         static MillBattle current;
         Vector2 Hub => wheel.position;
         readonly List<Collider2D> shapes = new List<Collider2D>();
-        readonly Dictionary<Rigidbody2D,float> swept = new Dictionary<Rigidbody2D,float>();
         readonly HashSet<Rigidbody2D> carried = new HashSet<Rigidbody2D>();
         readonly ContactPoint2D[] contacts = new ContactPoint2D[16];
         CameraPerformanceManager storyCamera;
+        CameraPerformanceManager exteriorCamera;
+        readonly List<(Renderer renderer, bool wasOff)> exteriorPrincessRenderers = new();
         internal static bool PlayingIntroduction => current && current.storyCamera;
+        internal static bool PlayingExteriorShot => current && current.exteriorCamera;
         bool showingAscent;
         Campfire entrance;
-        bool wasOnBlade, pendingBlade, hadLaunchAttempt, pendingFall, alternateTaunt;
+        bool wasOnBlade, pendingBlade, hadLaunchAttempt, pendingFall;
         float nextHint, nextTaunt, smokeElapsed;
         SpriteRenderer[] smokePuffs;
         Sprite smokeSprite;
         Texture2D smokeTexture;
         [System.Serializable] sealed class Progress
         {
-            // Keep the serialized names. active records the princess landing, centerReached starts combat.
-            public bool intro, active, centerReached, won;
+            // Preserve the existing save key and story progress for earlier saves.
+            public bool intro, active, won;
             public bool approach, entryBark, departed, ascentQueued, platformAnnounced, centerAnnounced;
-            public float grow, angle;
-            public int growths;
+            public float angle;
             public string rideState;
         }
         Progress state = new Progress();
@@ -67,6 +69,7 @@ namespace LevelKit
         }
         public void RestoreSaveState(string json)
         {
+            RestoreRoofLandingBladeCollisions();
             EndShot(true);
             state = JsonUtility.FromJson<Progress>(json) ?? new Progress();
             wheel.rotation = state.angle;
@@ -107,21 +110,23 @@ namespace LevelKit
             if (current == this) current = null;
         }
         public static bool ManagedBlock(Rigidbody2D b) =>
-            current && current.state.centerReached && current.carried.Contains(b);
+            current && current.carried.Contains(b);
 
-        bool StandingOnDeck()
+        internal static bool AwaitingLanding(Campfire fire) =>
+            current && current.ride && current.ride.WaitingForLanding && current.ride.Third == fire;
+
+        internal static Campfire FirstLanding(PlayerActionController actor, Vector2 feet)
         {
-            int n = actor.GetContacts(contacts);
-            for (int i=0;i<n;i++)
-            {
-                var hit=contacts[i];
-                if ((hit.collider==floor || hit.otherCollider==floor) &&
-                    hit.point.y >= floor.bounds.max.y-.06f && actor.bounds.center.y > hit.point.y &&
-                    Mathf.Abs(hit.normal.y)>.5f) return true;
-            }
-            return false;
+            var mill = current;
+            if (!mill || mill.player != actor || !mill.ride.WaitingForLanding) return null;
+            var fire = mill.ride.Third;
+            // Both disconnected halves of the third floor share the Ground tilemap.
+            if (!fire || Mathf.Abs(feet.y - fire.Position.y) > .06f ||
+                Mathf.Abs(feet.x - mill.Hub.x) > 8.5f || !actor.StandingOn(mill.ground)) return null;
+            mill.ride.Arrive();
+            return fire;
         }
-        bool Near(Vector2 p) => Mathf.Abs(p.x-Hub.x)<22 && p.y>ride.Third.Position.y-.6f && p.y<Hub.y+24;
+
         static void Ignore(Collider2D a,Collider2D b,bool ignore)
         {
             if (a && b && a.enabled && b.enabled && Physics2D.GetIgnoreCollision(a,b)!=ignore)
@@ -174,9 +179,11 @@ namespace LevelKit
                 EndShot(false);
             }
             if (ui.Director.Active || ui.Director.HasPendingEpisodes) return;
-            DetectPursuitBarks(ui);
-            if (!state.centerReached) return;
-            if (!new Rect((Vector2)actor.bounds.min,(Vector2)actor.bounds.size).Overlaps(new Rect((Vector2)princess.bounds.min,(Vector2)princess.bounds.size))) return;
+            if (!player.StandingOn(summit))
+            {
+                DetectPursuitBarks(ui);
+                return;
+            }
             state.won=ride.Finished=true;
             wheel.angularVelocity=0;
             player.StopForPresentation();
@@ -186,7 +193,7 @@ namespace LevelKit
             ui.Director.Enqueue("mill.rescue");
         }
 
-        void DetectApproach(PresentationRuntime ui)
+        Campfire FindEntrance()
         {
             if (!entrance)
             {
@@ -198,7 +205,13 @@ namespace LevelKit
                     if (distance < nearest && Mathf.Abs(fire.Position.x - Hub.x) < 20f) { nearest = distance; entrance = fire; }
                 }
             }
-            if (!state.approach && entrance && entrance.IsCurrent)
+            return entrance;
+        }
+
+        void DetectApproach(PresentationRuntime ui)
+        {
+            var fire = FindEntrance();
+            if (!state.approach && fire && fire.IsCurrent)
             {
                 state.approach = true;
                 ui.Director.Enqueue("mill.approach");
@@ -238,14 +251,16 @@ namespace LevelKit
             if (!current || !ui || !ui.cameraPerformance || string.IsNullOrWhiteSpace(keys)) return false;
             var shots = new List<CameraPerformanceManager.Shot>();
             float third = current.ride.Third.Position.y;
+            bool exterior = false;
             foreach (string entryKey in keys.Split(','))
             {
                 string key = entryKey.Trim();
                 if (key == "mill_exterior")
                 {
-                    // 磨坊外景：先竖直上移看风车；上层磨坊偏窄、风车会出右缘时才在公主所在高度之上右移。
+                    exterior = true;
+                    // Use the final zoom to frame the windmill near the right side of the shot.
                     Camera view = ui.Scene.levelCamera;
-                    float halfHeight = view ? view.orthographicSize : 4.5f;
+                    float halfHeight = current.exteriorSize > 0f ? current.exteriorSize : view.orthographicSize;
                     float halfWidth = halfHeight * (view ? Mathf.Max(.1f, view.aspect) : 16f / 9f);
                     float startX = current.player.TryGetPresentationCameraPosition(out Vector3 here)
                         ? here.x : (view ? view.transform.position.x : current.Hub.x);
@@ -284,7 +299,29 @@ namespace LevelKit
             current.player.RefreshCameraRegion();
             ui.cameraAnchor.Capture(ui.Scene.levelCamera, current.player.transform);
             ui.cameraPerformance.PlaySequence(shots);
+            if (exterior && ui.cameraPerformance.IsPerforming) current.HidePrincessForExterior(ui.cameraPerformance);
             return true;
+        }
+
+        void HidePrincessForExterior(CameraPerformanceManager camera)
+        {
+            RestoreExteriorPrincess(false);
+            exteriorCamera = camera;
+            exteriorCamera.PerformanceEnded += RestoreExteriorPrincess;
+            foreach (var renderer in ride.Princess.GetComponentsInChildren<Renderer>(true))
+            {
+                exteriorPrincessRenderers.Add((renderer, renderer.forceRenderingOff));
+                renderer.forceRenderingOff = true;
+            }
+        }
+
+        void RestoreExteriorPrincess(bool completed)
+        {
+            if (exteriorCamera) exteriorCamera.PerformanceEnded -= RestoreExteriorPrincess;
+            exteriorCamera = null;
+            foreach (var entry in exteriorPrincessRenderers)
+                if (entry.renderer) entry.renderer.forceRenderingOff = entry.wasOff;
+            exteriorPrincessRenderers.Clear();
         }
 
         void DetectPursuitBarks(PresentationRuntime ui)
@@ -302,14 +339,14 @@ namespace LevelKit
             if (!ui.HeadVisible)
             {
                 if (pendingFall && ui.PlayBark("mill.fall", player)) pendingFall = false;
-                else if (state.centerReached && !state.centerAnnounced && ui.PlayBark("mill.center", player)) state.centerAnnounced = true;
+                else if (!state.centerAnnounced && player.StandingOn(floor) && ui.PlayBark("mill.center", player)) state.centerAnnounced = true;
                 else if (pendingBlade && ui.PlayBark("mill.blade", player)) pendingBlade = false;
                 else if (outsidePlatform && !state.platformAnnounced && ui.PlayBark("mill.platform", player)) state.platformAnnounced = true;
                 else if (outsidePlatform && Time.time >= nextHint && ui.PlayBark("mill.stack_hint", player, guidance: true)) nextHint = Time.time + 16f;
                 else if (!outsidePlatform && Time.time >= nextTaunt)
                 {
-                    if (ui.PlayBark(alternateTaunt ? "mill.princess_taunt" : "mill.boss_taunt", alternateTaunt ? (Component)princess : wheel))
-                    { alternateTaunt = !alternateTaunt; nextTaunt = Time.time + 13f; }
+                    if (ui.PlayBark("mill.princess_taunt", princess))
+                    { nextTaunt = Time.time + 13f; }
                 }
             }
         }
@@ -326,8 +363,55 @@ namespace LevelKit
             return false;
         }
 
+        internal static void UpdateRoofLanding(PlayerActionController actor)
+        {
+            if (current && current.isActiveAndEnabled && current.player == actor) current.UpdateRoofLanding();
+        }
+
+        void UpdateRoofLanding()
+        {
+            if (!ride.PrincessReachedRoof || !summit || !summit.enabled || !actor.enabled || player.IsRespawning)
+            {
+                RestoreRoofLandingBladeCollisions();
+                return;
+            }
+
+            var platform = summit.bounds;
+            var playerBounds = actor.bounds;
+            float distanceFromCenter = Mathf.Abs(playerBounds.center.x - platform.center.x);
+            if (distanceFromCenter > platform.extents.x * RoofLandingWidthFraction ||
+                playerBounds.min.y < platform.max.y - RoofLandingHeightTolerance)
+            {
+                RestoreRoofLandingBladeCollisions();
+                return;
+            }
+
+            if (!state.won && !player.StandingOn(summit))
+            {
+                foreach (var blade in blades)
+                    if (blade && blade.enabled && !Physics2D.GetIgnoreCollision(actor, blade))
+                    {
+                        Physics2D.IgnoreCollision(actor, blade, true);
+                        roofLandingIgnoredBlades.Add(blade);
+                    }
+                return;
+            }
+
+            // Let a blade clear the capsule before restoring contacts on the ridge.
+            foreach (var blade in roofLandingIgnoredBlades)
+                if (blade && blade.enabled && actor.Distance(blade).isOverlapped) return;
+            RestoreRoofLandingBladeCollisions();
+        }
+
+        void RestoreRoofLandingBladeCollisions()
+        {
+            foreach (var blade in roofLandingIgnoredBlades) Ignore(actor, blade, false);
+            roofLandingIgnoredBlades.Clear();
+        }
+
         void OnCheckpointReturn(Vector2 position)
         {
+            RestoreRoofLandingBladeCollisions();
             if (state.active && !state.won && hadLaunchAttempt) pendingFall = true;
             hadLaunchAttempt = false; wasOnBlade = pendingBlade = false;
         }
@@ -393,76 +477,25 @@ namespace LevelKit
         {
             if (GameStateManager.Current!=GameState.Playing || state.won) return;
             if (!state.active || player.IsRespawning) return;
-            if (!state.centerReached)
+            // Preserve normal attachments to the rotating wheel. No combat timer,
+            // generated obstacles, forced detach or scripted knockback.
+            foreach (var block in ManipulableBlock.ActiveBlocks)
             {
-                if (!StandingOnDeck()) return;
-                state.centerReached=true;
-                state.grow=growthInterval;
-            }
-            foreach(var block in ManipulableBlock.ActiveBlocks)
-            {
-                if (!block || !block.Body.simulated || block.Body.bodyType!=RigidbodyType2D.Dynamic) continue;
-                var b=block.Body;
-                bool attached=controls.Linked(b,wheel,true);
-                if (attached) carried.Add(b);
-                else if (carried.Remove(b))
+                if (!block || !block.Body.simulated || block.Body.bodyType != RigidbodyType2D.Dynamic) continue;
+                var body = block.Body;
+                bool attached = controls.Linked(body, wheel, true);
+                if (attached) carried.Add(body);
+                else if (!carried.Remove(body)) continue;
+                body.GetAttachedColliders(shapes);
+                foreach (var shape in shapes)
                 {
-                    // Restore contacts even if tape was removed outside the arena.
-                    b.GetAttachedColliders(shapes);
-                    foreach (var c in shapes)
-                    {
-                        Ignore(c,ground,false);
-                        Ignore(c,floor,false);
-                        Ignore(c,summit,false);
-                        foreach (var blade in blades) Ignore(c,blade,false);
-                    }
-                }
-                if (!Near(b.position) && !attached) continue;
-                HandleBlock(b,attached);
-            }
-            state.grow-=Time.fixedDeltaTime;
-            if (state.grow<=0) Grow();
-        }
-
-        void HandleBlock(Rigidbody2D b,bool attached)
-        {
-            b.GetAttachedColliders(shapes);
-            bool hit=false;
-            foreach(var c in shapes)
-            {
-                if (c.isTrigger) continue;
-                Ignore(c,ground,attached);
-                Ignore(c,floor,attached);
-                Ignore(c,summit,attached);
-                foreach(var blade in blades)
-                {
-                    // Query the actual rotating polygon even when the effector allows passage.
-                    Ignore(c,blade,attached);
-                    if (!attached && c.Distance(blade).distance<=.025f) hit=true;
+                    if (shape.isTrigger) continue;
+                    Ignore(shape, ground, attached);
+                    Ignore(shape, floor, attached);
+                    Ignore(shape, summit, attached);
+                    foreach (var blade in blades) Ignore(shape, blade, attached);
                 }
             }
-            if (!hit || swept.TryGetValue(b,out float until) && Time.time<until) return;
-            swept[b]=Time.time+.65f;
-            controls.RemoveBlockConnections(b);
-            var tangent=Vector2.Perpendicular(Hub-b.worldCenterOfMass).normalized;
-            b.linearVelocity=tangent*3.5f+Vector2.down*4.5f;
-            b.angularVelocity=90;
-        }
-
-        void Grow()
-        {
-            int count=0;
-            foreach(var s in sites) if(s.gameObject.activeSelf) count++;
-            if(count<2)
-                for(int i=0;i<sites.Length;i++)
-                {
-                    var s=sites[(state.growths+i)%sites.Length];
-                    if(s.gameObject.activeSelf || !s.Clear()) continue;
-                    s.gameObject.SetActive(true);
-                    state.growths+=i+1;
-                    break;
-                }
-            state.grow=growthInterval;
         }
 
         void EndShot(bool immediate)
@@ -472,6 +505,12 @@ namespace LevelKit
             storyCamera = null;
         }
 
-        void OnDisable() { EndShot(true); ClearSmoke(); }
+        void OnDisable()
+        {
+            RestoreRoofLandingBladeCollisions();
+            RestoreExteriorPrincess(false);
+            EndShot(true);
+            ClearSmoke();
+        }
     }
 }

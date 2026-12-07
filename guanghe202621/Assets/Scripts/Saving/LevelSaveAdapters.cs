@@ -26,6 +26,7 @@ namespace LevelKit
             body.simulated = true; body.position = data.position;
             transform.position = new Vector3(data.position.x, data.position.y, transform.position.z);
             body.linearVelocity = data.velocity; body.angularVelocity = 0f;
+            fallPeak = data.position.y;
             lastPosition = data.position; lastPlayerClick = double.NegativeInfinity;
             facing = data.facing < 0 ? -1 : 1; walkDirection = facing; ApplyFacing();
             SetActing(data.running); SetWalkingAnimation(data.running);

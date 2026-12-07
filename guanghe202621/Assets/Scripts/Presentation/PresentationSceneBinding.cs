@@ -24,6 +24,7 @@ namespace GamePresentation
         [InspectorName("村口石头")] public Rigidbody2D villageStone;
         [InspectorName("村口坑范围（世界坐标）")] public Rect villagePit = new Rect(-16.05f, -5.1f, 2.1f, 2.3f);
         [InspectorName("村口地面高度")] public float villageGroundY = -3f;
+        [InspectorName("村口左侧 JUMP 路牌")] public Transform leftCliffSign;
         [InspectorName("从左到右的火堆")] public Campfire[] checkpoints;
         [InspectorName("镜头目标")] public Target[] targets;
         [Header("旧旅馆任务兼容：只在启用 V4 主线时生效")]

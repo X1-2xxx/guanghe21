@@ -10,6 +10,7 @@ namespace GamePresentation
             completed = new List<string>(completed), scheduled = new List<string>(scheduled),
             pending = new List<string>(pending), received = new List<string>(received),
             episode = EpisodeId, step = delayedEntry ?? StepId, resetOnly = ResetOnly,
+            resetHintVisible = host.storyView.resetHint && host.storyView.resetHint.gameObject.activeSelf,
             lastDialogueStep = saveDialogueStep?.id, lastDialogueLine = host.storyView.SaveLastLine, page = host.storyView.SavePage
         };
 
@@ -49,11 +50,11 @@ namespace GamePresentation
     public sealed partial class PresentationRuntime
     {
         internal PresentationSaveData CaptureSave() => new PresentationSaveData {
-            story = Director.CaptureSave(), midstop = flag_taught_midstop, underfoot = flag_taught_underfoot_lock, runLock = flag_taught_run_lock, stackLaunch = flag_taught_stack_launch,
+            pendingCliffReply = pendingCliffReply, story = Director.CaptureSave(), midstop = flag_taught_midstop, underfoot = flag_taught_underfoot_lock, runLock = flag_taught_run_lock, stackLaunch = flag_taught_stack_launch,
             runup = flag_taught_runup, brokenWallOnce = flag_broken_wall_once, runupHint = runupHintActive,
             resetUnlocked = resetTutorialUnlocked, began = began, forcedRun = forcedRun, villageSunk = villageSunk,
             openingReset = openingReset, jumpAcquired = jumpAcquired, wallBroken = wallBroken, actorHeld = actorHeld,
-            pendingBridge = pendingBridgeIntroduction, pendingJump = pendingJumpIntroduction, pendingDiscovery = pendingJumpDiscovery,
+            pendingBridge = pendingBridgeIntroduction, pendingDiscovery = pendingJumpDiscovery,
             onceBarks = new List<string>(onceBarks)
         };
 
@@ -65,12 +66,14 @@ namespace GamePresentation
             flag_taught_runup = data.runup; flag_broken_wall_once = data.brokenWallOnce; runupHintActive = data.runupHint;
             began = data.began; resetTutorialUnlocked = data.resetUnlocked; villageSunk = data.villageSunk;
             openingReset = data.openingReset; jumpAcquired = data.jumpAcquired; wallBroken = data.wallBroken;
-            pendingBridgeIntroduction = data.pendingBridge; pendingJumpIntroduction = data.pendingJump; pendingJumpDiscovery = data.pendingDiscovery;
-            bridgeArrivalFrame = jumpArrivalFrame = jumpDiscoveryFrame = Time.frameCount;
+            pendingBridgeIntroduction = data.pendingBridge; pendingJumpDiscovery = data.pendingDiscovery;
+            bridgeArrivalFrame = jumpDiscoveryFrame = Time.frameCount;
             onceBarks.Clear(); if (data.onceBarks != null) foreach (var id in data.onceBarks) onceBarks.Add(id);
+            pendingCliffReply = data.pendingCliffReply;
             Director.RestoreSave(data.story);
             forcedRun = data.forcedRun;
-            storyView.SetResetHint(Director.ResetOnly);
+            // 提示在对白中已经出现，早于只允许重置的阶段。兼容没有显隐字段的旧存档。
+            storyView.SetResetHint(Director.ResetOnly || data.story?.resetHintVisible == true);
             if (forcedRun) { HoldActor(false); Scene.player.RunForPresentation(1); }
             else HoldActor(data.actorHeld);
             previousPosition = body.position; stationarySeconds = 0f; lastInput = Time.unscaledTime;

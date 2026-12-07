@@ -64,7 +64,7 @@ namespace LevelKit
             Bind(player ? player : FindAnyObjectByType<PlayerActionController>());
             GameEventCenter.StateChanged += OnGameStateChanged;
             OnGameStateChanged(GameStateManager.Current);
-            retractForDialogue = ShouldRetractForDialogue();
+            retractForDialogue = GamePresentation.PresentationRuntime.StoryHidesControls(player);
             retraction = retractForDialogue ? 1f : 0f;
             ApplyRetraction();
         }
@@ -87,28 +87,12 @@ namespace LevelKit
             visualState = slideSeconds <= 0f ? targetState :
                 Mathf.MoveTowards(visualState, targetState, Time.unscaledDeltaTime / slideSeconds);
             ApplyVisuals();
-            retractForDialogue = ShouldRetractForDialogue();
+            retractForDialogue = GamePresentation.PresentationRuntime.StoryHidesControls(player);
             float target = retractForDialogue ? 1f : 0f;
             retraction = retractSeconds <= 0f ? target :
                 Mathf.MoveTowards(retraction, target, Time.unscaledDeltaTime / retractSeconds);
             ApplyRetraction();
         }
-
-        private bool ShouldRetractForDialogue()
-        {
-            var runtime = GamePresentation.PresentationRuntime.Instance;
-            if (!runtime || !runtime.isActiveAndEnabled) return false;
-            // 正式剧情从开场旁白起就收起回合 UI；不能等立绘出现才隐藏。
-            // 普通游玩小气泡不占用 Director，因此不会影响回合提示。
-            if (runtime.Director != null && runtime.Director.BlocksInput) return true;
-            var view = runtime.storyView;
-            if (!view || !view.isActiveAndEnabled) return false;
-            // 兼容单独预览旁白/对白，以及等待操作时仍显示的正式对话框。
-            return PanelVisible(view.blackPanel) || PanelVisible(view.narratorPanel) ||
-                PanelVisible(view.skySubtitlePanel) || PanelVisible(view.dialoguePanel) || PanelVisible(view.choicesPanel);
-        }
-
-        private static bool PanelVisible(GameObject panel) => panel && panel.activeInHierarchy;
 
         private void ApplyRetraction()
         {
@@ -204,7 +188,7 @@ namespace LevelKit
 
         private void OnGameStateChanged(GameState state)
         {
-            if (turnGroup) turnGroup.alpha = state == GameState.Playing && !ShouldRetractForDialogue() ? 1f : 0f;
+            if (turnGroup) turnGroup.alpha = state == GameState.Playing && !GamePresentation.PresentationRuntime.StoryHidesControls(player) ? 1f : 0f;
         }
 
         private static bool SupportsText(Font font, string text)

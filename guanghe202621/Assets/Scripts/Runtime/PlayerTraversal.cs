@@ -33,6 +33,24 @@ namespace LevelKit
         public int ConsecutiveBedBounces { get; private set; }
         public void ResetBedBounceChain() => ConsecutiveBedBounces = 0;
 
+        // Only actual foot support counts. The wider walking probe can see a floor
+        // before landing, and a cast starting inside a side wall can report an upward normal.
+        internal bool StandingOn(Collider2D surface = null)
+        {
+            float feet = capsule.bounds.min.y;
+            capsule.GetContacts(solids, contacts);
+            foreach (var contact in contacts)
+                if (contact.enabled && contact.point.y < capsule.bounds.center.y &&
+                    contact.normal.y > .35f && (!surface || contact.collider == surface || contact.otherCollider == surface))
+                    return true;
+            if (body.linearVelocityY > .05f || body.linearVelocityY < -.5f) return false;
+            CastSolid(body.position, body.rotation, Vector2.down, Skin + .01f);
+            foreach (var hit in hits)
+                if ((!surface || hit.collider == surface) && hit.normal.y > .5f &&
+                    Mathf.Abs(hit.point.y - feet) < .04f) return true;
+            return false;
+        }
+
         internal bool AudioGrounded => plan != null ? !plan.IsJump : !risingFromLaunch && FindSupport(body.position, GroundProbe, out _);
 
         internal bool HasFlatRunupSupport(int direction, float stride)
@@ -61,7 +79,7 @@ namespace LevelKit
                     return true;
 
             // Catch a descent before a thin or rotating slope briefly loses contact.
-            capsule.Cast(body.position, body.rotation, Vector2.down, solids, hits, GroundProbe);
+            CastSolid(body.position, body.rotation, Vector2.down, GroundProbe);
             foreach (var hit in hits)
             {
                 if (hit.point.y > footTop || hit.normal.y <= .15f) continue;
@@ -195,7 +213,8 @@ namespace LevelKit
                 float groundY = origin.y - support.distance;
                 float advance = obstacle.distance + capsule.bounds.extents.x + 0.12f;
                 if (TryPlan(origin, groundY, forward, advance, stepHeight, false, speed) ||
-                    TryPlan(origin, groundY, forward, advance, jumpHeight, true, speed))
+                    TryPlan(origin, groundY, forward, advance, jumpHeight, true, speed) ||
+                    TryAssistedJump(origin, groundY, forward, advance, jumpHeight, speed, support.rigidbody, obstacle.rigidbody))
                 {
                     body.linearVelocityX = 0f;
                     AdvancePlan(deltaTime);
@@ -211,6 +230,19 @@ namespace LevelKit
 
             body.linearVelocityX = direction * Mathf.Min(speed, Mathf.Max(0f, obstacle.distance - Skin) / deltaTime);
         }
+
+        // Only retry a missed jump at an opted-in block. Keep normal arcs, headroom
+        // checks, and the locked jump ability unchanged.
+        private bool TryAssistedJump(Vector2 origin, float groundY, Vector2 forward, float advance,
+            float jumpHeight, float speed, Rigidbody2D support, Rigidbody2D obstacle)
+        {
+            if (jumpHeight <= 0f) return false;
+            float extra = Mathf.Max(Allowance(support), Allowance(obstacle));
+            return extra > 0f && TryPlan(origin, groundY, forward, advance, jumpHeight + extra, true, speed);
+        }
+
+        private static float Allowance(Rigidbody2D surface) =>
+            surface && surface.TryGetComponent<ManipulableBlock>(out var block) ? block.JumpAllowance : 0f;
 
         private bool TryHopOntoBridgeLog(RaycastHit2D obstacle, Rigidbody2D support, float stepHeight)
         {
@@ -437,9 +469,16 @@ namespace LevelKit
             impactRemaining = 0f;
         }
 
+        private void CastSolid(Vector2 position, float angle, Vector2 direction, float distance)
+        {
+            capsule.Cast(position, angle, direction, solids, hits, distance);
+            for (int i = hits.Count - 1; i >= 0; i--)
+                if (hits[i].collider && Physics2D.GetIgnoreCollision(capsule, hits[i].collider)) hits.RemoveAt(i);
+        }
+
         private bool FindSupport(Vector2 position, float distance, out RaycastHit2D support)
         {
-            capsule.Cast(position, body.rotation, Vector2.down, solids, hits, distance);
+            CastSolid(position, body.rotation, Vector2.down, distance);
             foreach (var hit in hits)
             {
                 if (!IsWalkable(hit.normal)) continue;
@@ -452,7 +491,7 @@ namespace LevelKit
 
         private bool FindBlockingHit(Vector2 position, Vector2 direction, float distance, out RaycastHit2D blocking)
         {
-            capsule.Cast(position, body.rotation, direction, solids, hits, distance);
+            CastSolid(position, body.rotation, direction, distance);
             foreach (var hit in hits)
             {
                 if (Vector2.Dot(hit.normal, direction) >= -0.08f) continue;
@@ -465,7 +504,7 @@ namespace LevelKit
 
         private bool FindFootContact(Vector2 position)
         {
-            capsule.Cast(position, body.rotation, Vector2.down, solids, hits, GroundProbe);
+            CastSolid(position, body.rotation, Vector2.down, GroundProbe);
             foreach (var hit in hits)
                 if (hit.normal.y > 0.05f) return true;
             return false;
@@ -474,6 +513,11 @@ namespace LevelKit
         private PlayerActionController.WallStopReason ObstacleReason(RaycastHit2D hit)
         {
             if (hit.normal.y < -0.05f) return PlayerActionController.WallStopReason.ClearanceBlocked;
+            // A capsule grazing a hay corner can report a diagonal contact normal
+            // even when the box has a walkable top. Do not call that a steep slope.
+            if (hit.collider is BoxCollider2D box && Allowance(hit.rigidbody) > 0f &&
+                Mathf.Max(Mathf.Abs(box.transform.up.y), Mathf.Abs(box.transform.right.y)) > walkableNormal + SurfaceNormalTolerance)
+                return PlayerActionController.WallStopReason.ObstacleTooHigh;
             if (hit.normal.y > 0.05f && !IsWalkable(hit.normal))
                 return PlayerActionController.WallStopReason.SlopeTooSteep;
             return PlayerActionController.WallStopReason.ObstacleTooHigh;

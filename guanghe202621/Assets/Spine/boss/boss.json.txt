@@ -1,0 +1,106 @@
+{
+"skeleton": {
+	"hash": "ZBOwoYKeynA",
+	"spine": "4.3.23",
+	"x": -769,
+	"y": -0.781189,
+	"width": 1538,
+	"height": 1163,
+	"images": "C:/Users/fangcheng612/AppData/Local/Temp/SpinePro_23472/",
+	"audio": "./audio"
+},
+"bones": [
+	{ "name": "root" },
+	{ "name": "bone3", "parent": "root", "length": 327.6366, "rotation": 90, "x": -66.21325, "y": 114.51279 },
+	{ "name": "bone2", "parent": "bone3", "length": 189.1675, "rotation": -25.268623, "x": 357.2394, "y": -30.986855 },
+	{ "name": "bone", "parent": "bone2", "length": 101.63605, "rotation": -137.58353, "x": 257.2689, "y": 8.278702 }
+],
+"slots": [
+	{ "name": "woman", "bone": "bone2", "attachment": "woman" },
+	{ "name": "desk", "bone": "root", "attachment": "desk" },
+	{ "name": "hand", "bone": "bone", "attachment": "hand" }
+],
+"skins": [
+	{
+		"name": "default",
+		"attachments": {
+			"desk": {
+				"desk": { "y": 345.7188, "width": 1538, "height": 693 }
+			},
+			"hand": {
+				"hand": { "x": 154.70544, "y": -113.25305, "rotation": 72.85215, "width": 245, "height": 225 }
+			},
+			"woman": {
+				"woman": { "x": 124.96487, "y": -5.953186, "rotation": -64.73138, "width": 513, "height": 1160 }
+			}
+		}
+	}
+],
+"animations": {
+	"animation": {},
+	"idle": {
+		"bones": {
+			"bone": {
+				"rotate": [
+					{},
+					{ "time": 1.3333334, "value": 10.505745 },
+					{ "time": 2.666667, "value": -6.44159 },
+					{ "time": 4 }
+				],
+				"translate": [
+					{ "curve": "stepped" },
+					{ "time": 4 }
+				],
+				"scale": [
+					{ "curve": "stepped" },
+					{ "time": 4 }
+				],
+				"shear": [
+					{ "curve": "stepped" },
+					{ "time": 4 }
+				]
+			},
+			"bone2": {
+				"rotate": [
+					{ "curve": "stepped" },
+					{ "time": 4 }
+				],
+				"translate": [
+					{ "curve": "stepped" },
+					{ "time": 4 }
+				],
+				"scale": [
+					{ "curve": "stepped" },
+					{ "time": 4 }
+				],
+				"shear": [
+					{ "curve": "stepped" },
+					{ "time": 4 }
+				]
+			},
+			"bone3": {
+				"rotate": [
+					{},
+					{ "time": 1.3333334, "value": 5.326195 },
+					{ "time": 2.833333, "value": -7.949531 },
+					{ "time": 4 }
+				],
+				"translate": [
+					{},
+					{ "time": 2.833333, "y": 9.619843 },
+					{ "time": 4 }
+				],
+				"scale": [
+					{},
+					{ "time": 1.3333334, "x": 0.9093315 },
+					{ "time": 2.833333, "x": 1.009003, "y": 0.9438345 },
+					{ "time": 4 }
+				],
+				"shear": [
+					{}
+				]
+			}
+		}
+	}
+}
+}

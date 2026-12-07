@@ -10,7 +10,9 @@ TrueTypeFontImporter:
   includeFontData: 1
   fontNames:
   - Playlist
-  fallbackFontReferences: []
+  - StarLoveSweety
+  fallbackFontReferences:
+  - {fileID: 12800000, guid: 055a807be4bc9aa43a74b20d9d522d3c, type: 3}
   customCharacters: 
   fontRenderingMode: 0
   ascentCalculationMode: 1

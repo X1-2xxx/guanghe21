@@ -698,6 +698,169 @@
   ],
   "episodes": [
     {
+      "id": "village.left.turn",
+      "title": "村口彩蛋 · 向左走",
+      "entry": "turn",
+      "once": true,
+      "steps": [
+        {
+          "id": "turn",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 4,
+          "text": "咦，桑丘，吾竟能往左走！这游戏不是只能一路向右吗？",
+          "next": "",
+          "choices": []
+        }
+      ]
+    },
+    {
+      "id": "village.left.sign",
+      "title": "村口彩蛋 · 悬崖边的路牌",
+      "entry": "seenTurn",
+      "once": true,
+      "steps": [
+        {
+          "id": "seenTurn",
+          "kind": 11,
+          "argument": "village.left.turn",
+          "alternate": "read",
+          "next": "turn",
+          "choices": []
+        },
+        {
+          "id": "turn",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 4,
+          "text": "咦，桑丘，吾竟能往左走！这游戏不是只能一路向右吗？",
+          "next": "read",
+          "choices": []
+        },
+        {
+          "id": "read",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 3,
+          "text": "「JUMP」……跳？桑丘，前面可是一道悬崖啊。",
+          "next": "guess",
+          "choices": []
+        },
+        {
+          "id": "guess",
+          "kind": 3,
+          "speaker": "桑丘",
+          "text": "",
+          "choices": [
+            {
+              "text": "按这种游戏的套路，反方向走到头，底下肯定藏着宝箱。",
+              "next": "treasure"
+            },
+            {
+              "text": "也许底下有隐藏宝箱？不过，咱们连跳跃键都还没找到吧。",
+              "next": "step"
+            }
+          ]
+        },
+        {
+          "id": "treasure",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 7,
+          "text": "原来如此！把宝藏藏在谁也不会来的地方，好生狡猾！",
+          "next": "decide",
+          "choices": []
+        },
+        {
+          "id": "step",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 13,
+          "text": "这有何难？往前多走一步，不就下去了吗？",
+          "next": "decide",
+          "choices": []
+        },
+        {
+          "id": "decide",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 16,
+          "text": "好，桑丘，跳不跳就交给汝了。若有宝箱，咱们一人一半！",
+          "next": "",
+          "choices": []
+        }
+      ]
+    },
+    {
+      "id": "village.left.first",
+      "title": "村口彩蛋 · 第一次摔回来",
+      "entry": "back",
+      "once": true,
+      "steps": [
+        {
+          "id": "back",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 19,
+          "text": "桑丘，吾看清了。底下没有宝箱。",
+          "next": "fire",
+          "choices": []
+        },
+        {
+          "id": "fire",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 12,
+          "text": "倒是有条近路，直通这堆篝火。",
+          "next": "",
+          "choices": []
+        }
+      ]
+    },
+    {
+      "id": "village.left.second",
+      "title": "村口彩蛋 · 第二次摔回来",
+      "entry": "back",
+      "once": true,
+      "steps": [
+        {
+          "id": "back",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 7,
+          "text": "吾懂了！第一次跳下去，是为了让人以为没有宝箱！",
+          "next": "again",
+          "choices": []
+        },
+        {
+          "id": "again",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 19,
+          "text": "……第二次，是为了证明真的没有。",
+          "next": "",
+          "choices": []
+        }
+      ]
+    },
+    {
+      "id": "village.left.again",
+      "title": "村口彩蛋 · 第三次及以后",
+      "entry": "back",
+      "once": false,
+      "steps": [
+        {
+          "id": "back",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 18,
+          "text": "……",
+          "next": "",
+          "choices": []
+        }
+      ]
+    },
+    {
       "id": "village.opening",
       "title": "第一幕 1.1–1.2：被打断的开场与重置教学",
       "entry": "s001",
@@ -2059,7 +2222,7 @@
           "text": "",
           "next": "s006",
           "alternate": "",
-          "argument": "forest_ledge",
+          "argument": "jump_key",
           "showHeadWhileWaiting": false,
           "autoAdvance": false,
           "hidePreviousDialogue": false,
@@ -2072,7 +2235,7 @@
           "speaker": "堂吉诃德",
           "expression": 0,
           "innkeeperExpression": 0,
-          "text": "看来眼下只能靠这些树搭出台阶了。\n汝把第三棵树转稳，让吾能走上右边的平台吧！",
+          "text": "咦？跷跷板那头怎么有东西在发光？",
           "next": "",
           "alternate": "",
           "argument": "",
@@ -2098,13 +2261,94 @@
           "expression": 0,
           "innkeeperExpression": 0,
           "text": "",
-          "next": "s001",
+          "next": "seenIntro",
           "alternate": "",
           "argument": "jump_arrival",
           "showHeadWhileWaiting": false,
           "autoAdvance": false,
           "hidePreviousDialogue": false,
           "seconds": 1,
+          "choices": []
+        },
+        {
+          "id": "seenIntro",
+          "kind": 11,
+          "argument": "jump.intro",
+          "alternate": "s001",
+          "next": "ask1",
+          "choices": []
+        },
+        {
+          "id": "ask1",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "右边的平台这么高，吾跳不上去啊。\n桑丘，汝那边有能让吾跳起来的按键吗？",
+          "next": "ask2",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "ask2",
+          "kind": 3,
+          "speaker": "桑丘",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "text": "",
+          "next": "",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": [
+            {
+              "text": "我按了半天W和上方向键，无事发生，好像只有空格键、R键和Esc键能用。",
+              "next": "ask3"
+            },
+            {
+              "text": "这不是横版过关游戏吗，怎么连跳跃键都没有？",
+              "next": "ask4"
+            }
+          ]
+        },
+        {
+          "id": "ask3",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 1,
+          "innkeeperExpression": 0,
+          "text": "怎么会没有跳跃键啊！",
+          "next": "s001",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "ask4",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 1,
+          "innkeeperExpression": 0,
+          "text": "就是说啊！哪有跳不起来的主角！",
+          "next": "s001",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
           "choices": []
         },
         {
@@ -2219,6 +2463,64 @@
           "autoAdvance": false,
           "hidePreviousDialogue": false,
           "seconds": 3,
+          "choices": []
+        }
+      ]
+    },
+    {
+      "id": "field.domino.hint",
+      "title": "郊外 · 树根的砍痕",
+      "entry": "opening",
+      "once": true,
+      "steps": [
+        {
+          "id": "opening",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 3,
+          "text": "桑丘，怎么了？",
+          "next": "ask",
+          "choices": []
+        },
+        {
+          "id": "ask",
+          "kind": 3,
+          "speaker": "桑丘",
+          "expression": 9,
+          "text": "",
+          "next": "",
+          "hidePreviousDialogue": false,
+          "choices": [
+            {
+              "text": "咦？这儿的树跟前面的不一样，才转了这么一点就转不动了。",
+              "next": "answer"
+            }
+          ]
+        },
+        {
+          "id": "answer",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 4,
+          "text": "桑丘，汝瞧，树根上有斧头砍过的痕迹！待吾退几步，跑起来撞它一下，说不定就能撞倒！",
+          "next": "",
+          "choices": []
+        }
+      ]
+    },
+    {
+      "id": "field.domino.complete",
+      "title": "郊外 · 多米诺骨牌",
+      "entry": "bridge",
+      "once": true,
+      "steps": [
+        {
+          "id": "bridge",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 7,
+          "text": "好哇！一棵推倒一棵，活像多米诺骨牌！桑丘，咱们的桥搭好啦！",
+          "next": "",
           "choices": []
         }
       ]

@@ -13,7 +13,7 @@ namespace LevelKit
     public sealed partial class PlayerActionController : MonoBehaviour
     {
         public enum WallStopReason { ObstacleTooHigh, SlopeTooSteep, ClearanceBlocked }
-        private enum Reaction { None, WallStop, Respawn }
+        private enum Reaction { None, WallStop, CliffFall, Respawn }
 
         [SerializeField] private Camera levelCamera;
         [SerializeField] private GameObject dialogueBox;
@@ -104,7 +104,8 @@ namespace LevelKit
                                          reaction == Reaction.None && CanRun && enteredRunAnimation;
         public bool IsInConversation { get; private set; }
         public bool IsJumping => traversal != null && traversal.IsJumping;
-        public bool IsRespawning => reaction == Reaction.Respawn;
+        private float leftScreenAt = -1f;
+        public bool IsRespawning => reaction == Reaction.CliffFall || reaction == Reaction.Respawn;
         public bool IsWallStopping => reaction == Reaction.WallStop;
         internal int ConsecutiveBedBounces => traversal != null ? traversal.ConsecutiveBedBounces : 0;
         public WallStopReason LastWallStopReason { get; private set; }
@@ -172,6 +173,7 @@ namespace LevelKit
 
             traversal = new PlayerTraversal(this, body, hitbox, maxSlopeAngle);
             if (!GetComponent<PlayerAudioFeedback>()) gameObject.AddComponent<PlayerAudioFeedback>();
+            fallPeak = body.position.y;
             lastPosition = returnPosition = body.position;
             bool flipped = spineVisual ? spineVisual.initialFlipX : visual.flipX;
             facing = flipped == spriteFacesRight ? -1 : 1;
@@ -251,14 +253,36 @@ namespace LevelKit
             }
         }
 
+        [SerializeField, InspectorName("免摔区域（世界坐标）")] private Rect safeDropArea;
+        private float fallPeak;
+        internal bool HasFootSupport => traversal != null && traversal.StandingOn();
+        internal bool StandingOn(Collider2D surface) => surface && traversal != null && traversal.StandingOn(surface);
+
+        internal static bool FellTooFar(ref float peak, float y, bool supported)
+        {
+            // Check the landing sample before clearing the fall or activating a new checkpoint.
+            bool fatal = peak - y > 12f;
+            if (supported || y > peak || fatal) peak = y;
+            return fatal;
+        }
+
         private void FixedUpdate()
         {
+            if (reaction == Reaction.CliffFall) return; // Keep gravity and the last room camera.
             if (LevelGameFlow.BlocksGameplayInput(this))
             {
                 hadFlatRunupSupport = false;
                 return;
             }
+            MillBattle.UpdateRoofLanding(this);
             Vector2 position = body.position;
+            if (IsRespawning || CurrentElevator || !body.simulated || safeDropArea.Contains(position))
+                fallPeak = position.y;
+            else if (FellTooFar(ref fallPeak, position.y, position.y < fallPeak && traversal.StandingOn()))
+            {
+                Die();
+                return;
+            }
             Vector2 travel = position - lastPosition;
             if (IsInConversation)
             {
@@ -338,6 +362,7 @@ namespace LevelKit
 
         private void LateUpdate()
         {
+            if (reaction == Reaction.CliffFall) { TickCliffFall(); return; }
             // Check again after checkpoint and mill scripts have had a chance to queue a story.
             // A press belongs only to this frame and cannot carry over from the last dialogue.
             if (gameplaySpaceFrame == Time.frameCount && !StoryOwnsSpace() &&
@@ -426,11 +451,19 @@ namespace LevelKit
             var bounds = hitbox.bounds;
             Vector2 toFeet = new Vector2(bounds.center.x, bounds.min.y);
             Vector2 fromFeet = toFeet + from - to;
+            // The first mill landing uses exactly the normal ignition, save and respawn path.
+            var landing = MillBattle.FirstLanding(this, toFeet);
+            if (landing)
+            {
+                if (landing != checkpoint) SetCheckpoint(landing);
+                return;
+            }
             Campfire reached = null;
             float latest = -1f, nearest = float.PositiveInfinity;
             foreach (var campfire in Campfire.InScene)
             {
                 if (!campfire || campfire.gameObject.scene != gameObject.scene) continue;
+                if (MillBattle.AwaitingLanding(campfire)) continue;
                 Vector2 marker = campfire.Position;
                 if (!Campfire.HasReachedCenter(fromFeet, toFeet, marker, campfire.ReachRadius, out float progress)) continue;
                 float distance = Mathf.Abs(toFeet.x - marker.x);
@@ -439,7 +472,6 @@ namespace LevelKit
             }
             if (reached && reached != checkpoint) SetCheckpoint(reached);
         }
-
 
         private void SetCheckpoint(Campfire campfire, bool snapCamera = false)
         {
@@ -500,7 +532,7 @@ namespace LevelKit
         // Keyboard, double-click and the HUD use one recovery path and the same story gates.
         public bool TryReturnToCheckpoint(bool fromUi = false)
         {
-            if (!isActiveAndEnabled || !body || !body.simulated || reaction == Reaction.Respawn ||
+            if (!isActiveAndEnabled || !body || !body.simulated || IsRespawning ||
                 ConversationBlocksInput || GamePresentation.PresentationEvents.BlocksInput ||
                 !GamePresentation.PresentationEvents.CheckpointResetAvailable ||
                 LevelGameFlow.BlocksGameplayInput(this, ignoreUiInteraction: fromUi)) return false;
@@ -511,7 +543,6 @@ namespace LevelKit
 
         private void ReturnToCheckpoint()
         {
-            if (reaction == Reaction.Respawn) return;
             StopWalking();
             traversal?.ResetBedBounceChain();
             HideDialogue();
@@ -519,6 +550,7 @@ namespace LevelKit
             body.position = returnPosition;
             body.linearVelocity = Vector2.zero;
             body.angularVelocity = 0f;
+            fallPeak = returnPosition.y;
             lastPosition = returnPosition;
             if (CurrentElevator) CurrentElevator.ResetForCheckpointReturn(this, returnPosition);
             ReturnedToCheckpoint?.Invoke(returnPosition);
@@ -533,7 +565,34 @@ namespace LevelKit
             }
         }
 
-        internal void Die() => ReturnToCheckpoint();
+        internal void Die()
+        {
+            if (IsRespawning) return;
+            var story = GamePresentation.PresentationRuntime.Instance;
+            if (story && story.BeginLeftCliffFall(this, body.position))
+            {
+                leftScreenAt = -1f;
+                reaction = Reaction.CliffFall;
+                return;
+            }
+            ReturnToCheckpoint();
+        }
+
+        private void TickCliffFall()
+        {
+            if (GameStateManager.Current != GameState.Playing) return;
+            var camera = levelCamera ? levelCamera : Camera.main;
+            Bounds bounds = hitbox.bounds;
+            var art = spineVisual ? spineVisual.GetComponent<Renderer>() : visual;
+            if (art && art.enabled) bounds.Encapsulate(art.bounds);
+            if (camera && GeometryUtility.TestPlanesAABB(GeometryUtility.CalculateFrustumPlanes(camera), bounds))
+            {
+                leftScreenAt = -1f;
+                return;
+            }
+            if (leftScreenAt < 0f) leftScreenAt = Time.time;
+            if (Time.time - leftScreenAt >= .5f) ReturnToCheckpoint();
+        }
 
         internal void SetOpeningWalking(int direction, bool moving)
         {
@@ -552,6 +611,7 @@ namespace LevelKit
             StopWalking();
             body.position = position;
             body.linearVelocity = Vector2.zero;
+            fallPeak = position.y;
             lastPosition = position;
             activeCameraRegion = null;
         }

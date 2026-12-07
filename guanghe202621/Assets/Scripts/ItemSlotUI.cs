@@ -58,8 +58,4 @@ public sealed class ItemSlotUI : MonoBehaviour
         if (tooltip != null) tooltip.isUnlocked = unlocked;
         // 沿用名称文字原有的字体、字号和排版；悬浮说明由 TooltipManager 自动刷新。
     }
-
-    /// <summary>如需绑定 UnityEvent，也可以调用本方法；普通拾取脚本建议使用管理器静态接口。</summary>
-    [ContextMenu("运行时测试/解锁这个道具")]
-    public void Unlock() => ItemUnlockManager.Unlock(itemId);
 }

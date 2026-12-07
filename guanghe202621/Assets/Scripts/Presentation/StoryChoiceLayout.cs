@@ -82,7 +82,14 @@ namespace GamePresentation
 
         private sealed class Row
         {
-            public string Content { get; set; }
+            // The panel can have zero size during its entrance. Publish the real
+            // label immediately, then wrap it when layout dimensions are available.
+            private string content;
+            public string Content
+            {
+                get => content;
+                set { content = value ?? string.Empty; label.text = content; }
+            }
             public RectTransform Button { get; }
             public float Bottom { get; private set; }
             public float Top { get; private set; }

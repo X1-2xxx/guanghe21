@@ -1,6 +1,5 @@
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.InputSystem;
 
 namespace LevelKit
 {
@@ -19,8 +18,11 @@ namespace LevelKit
         [SerializeField] private UnityEvent onDialogueRequested;
         [SerializeField] private UnityEvent onPrincessReachedRoof;
 
-        private const float BoardSeconds = .58f;
-        private const float DismountSeconds = .45f;
+        internal const float BoardSeconds = .58f;
+        private const float DismountSeconds = .78f;
+        private Vector3 localGrip;
+        private Vector3 GripPoint => localGrip == Vector3.zero ? riderPoint.position : rotor.TransformPoint(localGrip);
+        internal float RideSecondsLeft => remainingAngle / Mathf.Max(1f, degreesPerSecond);
         private enum Phase { AwaitingArrival, AwaitingDialogue, Boarding, Riding, Dismounting, OnRoof, BladeEntering }
         private Phase phase;
         private float remainingAngle;
@@ -34,6 +36,16 @@ namespace LevelKit
         public bool PrincessReachedRoof => phase == Phase.OnRoof;
         public bool HasDeparted => phase == Phase.Boarding || phase == Phase.Riding || phase == Phase.Dismounting || phase == Phase.OnRoof;
 
+        internal bool Boarding => phase == Phase.Boarding;
+        internal bool LeavingBlade => phase == Phase.Dismounting;
+        internal float GripWeight => phase switch
+        {
+            Phase.Boarding => Mathf.SmoothStep(0f, 1f, boardElapsed / BoardSeconds),
+            Phase.Riding => 1f,
+            Phase.Dismounting => 1f - Mathf.SmoothStep(0f, 1f, dismountElapsed / DismountSeconds),
+            _ => 0f
+        };
+
         internal Campfire Third => thirdFloorCheckpoint;
         internal Rigidbody2D Wheel => rotorBody;
         internal Transform Princess => princess;
@@ -44,17 +56,19 @@ namespace LevelKit
         internal void ResumeBattle()
         {
             var art = princess.GetComponentInChildren<SpriteRenderer>();
-            princess.position += roofDismount.position - new Vector3(art.bounds.center.x, art.bounds.min.y, princess.position.z);
+            var bounds = art.sprite.bounds;
+            var feet = art.transform.TransformPoint(new Vector3(bounds.center.x, bounds.min.y, 0f));
+            princess.position += roofDismount.position - feet;
             phase = Phase.OnRoof;
         }
         [System.Serializable] private sealed class RideState
         {
             public int phase;
             public float remainingAngle, boardElapsed, dismountElapsed, entryElapsed, entryStart, entryEnd;
-            public Vector3 boardStart, feetToRoot, dismountStart, princessPosition;
+            public Vector3 boardStart, feetToRoot, dismountStart, princessPosition, localGrip;
         }
         internal string CaptureRideState() => JsonUtility.ToJson(new RideState {
-            phase = (int)phase, remainingAngle = remainingAngle, boardElapsed = boardElapsed,
+            phase = (int)phase, localGrip = localGrip, remainingAngle = remainingAngle, boardElapsed = boardElapsed,
             dismountElapsed = dismountElapsed, entryElapsed = entryElapsed, entryStart = entryStart, entryEnd = entryEnd,
             boardStart = boardStart, feetToRoot = feetToRoot, dismountStart = dismountStart, princessPosition = princess.position
         });
@@ -63,6 +77,7 @@ namespace LevelKit
             if (string.IsNullOrEmpty(json)) return false;
             var saved = JsonUtility.FromJson<RideState>(json);
             if (saved == null || !System.Enum.IsDefined(typeof(Phase), saved.phase)) return false;
+            localGrip = saved.localGrip;
             phase = (Phase)saved.phase; remainingAngle = saved.remainingAngle; boardElapsed = saved.boardElapsed;
             dismountElapsed = saved.dismountElapsed; entryElapsed = saved.entryElapsed;
             entryStart = saved.entryStart; entryEnd = saved.entryEnd;
@@ -73,32 +88,49 @@ namespace LevelKit
         }
         private void Awake() { entryEnd = rotorBody ? rotorBody.rotation : 0f; AlignSurfaces(0f); }
 
+        private void PlanPickup()
+        {
+            entryStart = entryEnd = rotorBody.rotation;
+            localGrip = Vector3.zero;
+            if (!rotor || !riderPoint || !princess) return;
+            var performance = princess.GetComponentInChildren<PrincessPerformance>();
+            if (!performance || !performance.TryGetReach(out var reach)) return;
+
+            // Choose the next clockwise spoke. The authored marker defines the wooden edge.
+            Vector2 spoke = riderPoint.position - rotor.position;
+            Vector2 target = reach - rotor.position;
+            if (spoke.sqrMagnitude < .001f || target.sqrMagnitude < .001f) return;
+            float turn = Vector2.SignedAngle(spoke, target);
+            float quarter = Mathf.Ceil(turn / 90f) * 90f;
+            entryEnd = entryStart + turn - quarter;
+            float radius = Mathf.Min(target.magnitude, spoke.magnitude);
+            Vector3 offset = Quaternion.Euler(0, 0, quarter) * (Vector3)(spoke.normalized * radius);
+            localGrip = rotor.InverseTransformPoint(rotor.position + offset);
+        }
+
         /// <summary>正式台词到达风车登场节点时，叶片从室外转入阁楼。</summary>
         public void EnterBlade()
         {
             if (!AwaitingDialogue || phase == Phase.BladeEntering || !rotorBody) return;
-            entryEnd = rotorBody.rotation;
-            entryStart = entryEnd + 18f;
-            rotorBody.rotation = entryStart;
+            PlanPickup();
             entryElapsed = 0f; phase = Phase.BladeEntering;
             AlignSurfaces(0f);
+        }
+
+        internal bool WaitingForLanding => phase == Phase.AwaitingArrival;
+        internal void Arrive()
+        {
+            if (!WaitingForLanding) return;
+            phase = Phase.AwaitingDialogue;
+            onDialogueRequested?.Invoke();
         }
 
         private void Update()
         {
             if (GameStateManager.Current != GameState.Playing) return;
-            if (phase == Phase.AwaitingArrival && thirdFloorCheckpoint && thirdFloorCheckpoint.IsCurrent)
-            {
-                phase = Phase.AwaitingDialogue;
-                onDialogueRequested?.Invoke();
-            }
+            if (!GetComponent<MillBattle>() && thirdFloorCheckpoint && thirdFloorCheckpoint.IsCurrent) Arrive();
             // 正式对白暂停世界物理，但叶片登场、载公主离场仍应按演出时钟继续。
             if (DialoguePausesWorld) AdvanceRotor(Time.unscaledDeltaTime, true);
-
-            var keyboard = Keyboard.current;
-            if (!GetComponent<MillBattle>() && AwaitingDialogue && keyboard != null &&
-                (keyboard.digit0Key.wasPressedThisFrame || keyboard.numpad0Key.wasPressedThisFrame))
-                CompleteDialogue();
         }
 
         private void FixedUpdate()
@@ -135,7 +167,7 @@ namespace LevelKit
 
             phase = Phase.Dismounting;
             // MoveRotation completes after FixedUpdate. Use the exact crest for takeoff.
-            dismountStart = rotor.position + Vector3.up * Vector2.Distance(rotor.position, riderPoint.position)
+            dismountStart = rotor.position + Vector3.up * Vector2.Distance(rotor.position, GripPoint)
                 + feetToRoot;
         }
 
@@ -162,20 +194,20 @@ namespace LevelKit
             {
                 boardElapsed += delta;
                 float progress = Mathf.Clamp01(boardElapsed / BoardSeconds);
-                princess.position = Vector3.Lerp(boardStart, riderPoint.position + feetToRoot, progress)
-                    + Vector3.up * (4f * 1.05f * progress * (1f - progress));
+                princess.position = Vector3.Lerp(boardStart, GripPoint + feetToRoot, GripWeight)
+                    + Vector3.up * (4f * .28f * progress * (1f - progress));
                 if (progress >= 1f) phase = Phase.Riding;
             }
             else if (phase == Phase.Riding)
-                princess.position = riderPoint.position + feetToRoot;
+                princess.position = GripPoint + feetToRoot;
             else if (phase == Phase.Dismounting)
             {
                 dismountElapsed += delta;
                 float progress = Mathf.Clamp01(dismountElapsed / DismountSeconds);
                 // Carry a little clockwise momentum into the hop, then settle at the checkpoint.
                 float arc = 4f * progress * (1f - progress);
-                princess.position = Vector3.Lerp(dismountStart, roofDismount.position + feetToRoot, progress * progress)
-                    + new Vector3(.35f, .22f, 0f) * arc;
+                princess.position = Vector3.Lerp(dismountStart, roofDismount.position + feetToRoot, 1f - GripWeight)
+                    + new Vector3(.25f, 1.12f, 0f) * arc;
                 if (progress < 1f) return;
                 phase = Phase.OnRoof;
                 onPrincessReachedRoof?.Invoke();
@@ -184,20 +216,22 @@ namespace LevelKit
 
         public void CompleteDialogue()
         {
-            if (!AwaitingDialogue || !thirdFloorCheckpoint || !thirdFloorCheckpoint.IsCurrent ||
+            if (!AwaitingDialogue ||
                 GameStateManager.Current != GameState.Playing || !rotorBody || !rotor || !riderPoint ||
                 !princess || !roofDismount) return;
 
-            if (phase == Phase.BladeEntering)
+            if (localGrip == Vector3.zero) PlanPickup();
+            if (phase == Phase.BladeEntering || Mathf.Abs(Mathf.DeltaAngle(rotorBody.rotation, entryEnd)) > .01f)
             {
                 rotorBody.rotation = entryEnd;
+                rotor.rotation = Quaternion.Euler(0f, 0f, entryEnd);
                 AlignSurfaces(0f);
             }
 
-            var radius = riderPoint.position - rotor.position;
+            var radius = GripPoint - rotor.position;
             float startAngle = Mathf.Atan2(radius.y, radius.x) * Mathf.Rad2Deg;
             remainingAngle = Mathf.Repeat(startAngle - 90f, 360f);
-            // Both scene markers indicate foot contact, independent of the sprite pivot.
+            // The root follows the marker. PrincessPerformance offsets only the drawing to pin the hand.
             var art = princess.GetComponentInChildren<SpriteRenderer>(true);
             feetToRoot = Vector3.zero;
             if (art && art.sprite)
@@ -207,7 +241,7 @@ namespace LevelKit
                 feetToRoot = princess.position - feet;
             }
             boardStart = princess.position;
-            boardElapsed = 0f;
+            boardElapsed = dismountElapsed = 0f;
             phase = Phase.Boarding;
             var presentation = GamePresentation.PresentationRuntime.Instance;
             if (!GetComponent<MillBattle>() && presentation && presentation.CanPresent)

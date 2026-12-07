@@ -78,7 +78,7 @@ SpriteRenderer:
   m_LightmapParameters: {fileID: 0}
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 1734100005
-  m_SortingLayer: 5
+  m_SortingLayer: -4
   m_SortingOrder: 3
   m_MaskInteraction: 0
   m_Sprite: {fileID: 9108671001549558574, guid: d6a19738a54e72c4ea59e3a990fae9a1, type: 3}
@@ -214,6 +214,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelKit.BlockBoundary
   radius: 14
+  centerOffset: {x: 0, y: 0}
   rooms:
   - serializedVersion: 2
     x: 153
@@ -235,7 +236,6 @@ MonoBehaviour:
     y: 45
     width: 16
     height: 5
-  centerOffset: {x: 0, y: 0}
   warningDistance: 0.8
   warningSeconds: 0.65
   outlineWidth: 0.045
@@ -253,3 +253,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3dbd384e93664d847ad43ed62bca20b2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelKit.ManipulableBlock
+  jumpAllowance: 0.12
