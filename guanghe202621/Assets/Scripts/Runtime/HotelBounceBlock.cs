@@ -151,7 +151,7 @@ namespace LevelKit
                     // Either broad face can be stepped on. Head and side impacts do not launch.
                     if (faceNormal.y <= 0.05f ||
                         Vector2.Dot((Vector2)collision.collider.bounds.center - contact.point, faceNormal) <= 0f) continue;
-                    if (player.TryLaunchUpwards(pillowLaunchSpeed))
+                    if (player.TryLaunchUpwards(pillowLaunchSpeed, this))
                     {
                         activatedContacts.Add(collision.collider);
                         PlayPillowAnimation(onTopFace);

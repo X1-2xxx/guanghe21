@@ -20,6 +20,7 @@ namespace LevelKit
         const float RoofLandingWidthFraction = .65f;
         Collider2D floor, summit;
         public Collider2D ground;
+        [SerializeField, InspectorName("临近城堡剧情对应的门")] SpriteRenderer approachDoor;
         [SerializeField, Tooltip("抓回公主时的咔哒声；留空沿用物块连接音效。")] AudioClip captureClip;
         [SerializeField, Tooltip("抓回公主时的白烟；留空使用内置轻量白烟。")] ParticleSystem captureSmoke;
         [Header("磨坊外景镜头（磨坊之前）")]
@@ -34,6 +35,7 @@ namespace LevelKit
         [SerializeField, Min(.05f), Tooltip("终点右移时长。")]
         float exteriorNudgeSeconds = .45f;
         SpriteRenderer princess;
+        Renderer princessVoice;
         static MillBattle current;
         Vector2 Hub => wheel.position;
         readonly List<Collider2D> shapes = new List<Collider2D>();
@@ -55,7 +57,7 @@ namespace LevelKit
         {
             // Preserve the existing save key and story progress for earlier saves.
             public bool intro, active, won;
-            public bool approach, entryBark, departed, ascentQueued, platformAnnounced, centerAnnounced;
+            public bool approach, entryBark, departed, ascentQueued, platformAnnounced, centerAnnounced, reachedCenter;
             public float angle;
             public string rideState;
         }
@@ -96,6 +98,8 @@ namespace LevelKit
             player.ReturnedToCheckpoint += OnCheckpointReturn;
 
             princess = ride.Princess.GetComponentInChildren<SpriteRenderer>();
+            var performance = ride.Princess.GetComponentInChildren<PrincessPerformance>();
+            princessVoice = performance ? performance.GetComponent<Renderer>() : princess;
             floor = center.GetComponent<Collider2D>();
             summit = roof.GetComponent<Collider2D>();
             blades = System.Array.ConvertAll(ride.Blades, b => b.GetComponent<Collider2D>());
@@ -210,10 +214,10 @@ namespace LevelKit
 
         void DetectApproach(PresentationRuntime ui)
         {
-            var fire = FindEntrance();
-            if (!state.approach && fire && fire.IsCurrent)
+            if (!state.approach && !player.IsRespawning && ReachedApproach())
             {
                 state.approach = true;
+                if (approachDoor) player.StopForPresentation();
                 ui.Director.Enqueue("mill.approach");
             }
             if (!state.entryBark && state.approach && ui.Director.HasCompleted("mill.approach") &&
@@ -221,6 +225,28 @@ namespace LevelKit
                 actor.bounds.center.x > Hub.x - 7f && actor.bounds.center.x < Hub.x + 10f &&
                 actor.bounds.min.y < ride.Third.Position.y - 8f && ui.PlayBark("mill.entry", player))
                 state.entryBark = true;
+        }
+
+        bool ReachedApproach()
+        {
+            if (!approachDoor)
+            {
+                var fire = FindEntrance();
+                return fire && fire.IsCurrent;
+            }
+            var bounds = actor.bounds;
+            return ApproachZone(approachDoor.bounds).Contains(new Vector2(bounds.center.x, bounds.min.y));
+        }
+
+        static Rect ApproachZone(Bounds door) =>
+            Rect.MinMaxRect(door.min.x - .55f, door.min.y - .45f, door.min.x + .23f, door.min.y + 1.25f);
+
+        void OnDrawGizmosSelected()
+        {
+            if (!approachDoor) return;
+            Rect zone = ApproachZone(approachDoor.bounds);
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawWireCube(new Vector3(zone.center.x, zone.center.y, approachDoor.transform.position.z), zone.size);
         }
 
         void HoldShot(PresentationRuntime ui, Vector2 focus, float size, float seconds)
@@ -336,16 +362,24 @@ namespace LevelKit
             bool onBlade = StandingOnBlade();
             if (onBlade && !wasOnBlade) pendingBlade = true;
             wasOnBlade = onBlade;
+            bool onCenter = player.StandingOn(floor);
+            state.reachedCenter |= onCenter || state.centerAnnounced;
             if (!ui.HeadVisible)
             {
                 if (pendingFall && ui.PlayBark("mill.fall", player)) pendingFall = false;
-                else if (!state.centerAnnounced && player.StandingOn(floor) && ui.PlayBark("mill.center", player)) state.centerAnnounced = true;
+                else if (!state.centerAnnounced && onCenter && ui.PlayBark("mill.center", player)) state.centerAnnounced = true;
                 else if (pendingBlade && ui.PlayBark("mill.blade", player)) pendingBlade = false;
                 else if (outsidePlatform && !state.platformAnnounced && ui.PlayBark("mill.platform", player)) state.platformAnnounced = true;
-                else if (outsidePlatform && Time.time >= nextHint && ui.PlayBark("mill.stack_hint", player, guidance: true)) nextHint = Time.time + 16f;
-                else if (!outsidePlatform && Time.time >= nextTaunt)
+                else if (outsidePlatform)
                 {
-                    if (ui.PlayBark("mill.princess_taunt", princess))
+                    bool airStopShown = player.HasFootSupport && ui.TryPlayAirStopHint("mill.air_stop");
+                    if (!airStopShown && Time.time >= nextHint && ui.PlayBark("mill.stack_hint", player, guidance: true))
+                        nextHint = Time.time + 16f;
+                }
+                else if (state.reachedCenter && Time.time >= nextTaunt &&
+                    BubbleDialogView.IsSpeakerInView(princessVoice, ui.Scene.levelCamera))
+                {
+                    if (ui.PlayBark("mill.princess_taunt", princessVoice))
                     { nextTaunt = Time.time + 13f; }
                 }
             }

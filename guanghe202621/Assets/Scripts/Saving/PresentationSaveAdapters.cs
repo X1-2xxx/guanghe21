@@ -51,7 +51,7 @@ namespace GamePresentation
     {
         internal PresentationSaveData CaptureSave() => new PresentationSaveData {
             pendingCliffReply = pendingCliffReply, story = Director.CaptureSave(), midstop = flag_taught_midstop, underfoot = flag_taught_underfoot_lock, runLock = flag_taught_run_lock, stackLaunch = flag_taught_stack_launch,
-            runup = flag_taught_runup, brokenWallOnce = flag_broken_wall_once, runupHint = runupHintActive,
+            runup = flag_taught_runup, brokenWallOnce = flag_broken_wall_once, runupHint = runupHintActive, airStop = flag_taught_air_stop,
             resetUnlocked = resetTutorialUnlocked, began = began, forcedRun = forcedRun, villageSunk = villageSunk,
             openingReset = openingReset, jumpAcquired = jumpAcquired, wallBroken = wallBroken, actorHeld = actorHeld,
             pendingBridge = pendingBridgeIntroduction, pendingDiscovery = pendingJumpDiscovery,
@@ -63,6 +63,8 @@ namespace GamePresentation
             CancelCurrentStory(); HoldActor(false);
             flag_taught_midstop = data.midstop; flag_taught_underfoot_lock = data.underfoot; flag_taught_run_lock = data.runLock;
             flag_taught_stack_launch = data.stackLaunch;
+            flag_taught_air_stop = data.airStop;
+            innPillowBounceFrame = -1; pendingInnAirStopHint = false;
             flag_taught_runup = data.runup; flag_broken_wall_once = data.brokenWallOnce; runupHintActive = data.runupHint;
             began = data.began; resetTutorialUnlocked = data.resetUnlocked; villageSunk = data.villageSunk;
             openingReset = data.openingReset; jumpAcquired = data.jumpAcquired; wallBroken = data.wallBroken;

@@ -1,6 +1,33 @@
 {
   "barks": [
     {
+      "id": "village.left.again",
+      "lines": ["……汝是故意的吧？", "还跳？那牌子写什么汝都信吗！"],
+      "duration": 3,
+      "cooldown": 0,
+      "priority": 25,
+      "once": false,
+      "speaker": "堂吉诃德"
+    },
+    {
+      "id": "inn.air_stop",
+      "lines": ["掉下来了……吾在半空中也能往前跑。桑丘，汝有没有试过在空中按空格叫停吾？"],
+      "duration": 6,
+      "cooldown": 0,
+      "priority": 10,
+      "once": true,
+      "speaker": "堂吉诃德"
+    },
+    {
+      "id": "mill.air_stop",
+      "lines": ["话说，桑丘，汝有没有试过在空中按空格？"],
+      "duration": 4,
+      "cooldown": 0,
+      "priority": 10,
+      "once": true,
+      "speaker": "堂吉诃德"
+    },
+    {
       "id": "teach_midstop_space",
       "lines": [
         "诶？再按一下空格就能让吾半路停下吗！这下好办多了！"
@@ -802,7 +829,7 @@
           "kind": 0,
           "speaker": "堂吉诃德",
           "expression": 19,
-          "text": "桑丘，吾看清了。底下没有宝箱。",
+          "text": "……痛痛痛。",
           "next": "fire",
           "choices": []
         },
@@ -811,7 +838,25 @@
           "kind": 0,
           "speaker": "堂吉诃德",
           "expression": 12,
-          "text": "倒是有条近路，直通这堆篝火。",
+          "text": "还以为有什么好东西，结果怎么什么也没有直接回来了啊？！",
+          "next": "sign",
+          "choices": []
+        },
+        {
+          "id": "sign",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 5,
+          "text": "谁在路边立的这种骗人的牌子啊……",
+          "next": "warning",
+          "choices": []
+        },
+        {
+          "id": "warning",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 0,
+          "text": "看来左边走不通，别再靠近那边了！",
           "next": "",
           "choices": []
         }

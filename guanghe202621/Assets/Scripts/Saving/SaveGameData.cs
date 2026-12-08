@@ -73,7 +73,7 @@ namespace GameSaving
     {
         public StorySaveData story = new StorySaveData();
         public string pendingCliffReply;
-        public bool midstop, underfoot, runLock, resetUnlocked, stackLaunch;
+        public bool midstop, underfoot, runLock, resetUnlocked, stackLaunch, airStop;
         public bool runup, brokenWallOnce, runupHint;
         public bool began, forcedRun, villageSunk, openingReset, jumpAcquired, wallBroken, actorHeld;
         public bool pendingBridge, pendingJump, pendingDiscovery;

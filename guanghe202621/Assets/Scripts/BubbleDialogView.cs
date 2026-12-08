@@ -27,7 +27,23 @@ public sealed class BubbleDialogView : MonoBehaviour, IPointerClickHandler
     private bool headScaleCached;
     private Vector3 headBackgroundScale;
 
-    public void FollowHead(Collider2D speaker, Transform fallback, Camera camera, bool screenTop = false)
+    private static Vector3 RendererHead(Renderer speaker)
+    {
+        var bounds = speaker.bounds;
+        return new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+    }
+
+    internal static bool IsSpeakerInView(Renderer speaker, Camera camera)
+    {
+        if (!speaker || !speaker.enabled || speaker.forceRenderingOff || !speaker.gameObject.activeInHierarchy ||
+            !camera || (camera.cullingMask & (1 << speaker.gameObject.layer)) == 0 || speaker.bounds.size.y <= .001f)
+            return false;
+        var point = camera.WorldToViewportPoint(RendererHead(speaker));
+        return point.z >= camera.nearClipPlane && point.z <= camera.farClipPlane &&
+            point.x >= 0f && point.x <= 1f && point.y >= 0f && point.y <= 1f;
+    }
+
+    public void FollowHead(Collider2D speaker, Transform fallback, Camera camera, bool screenTop = false, Renderer speakerVisual = null)
     {
         if (!headScaleCached)
         {
@@ -37,7 +53,8 @@ public sealed class BubbleDialogView : MonoBehaviour, IPointerClickHandler
         }
         transform.localScale = headRestScale;
         transform.rotation = Quaternion.identity;
-        Vector2 head = speaker ? new Vector2(speaker.bounds.center.x, speaker.bounds.max.y) : (Vector2)fallback.position + Vector2.up * 2f;
+        Vector2 head = speakerVisual ? (Vector2)RendererHead(speakerVisual) :
+            speaker ? new Vector2(speaker.bounds.center.x, speaker.bounds.max.y) : (Vector2)fallback.position + Vector2.up * 2f;
         var size = Vector2.Scale(bubbleRect.rect.size, new Vector2(Mathf.Abs(transform.lossyScale.x), Mathf.Abs(transform.lossyScale.y)));
         var result = new HeadBubbleScreenLayout.Result(head + Vector2.up * (.2f + size.y * .5f), HeadBubbleScreenLayout.Artwork.Above);
         if (camera && camera.orthographic)

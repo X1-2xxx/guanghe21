@@ -61,6 +61,9 @@ namespace GamePresentation
         internal bool HeadProtected => !headIsStory && HeadVisible && headMinimumRemaining > 0f;
         public bool CheckpointResetAvailable => !V4Mode || Scene.initialEpisode != "village.opening" || resetTutorialUnlocked;
         private bool resetTutorialUnlocked;
+        private bool flag_taught_air_stop, pendingInnAirStopHint;
+        private int innPillowBounceFrame = -1;
+        private float innPillowBounceX;
         private float headMinimumRemaining;
         private PendingBubble pendingBubble;
         private sealed class PendingBubble
@@ -93,6 +96,7 @@ namespace GamePresentation
         private readonly DragHudFade itemTrayFade = new DragHudFade();
         private Transform headActor;
         private Collider2D headActorCollider;
+        private Renderer headActorRenderer;
         private Rigidbody2D body;
         private CapsuleCollider2D capsule;
         private BlockManipulation manipulation;
@@ -141,6 +145,7 @@ namespace GamePresentation
             audioRouter = FindAnyObjectByType<AudioManager>();
             gameFlow = FindAnyObjectByType<GameFlowTemplate>();
             began = forcedRun = pendingBridgeIntroduction = pendingJumpDiscovery = villageSunk = openingReset = jumpAcquired = wallBroken = actorHeld = false;
+            flag_taught_air_stop = pendingInnAirStopHint = false; innPillowBounceFrame = -1;
             pendingRunupEpisode = null; nextRunupHintAt = Time.time + 1f;
             resetTutorialUnlocked = false;
             ItemUnlockManager.SetUnlocked(GameItemId.Cardboard, !V4Mode || Scene.initialEpisode != "village.opening");
@@ -219,7 +224,7 @@ namespace GamePresentation
             if (!Director.Active && !HeadVisible && pickupBarks.Count > 0) PlayBark(pickupBarks.Dequeue());
             if (!Director.Active && Time.unscaledTime - lastInput >= 18f)
             { lastInput = Time.unscaledTime; PlayBark("idle"); }
-            if (V4Mode) TickVillage();
+            if (V4Mode) { TickVillage(); TickInnAirStopHint(); }
             if (!Director.Active && body && !Scene.player.IsRespawning)
             {
                 if (body.linearVelocityY < -4f && Time.time - lastFall > 5f)
@@ -250,9 +255,15 @@ namespace GamePresentation
             if (!HeadVisible) { headView.SetVisible(false); return; }
             headRemaining -= PresentationDelta; headElapsed += PresentationDelta;
             if (headRemaining <= 0f) { InterruptBubble(); return; }
+            if (headActorRenderer && !BubbleDialogView.IsSpeakerInView(headActorRenderer, Scene.levelCamera))
+            {
+                headView.SetVisible(false);
+                return;
+            }
             Scene.player.HideLegacySpeechForPresentation();
             headView.SetVisible(true);
-            headView.FollowHead(headActor ? headActorCollider : capsule, headActor ? headActor : Scene.player.transform, Scene.levelCamera, headAtScreenTop);
+            headView.FollowHead(headActor ? headActorCollider : capsule, headActor ? headActor : Scene.player.transform,
+                Scene.levelCamera, headAtScreenTop, headActorRenderer);
             if (headIsStory || useTypewriter)
             {
                 int count = Mathf.FloorToInt(headElapsed * Mathf.Max(1f, charactersPerSecond));
@@ -280,14 +291,14 @@ namespace GamePresentation
                 Mouse.current.scroll.ReadValue().sqrMagnitude > 0f || (Mouse.current.leftButton.isPressed && Mouse.current.delta.ReadValue().sqrMagnitude > .1f)));
 
         /// <summary>供机关或关卡脚本调用；location 决定“同一位置”的降频计数。</summary>
-        public bool PlayBark(string id, Component location = null, bool guidance = false)
+        public bool PlayBark(string id, Component location = null, bool guidance = false, bool ignoreCooldown = false)
         {
             if (!CanPresent || Director.Active) return false;
             var rule = library.FindBark(id);
             if (rule == null || (rule.once && onceBarks.Contains(id))) return false;
             string key = id + "@" + LocationKey(location);
             counts.TryGetValue(key, out int count); count++; counts[key] = count;
-            if (cooldowns.TryGetValue(key, out float until) && Time.unscaledTime < until) return false;
+            if (!ignoreCooldown && cooldowns.TryGetValue(key, out float until) && Time.unscaledTime < until) return false;
             if (HeadVisible && headPriority > rule.priority) return false;
             string[] lines = count >= 3 && rule.brief != null && rule.brief.Length > 0 ? rule.brief :
                 count == 2 && rule.repeat != null && rule.repeat.Length > 0 ? rule.repeat : rule.lines;
@@ -297,12 +308,12 @@ namespace GamePresentation
             if (available.Count == 0) return false;
             string text = available[Random.Range(0, available.Count)];
             float duration = count >= 3 && rule.brief != null && rule.brief.Length > 0 ? Mathf.Min(1.8f, rule.duration) : rule.duration;
-            cooldowns[key] = Time.unscaledTime + (count >= 3 ? Mathf.Max(12f, rule.cooldown) : rule.cooldown);
+            if (!ignoreCooldown)
+                cooldowns[key] = Time.unscaledTime + (count >= 3 ? Mathf.Max(12f, rule.cooldown) : rule.cooldown);
             if (rule.once) onceBarks.Add(id);
             bool otherSpeaker = PresentationLibrary.IsSupportingSpeaker(rule.speaker);
             if (otherSpeaker) text = rule.speaker + "：" + text;
-            ShowHead(text, duration, guidance ? 0 : rule.priority, guidance: guidance, actor: otherSpeaker ? location : null,
-                screenTop: id == "mill.princess_taunt");
+            ShowHead(text, duration, guidance ? 0 : rule.priority, guidance: guidance, actor: otherSpeaker ? location : null);
             return true;
         }
         private string LocationKey(Component source)
@@ -327,6 +338,7 @@ namespace GamePresentation
             headActor = actor ? actor.transform : null;
             headAtScreenTop = screenTop;
             headActorCollider = actor ? actor.GetComponent<Collider2D>() : null;
+            headActorRenderer = actor as Renderer;
             VisibleHeadText = text; headRemaining = Mathf.Max(story ? 0f : minimumBubbleSeconds, seconds, .1f); headElapsed = 0f;
             headPriority = priority; headIsStory = story; headIsGuidance = guidance; shownFrame = Time.frameCount; shownCharacters = -1;
             headView.Initialize(Scene.levelCamera, text);
@@ -362,7 +374,7 @@ namespace GamePresentation
             if (force) pendingBubble = null;
             headRemaining = headMinimumRemaining = 0f; headPriority = 0; headIsStory = headIsGuidance = false;
             VisibleHeadText = string.Empty; headView.SetVisible(false);
-            headActor = null; headActorCollider = null;
+            headActor = null; headActorCollider = null; headActorRenderer = null;
         }
 
         /// <summary>角色/机关的事实通知。普通小台词不会调用对话锁定和时间控制接口。</summary>
@@ -378,6 +390,12 @@ namespace GamePresentation
                     break;
                 case PlayEvent.StopBySpace:
                 case PlayEvent.StopByClick:
+                    if (kind == PlayEvent.StopBySpace && !Scene.player.HasFootSupport)
+                    {
+                        flag_taught_air_stop = true;
+                        pendingInnAirStopHint = false;
+                    }
+                    innPillowBounceFrame = -1;
                     bool quickStop = Time.time - runStarted < 1f;
                     quickStops = quickStop ? quickStops + 1 : 0;
                     if (!flag_taught_midstop)
@@ -404,6 +422,7 @@ namespace GamePresentation
                     turns.Enqueue(Time.time); while (turns.Count > 0 && Time.time - turns.Peek() > 3f) turns.Dequeue();
                     if (turns.Count >= 3) { PlayBark("turns"); turns.Clear(); } break;
                 case PlayEvent.CheckpointReset:
+                    innPillowBounceFrame = -1; pendingInnAirStopHint = false;
                     CancelOpeningRun(); forcedRun = false; pendingRunupEpisode = null; InterruptBubble(); pickupBarks.Clear();
                     if (Director.ResetOnly) { Director.AllowResetOnly(false); openingReset = true; Signal("village.reset", actor); }
                     else PlayBark("reset"); break;
@@ -411,6 +430,7 @@ namespace GamePresentation
                     PlayBark(V4Mode && Scene.villagePit.Contains(body.position) ? "village_fall" : "pit", subject); break;
                 case PlayEvent.Jumped: PlayBark("first_jump"); break;
                 case PlayEvent.Bounced:
+                    TrackInnPillowBounce(subject);
                     if (V4Mode && !onceBarks.Contains("inn_bed_first")) PlayBark("inn_bed_first");
                     else PlayBark("bounce", subject); break;
                 case PlayEvent.JumpAcquired:
@@ -582,8 +602,7 @@ namespace GamePresentation
         internal bool BeginLeftCliffFall(PlayerActionController player, Vector2 position)
         {
             if (!BelowLeftCliff(position) || Scene.player != player) return false;
-            pendingCliffReply = !Director.HasCompleted("village.left.first") ? "village.left.first" :
-                !Director.HasCompleted("village.left.second") ? "village.left.second" : "village.left.again";
+            pendingCliffReply = Director.HasCompleted("village.left.first") ? "village.left.again" : "village.left.first";
             InterruptBubble();
             return true;
         }
@@ -594,19 +613,59 @@ namespace GamePresentation
             if (!string.IsNullOrEmpty(pendingCliffReply))
             {
                 if (Director.Active || Director.HasPendingEpisodes) return;
-                Director.Enqueue(pendingCliffReply);
+                if (pendingCliffReply == "village.left.first" && !Director.HasCompleted(pendingCliffReply))
+                    Director.Enqueue(pendingCliffReply);
+                else if (!PlayBark("village.left.again", Scene.player, ignoreCooldown: true))
+                    return;
                 pendingCliffReply = null;
                 return;
             }
 
-            Vector2 sign = Scene.leftCliffSign.position;
             Vector2 p = body.position;
-            if (BelowLeftCliff(p)) { Scene.player.Die(); return; }
-
-            if (Director.Active || Director.HasPendingEpisodes || !Director.HasCompleted("village.reunion")) return;
-            if (p.x <= sign.x + 2.9f && p.x > sign.x - 1.4f && !Director.HasScheduled("village.left.sign"))
-                Director.Enqueue("village.left.sign");
+            if (BelowLeftCliff(p)) Scene.player.Die();
         }
+
+        private const int InnFirstFloorCheckpoint = 5;
+        private const string InnAirStopBark = "inn.air_stop";
+
+        private void TrackInnPillowBounce(Component source)
+        {
+            var items = Scene.legacyQuestItems;
+            if (flag_taught_air_stop || onceBarks.Contains(InnAirStopBark) || !UsesCollectionQuest ||
+                !Scene.player.IsActing || source is not HotelBounceBlock pillow || pillow.Kind != HotelBounceBlock.BlockKind.Pillow ||
+                items == null || items.Length == 0 || !items[0]) return;
+            Vector2 fromVase = pillow.transform.position - items[0].transform.position;
+            if (Mathf.Abs(fromVase.x) > 3f || Mathf.Abs(fromVase.y) > 1.1f) return;
+            innPillowBounceFrame = Time.frameCount;
+            innPillowBounceX = body.position.x;
+        }
+
+        private void TickInnAirStopHint()
+        {
+            if (innPillowBounceFrame < 0 && !pendingInnAirStopHint) return;
+            if (!capsule || flag_taught_air_stop || Scene.player.IsRespawning)
+            {
+                innPillowBounceFrame = -1; pendingInnAirStopHint = false;
+                return;
+            }
+            var fires = Scene.checkpoints;
+            if (fires == null || fires.Length <= InnFirstFloorCheckpoint || !fires[InnFirstFloorCheckpoint]) return;
+            Vector2 ground = fires[InnFirstFloorCheckpoint].Position;
+            var bounds = capsule.bounds;
+            bool downstairs = Mathf.Abs(bounds.center.x - ground.x) < 12f && Mathf.Abs(bounds.min.y - ground.y) < .75f;
+            if (innPillowBounceFrame >= 0 && Time.frameCount > innPillowBounceFrame &&
+                body.linearVelocityY <= .05f && Scene.player.HasFootSupport)
+            {
+                pendingInnAirStopHint = downstairs && Mathf.Abs(bounds.center.x - innPillowBounceX) > .4f;
+                innPillowBounceFrame = -1;
+            }
+            if (pendingInnAirStopHint && (!downstairs || TryPlayAirStopHint(InnAirStopBark)))
+                pendingInnAirStopHint = false;
+        }
+
+        internal bool TryPlayAirStopHint(string id) =>
+            !flag_taught_air_stop && !HeadVisible && pendingBubble == null && !Director.Active &&
+            !Director.HasPendingEpisodes && PlayBark(id, Scene.player, guidance: true);
 
         private void TickVillage()
         {
@@ -807,6 +866,7 @@ namespace GamePresentation
         public void ResetTutorialProgress()
         {
             pendingCliffReply = null;
+            flag_taught_air_stop = pendingInnAirStopHint = false; innPillowBounceFrame = -1;
             flag_taught_midstop = flag_taught_underfoot_lock = flag_taught_run_lock = flag_taught_stack_launch = false;
             flag_taught_runup = flag_broken_wall_once = runupHintActive = false; pendingRunupEpisode = null;
             onceBarks.Clear(); shownGuidance.Clear(); shownVillageNudges.Clear(); counts.Clear(); cooldowns.Clear();

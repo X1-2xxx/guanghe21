@@ -86,10 +86,11 @@ namespace LevelKit
         internal Transform CurrentRoomView => activeCameraRegion ? activeCameraRegion.Center : null;
         internal ElevatorPlatform CurrentElevator { get; set; }
         internal event Action<Vector2> ReturnedToCheckpoint;
-        private Transform movingCamera;
+        private Camera movingCamera;
         private Transform activeCameraCenter;
         private Vector3 cameraStart;
         private Vector3 cameraDestination;
+        private float defaultRoomCameraSize, cameraStartSize, cameraDestinationSize;
         private float cameraDuration;
         private float cameraElapsed;
         private int facing = 1;
@@ -142,6 +143,8 @@ namespace LevelKit
 
         private void Awake()
         {
+            var camera = levelCamera ? levelCamera : Camera.main;
+            if (camera) defaultRoomCameraSize = camera.orthographicSize;
             body = GetComponent<Rigidbody2D>();
             hitbox = GetComponent<CapsuleCollider2D>();
             if (dialogueBox)
@@ -397,7 +400,10 @@ namespace LevelKit
             if (!movingCamera) return;
             cameraElapsed += CurrentElevator ? deltaTime * 2f : deltaTime;
             float progress = Mathf.Clamp01(cameraElapsed / cameraDuration);
-            movingCamera.position = Vector3.Lerp(cameraStart, cameraDestination, Mathf.SmoothStep(0f, 1f, progress));
+            float blend = Mathf.SmoothStep(0f, 1f, progress);
+            movingCamera.transform.position = Vector3.Lerp(cameraStart, cameraDestination, blend);
+            if (cameraDestinationSize > 0f)
+                movingCamera.orthographicSize = Mathf.Lerp(cameraStartSize, cameraDestinationSize, blend);
             if (progress >= 1f) movingCamera = null;
         }
 
@@ -512,25 +518,37 @@ namespace LevelKit
             var region = CameraRegion.Select(gameObject.scene, CameraRegionBodyBounds(position), snap ? null : activeCameraRegion);
             if (!region) return; // Gaps retain the last valid view instead of guessing a side of an old gate.
             activeCameraRegion = region;
-            MoveCameraView(region.Center, region.TransitionSeconds, snap);
+            float size = region.OrthographicSize > 0f ? region.OrthographicSize : defaultRoomCameraSize;
+            MoveCameraView(region.Center, region.TransitionSeconds, snap, size);
         }
 
         private void MoveCameraToCheckpoint(bool snap)
             => UpdateCameraRegion(snap ? returnPosition : body.position, snap, force: true);
 
-        private void MoveCameraView(Transform center, float seconds, bool snap = false)
+        private void MoveCameraView(Transform center, float seconds, bool snap = false, float size = 0f)
         {
             var view = levelCamera ? levelCamera : Camera.main;
-            if (!view || !center || (!snap && activeCameraCenter == center)) return;
+            if (!view || !center) return;
+            float currentTargetSize = movingCamera ? cameraDestinationSize : view.orthographicSize;
+            if (!snap && activeCameraCenter == center &&
+                (size <= 0f || Mathf.Approximately(currentTargetSize, size))) return;
             activeCameraCenter = center;
             Vector3 destination = new Vector3(center.position.x, center.position.y, view.transform.position.z);
-            if (snap || seconds <= 0f || (view.transform.position - destination).sqrMagnitude < .0001f)
-            { movingCamera = null; view.transform.position = destination; return; }
+            bool zooming = size > 0f && !Mathf.Approximately(view.orthographicSize, size);
+            if (snap || seconds <= 0f || (!zooming && (view.transform.position - destination).sqrMagnitude < .0001f))
+            {
+                movingCamera = null;
+                view.transform.position = destination;
+                if (zooming) view.orthographicSize = size;
+                return;
+            }
             cameraStart = view.transform.position;
             cameraDestination = destination;
+            cameraStartSize = view.orthographicSize;
+            cameraDestinationSize = size;
             cameraElapsed = 0f;
             cameraDuration = seconds;
-            movingCamera = view.transform;
+            movingCamera = view;
         }
 
         internal void EnterNarrativeCamera(Transform center, float moveSeconds = .8f)
@@ -602,7 +620,12 @@ namespace LevelKit
                 return;
             }
             if (leftScreenAt < 0f) leftScreenAt = Time.time;
-            if (Time.time - leftScreenAt >= .5f) ReturnToCheckpoint();
+            if (Time.time - leftScreenAt >= .5f)
+            {
+                if (initialCampfire && checkpoint != initialCampfire)
+                    SetCheckpoint(initialCampfire, snapCamera: true);
+                ReturnToCheckpoint();
+            }
         }
 
         internal void SetOpeningWalking(int direction, bool moving)
@@ -702,12 +725,12 @@ namespace LevelKit
             }
         }
 
-        internal bool TryLaunchUpwards(float speed)
+        internal bool TryLaunchUpwards(float speed, Component source = null)
         {
             if (reaction != Reaction.None || !isActiveAndEnabled || !body || !body.simulated || body.bodyType != RigidbodyType2D.Dynamic)
                 return false;
             traversal.LaunchUpwards(speed);
-            GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.Bounced, this);
+            GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.Bounced, this, source);
             return true;
         }
 

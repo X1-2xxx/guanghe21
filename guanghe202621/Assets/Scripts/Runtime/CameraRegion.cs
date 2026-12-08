@@ -10,12 +10,14 @@ namespace LevelKit
     {
         internal static readonly HashSet<CameraRegion> InScene = new HashSet<CameraRegion>();
         [SerializeField, InspectorName("区域对应机位")] private Transform center;
+        [SerializeField, Min(0f), InspectorName("正交尺寸（0 使用默认值）")] private float orthographicSize;
         [SerializeField, Min(0f), InspectorName("镜头移动秒数")] private float transitionSeconds = .7f;
         [SerializeField, Min(0f), InspectorName("离开边界缓冲")] private float exitMargin = .15f;
         [SerializeField, InspectorName("重叠时优先级")] private int priority;
         [SerializeField, InspectorName("同优先级选择顺序")] private int selectionOrder;
         private BoxCollider2D area;
         internal Transform Center => center;
+        internal float OrthographicSize => orthographicSize;
         internal float TransitionSeconds => transitionSeconds;
         internal BoxCollider2D Area => area ? area : area = GetComponent<BoxCollider2D>();
         private void Reset() => GetComponent<BoxCollider2D>().isTrigger = true;
