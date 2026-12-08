@@ -52,6 +52,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
         IsVisible(pauseHelpPanel) || IsVisible(versionPanel);
 
     private GameObject mainMenu;
+    private GameSaving.SaveGamePanel departureSavePanel;
     private GameObject pausePanel;
     private GameObject hudPanel;
     internal GameObject GameplayHud => hudPanel;
@@ -287,6 +288,11 @@ public sealed class GameFlowTemplate : MonoBehaviour
         var startMenuController = mainMenu.GetComponent<StartMenuController>();
         Bind(mainMenu, "StartButton", () =>
         {
+            if (GameSaving.GameSaveManager.Instance is { } saves && saves.HasPlayableSave())
+            {
+                OpenDepartureSavePanel();
+                return;
+            }
             if (startMenuController != null) startMenuController.PlayStartThen(StartGame);
             else StartGame();
         });
@@ -305,7 +311,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
         Bind(pausePanel, "ReturnToMenuButton", () => Confirm(pauseConfirmationPanel, ConfirmationDialog.Kind.ReturnToMenu, ReturnToMainMenu));
 
         Bind(hudPanel, "PauseButton", PauseGame);
-        // HUD recovery matches R; full level reset remains in the pause menu.
+        // Both menu buttons reset movable blocks and return the player to the checkpoint.
         Bind(hudPanel, "ResetButton", ReturnPlayerToCheckpoint);
 
         Bind(mainConfirmationPanel, "ConfirmButton", ConfirmAction);
@@ -322,6 +328,23 @@ public sealed class GameFlowTemplate : MonoBehaviour
         Bind(dialoguePanel, "DialogueContinueButton", () => ShowPanel(dialoguePanel, false));
         Bind(resultPanel, "RetryButton", () => { ShowPanel(resultPanel, false); ResetLevel(); });
         Bind(resultPanel, "ResultMenuButton", () => Confirm(hudConfirmationPanel, ConfirmationDialog.Kind.ReturnToMenu, ReturnToMainMenu));
+    }
+
+    private void OpenDepartureSavePanel()
+    {
+        var entry = mainMenu.GetComponentInChildren<GameSaving.SaveGameMenuEntry>(true);
+        if (entry && entry.TryOpen()) return;
+        if (!departureSavePanel)
+        {
+            var prefab = Resources.Load<GameSaving.SaveGamePanel>("UI/SaveGamePanel");
+            if (!prefab)
+            {
+                Debug.LogError("出发按钮无法打开存档面板。", this);
+                return;
+            }
+            departureSavePanel = Instantiate(prefab, mainMenu.transform, false);
+        }
+        departureSavePanel.Show(false);
     }
 
     private void BindSettings()
@@ -507,7 +530,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
 
     private void ReturnPlayerToCheckpoint()
     {
-        ActivePlayer()?.TryReturnToCheckpoint(fromUi: true);
+        ActivePlayer()?.TryReturnToCheckpoint(fromUi: true, resetBlocks: true);
     }
 
     private static LevelKit.PlayerActionController ActivePlayer()

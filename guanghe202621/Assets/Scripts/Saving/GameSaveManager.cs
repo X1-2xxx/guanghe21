@@ -109,6 +109,16 @@ namespace GameSaving
             Write(0);
         }
         public SaveSlotInfo GetSlot(int slot) => store.Read(slot);
+
+        internal bool HasPlayableSave()
+        {
+            for (int slot = 0; slot < SaveGameStore.SlotCount; slot++)
+            {
+                var info = GetSlot(slot);
+                if (info.IsValid && Application.CanStreamedLevelBeLoaded(info.Data.scenePath)) return true;
+            }
+            return false;
+        }
         public void RequestAutomaticSave()
         {
             if (IsLoading || !sessionActive) return;

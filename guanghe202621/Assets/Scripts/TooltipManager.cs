@@ -17,7 +17,7 @@ public sealed class TooltipManager : MonoBehaviour
     [SerializeField, InspectorName("鼠标偏移（向右、向下）")] private Vector2 pointerOffset = new Vector2(20f, 20f);
     [SerializeField, Min(1f), InspectorName("最小宽度")] private float minWidth = 120f;
     [SerializeField, Min(1f), InspectorName("最大宽度")] private float maxWidth = 360f;
-    [SerializeField, InspectorName("文字左右、上下总边距")] private Vector2 padding = new Vector2(32f, 24f);
+    [SerializeField, InspectorName("文字左右、上下总边距")] private Vector2 padding = new Vector2(110f, 42f);
     [SerializeField, Min(0f), InspectorName("屏幕边距")] private float screenMargin = 8f;
     [SerializeField, InspectorName("显示层级")] private int sortingOrder = 1000;
 

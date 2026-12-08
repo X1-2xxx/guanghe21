@@ -16,10 +16,15 @@ namespace LevelKit
 
         private Vector3 rest, feet, gripOffset;
         private Spine.Bone hand;
+        private (Renderer renderer, int layer, int order)[] sorting;
+        private bool behindBlades;
 
         private void Awake()
         {
             actor = GetComponent<SkeletonAnimation>();
+            if (ride)
+                sorting = System.Array.ConvertAll(ride.Princess.GetComponentsInChildren<Renderer>(true),
+                    renderer => (renderer, renderer.sortingLayerID, renderer.sortingOrder));
             rest = transform.localPosition;
             var bounds = transform.parent.GetComponent<SpriteRenderer>().sprite.bounds;
             feet = new Vector3(bounds.center.x, bounds.min.y, rest.z);
@@ -49,6 +54,17 @@ namespace LevelKit
         private void LateUpdate()
         {
             if (!ride) return;
+            bool onRoof = ride.PrincessReachedRoof;
+            if (onRoof != behindBlades)
+            {
+                behindBlades = onRoof;
+                foreach (var entry in sorting)
+                {
+                    if (!entry.renderer) continue;
+                    entry.renderer.sortingLayerID = onRoof ? SortingLayer.NameToID("Mechanisms") : entry.layer;
+                    entry.renderer.sortingOrder = onRoof ? 2 : entry.order;
+                }
+            }
             float weight = ride.GripWeight;
             if (weight > 0f && !ride.LeavingBlade && pose == Pose.Riding)
             {

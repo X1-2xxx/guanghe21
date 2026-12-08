@@ -13,6 +13,12 @@ namespace GameSaving
         private void Awake() { if (panel) panel.Close(); }
         private void OnEnable() { if (openButton) openButton.onClick.AddListener(Open); }
         private void OnDisable() { if (openButton) openButton.onClick.RemoveListener(Open); if (panel) panel.Close(); }
-        private void Open() { if (panel) panel.Show(allowSaving); }
+        private void Open() => TryOpen();
+        internal bool TryOpen()
+        {
+            if (!panel) return false;
+            panel.Show(allowSaving);
+            return true;
+        }
     }
 }

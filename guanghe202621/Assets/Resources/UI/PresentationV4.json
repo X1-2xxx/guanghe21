@@ -3228,7 +3228,7 @@
           "speaker": "堂吉诃德",
           "expression": 13,
           "innkeeperExpression": 0,
-          "text": "做到了！真的撞开了！\n这双马头鞋，比吾想的还管用嘛！",
+          "text": "撞开了！这双马头鞋比吾想的还管用嘛！",
           "next": "s002",
           "alternate": "",
           "argument": "",
@@ -3254,25 +3254,25 @@
           "seconds": 3,
           "choices": [
             {
-              "text": "干得漂亮，骑士。",
+              "text": "干得漂亮！",
               "next": "s003"
             },
             {
-              "text": "接下来终于能正式去找公主了吧，主角。",
+              "text": "这下总算能离开旅馆了。",
               "next": "s004"
             }
           ]
         },
         {
           "id": "s003",
-          "kind": 0,
+          "kind": 6,
           "speaker": "堂吉诃德",
           "expression": 0,
           "innkeeperExpression": 0,
-          "text": "哼哼，这也是多亏了吾辈的实力——当然，也有桑丘汝的一份功劳。",
+          "text": "",
           "next": "s005",
           "alternate": "",
-          "argument": "",
+          "argument": "noop",
           "showHeadWhileWaiting": false,
           "autoAdvance": false,
           "hidePreviousDialogue": false,
@@ -3281,14 +3281,14 @@
         },
         {
           "id": "s004",
-          "kind": 0,
+          "kind": 6,
           "speaker": "堂吉诃德",
           "expression": 0,
           "innkeeperExpression": 0,
-          "text": "没错！能跳，能跑，还能破墙，吾现在已经完全是合格的骑士了！",
+          "text": "",
           "next": "s005",
           "alternate": "",
-          "argument": "",
+          "argument": "noop",
           "showHeadWhileWaiting": false,
           "autoAdvance": false,
           "hidePreviousDialogue": false,
@@ -3301,7 +3301,7 @@
           "speaker": "堂吉诃德",
           "expression": 0,
           "innkeeperExpression": 0,
-          "text": "前面有一座升降台！先到那边去吧，桑丘。\n不管前面还有多少离谱的Bug，只要咱俩一起，肯定都能过去！",
+          "text": "嗯！现在吾能跳、也能冲破这些阻碍，总算有个骑士的样子了。",
           "next": "s006",
           "alternate": "",
           "argument": "",
@@ -3313,14 +3313,14 @@
         },
         {
           "id": "s006",
-          "kind": 6,
+          "kind": 0,
           "speaker": "堂吉诃德",
           "expression": 0,
           "innkeeperExpression": 0,
-          "text": "",
+          "text": "往前走吧，桑丘！",
           "next": "",
           "alternate": "",
-          "argument": "noop",
+          "argument": "",
           "showHeadWhileWaiting": false,
           "autoAdvance": false,
           "hidePreviousDialogue": false,
@@ -3336,7 +3336,7 @@
           "text": "",
           "next": "s001",
           "alternate": "",
-          "argument": "elevator_route",
+          "argument": "",
           "seconds": 1.1,
           "choices": []
         }

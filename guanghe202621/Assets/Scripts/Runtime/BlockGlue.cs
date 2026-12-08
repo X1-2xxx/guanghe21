@@ -293,9 +293,15 @@ namespace LevelKit
             if (preview) preview.enabled = false;
         }
 
-        public void Dispose()
+        internal void ClearLinks()
         {
             for (int i = links.Count - 1; i >= 0; i--) RemoveLink(i);
+            ClearCandidate();
+        }
+
+        public void Dispose()
+        {
+            ClearLinks();
             if (preview) Destroy(preview.gameObject);
             if (defaultSquare) Destroy(defaultSquare);
         }

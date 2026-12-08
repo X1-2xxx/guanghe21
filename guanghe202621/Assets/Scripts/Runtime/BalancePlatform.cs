@@ -12,11 +12,13 @@ namespace LevelKit
         [SerializeField, Range(1f, 85f)] private float maxTiltAngle = 35f;
         private readonly HashSet<BlockManipulation> handlers = new HashSet<BlockManipulation>();
         private Rigidbody2D body;
+        private float initialRotation;
         private RigidbodyConstraints2D freeConstraints;
 
         private void Awake()
         {
             body = GetComponent<Rigidbody2D>();
+            initialRotation = body.rotation;
             var hinge = GetComponent<HingeJoint2D>();
             body.centerOfMass = Vector2.zero;
             hinge.anchor = Vector2.zero;
@@ -24,6 +26,15 @@ namespace LevelKit
             hinge.connectedBody = null;
             hinge.connectedAnchor = body.position;
             ConfigureLimits();
+        }
+
+        internal void RestoreInitialPose()
+        {
+            body.rotation = initialRotation;
+            body.position = GetComponent<HingeJoint2D>().connectedAnchor;
+            body.linearVelocity = Vector2.zero;
+            body.angularVelocity = 0f;
+            body.WakeUp();
         }
 
         private void OnEnable() => ActivePlatforms.Add(this);

@@ -559,7 +559,13 @@ namespace GamePresentation
                     if (UsesCollectionQuest) ((InnQuest)Scene.legacyInnQuest).TryTalk(Scene.player);
                     else Director.Enqueue("inn.intro");
                     break;
-                case "inn.exit": if (wallBroken && Scene.player.BreakEnabled) Director.Enqueue("inn.ending"); break;
+                case "inn.exit":
+                    if (wallBroken && Scene.player.BreakEnabled && !Director.HasScheduled("inn.ending"))
+                    {
+                        Scene.player.StopForPresentation();
+                        Director.Enqueue("inn.ending");
+                    }
+                    break;
                 case "elevator.ending": if (source is ElevatorPlatform && library.FindEpisode("mill.approach") == null) Director.Enqueue("game.ending"); break;
                 case "inventory.cardboard": nudgeAt = Mathf.Min(nudgeAt, Time.time + 10f); break;
             }

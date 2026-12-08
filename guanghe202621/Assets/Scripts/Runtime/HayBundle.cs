@@ -21,7 +21,30 @@ namespace LevelKit
         private float nextObservationAt;
         private bool observationReported;
 
-        private void Awake() => body = GetComponent<Rigidbody2D>();
+        private readonly GameObject[] loosePieces = new GameObject[3];
+        private SpriteRenderer[] boundArt;
+        private bool[] boundVisibility;
+
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody2D>();
+            boundArt = GetComponentsInChildren<SpriteRenderer>(true);
+            boundVisibility = System.Array.ConvertAll(boundArt, visual => visual.enabled);
+        }
+
+        internal void RestoreBundle()
+        {
+            if (!body || (!split && gameObject.activeSelf)) return;
+            StopAllCoroutines();
+            foreach (var loose in loosePieces)
+                if (loose) { loose.SetActive(false); Destroy(loose); }
+            System.Array.Clear(loosePieces, 0, loosePieces.Length);
+            for (int i = 0; i < boundArt.Length; i++)
+                if (boundArt[i]) boundArt[i].enabled = boundVisibility[i];
+            split = false;
+            body.simulated = true;
+            gameObject.SetActive(true);
+        }
 
         private void Update()
         {
@@ -65,6 +88,7 @@ namespace LevelKit
                 Vector3 localCenter = transform.InverseTransformPoint(marker.transform.TransformPoint(marker.offset));
                 var position = new Vector3(origin.x, origin.y, transform.position.z) + pose * localCenter;
                 var piece = Instantiate(hayBlockPrefab, position, pose, transform.parent);
+                loosePieces[i] = piece;
                 piece.name = "散落干草 " + (i + 1);
                 piece.GetComponent<BlockBoundary>().SetVerticalPadding(GetComponent<BlockBoundary>().VerticalPadding);
             }

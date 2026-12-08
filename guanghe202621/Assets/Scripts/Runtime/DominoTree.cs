@@ -195,7 +195,11 @@ namespace LevelKit
 
         private void ResetOnReturn(Vector2 destination)
         {
-            if (destination.x > resetBeforeX) return;
+            if (destination.x <= resetBeforeX) RestoreStanding();
+        }
+
+        internal void RestoreStanding()
+        {
             if (manipulation) manipulation.RemoveBlockConnections(body);
             settlingAfterFall = false;
             testingRootLimit = false;

@@ -530,12 +530,13 @@ namespace LevelKit
             => UpdateCameraRegion(body.position, force: true);
 
         // Keyboard, double-click and the HUD use one recovery path and the same story gates.
-        public bool TryReturnToCheckpoint(bool fromUi = false)
+        public bool TryReturnToCheckpoint(bool fromUi = false, bool resetBlocks = false)
         {
             if (!isActiveAndEnabled || !body || !body.simulated || IsRespawning ||
                 ConversationBlocksInput || GamePresentation.PresentationEvents.BlocksInput ||
                 !GamePresentation.PresentationEvents.CheckpointResetAvailable ||
                 LevelGameFlow.BlocksGameplayInput(this, ignoreUiInteraction: fromUi)) return false;
+            if (resetBlocks) BlockManipulation.ResetSceneBlocks(gameObject.scene);
             ReturnToCheckpoint();
             GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.CheckpointReset, this);
             return true;

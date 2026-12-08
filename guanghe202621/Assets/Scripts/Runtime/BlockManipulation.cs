@@ -233,6 +233,28 @@ namespace LevelKit
             }
         }
 
+        internal static void ResetSceneBlocks(UnityEngine.SceneManagement.Scene scene)
+        {
+            foreach (var controls in FindObjectsByType<BlockManipulation>(FindObjectsSortMode.None))
+            {
+                if (controls.gameObject.scene != scene) continue;
+                controls.Release();
+                controls.glue?.ClearLinks();
+            }
+            foreach (var bundle in FindObjectsByType<HayBundle>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (bundle.gameObject.scene == scene) bundle.RestoreBundle();
+            foreach (var block in ManipulableBlock.ActiveBlocks)
+            {
+                if (!block || block.gameObject.scene != scene) continue;
+                if (block.TryGetComponent<DominoTree>(out var tree)) tree.RestoreStanding();
+                else block.RestoreInitialPose();
+                if (block.TryGetComponent<HingedBlock>(out var hinge)) hinge.HoldCurrentAngle();
+            }
+            foreach (var platform in BalancePlatform.ActivePlatforms)
+                if (platform && platform.gameObject.scene == scene) platform.RestoreInitialPose();
+            Physics2D.SyncTransforms();
+        }
+
         internal void RemoveBlockConnections(Rigidbody2D body)
         {
             if (body == held) Release();
