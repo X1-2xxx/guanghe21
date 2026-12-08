@@ -43,6 +43,7 @@ namespace LevelKit
         private static readonly int RunState = Animator.StringToHash("Base Layer.Run");
         private static readonly int MovingParameter = Animator.StringToHash("isMoving");
         private static readonly int JumpingParameter = Animator.StringToHash("isJumping");
+        private static readonly int FallingParameter = Animator.StringToHash("isFalling");
         private static readonly int RespawnParameter = Animator.StringToHash("respawn");
         private static readonly int WallStopParameter = Animator.StringToHash("wallStop");
         private static readonly int OpeningFallParameter = Animator.StringToHash("openingFall");
@@ -69,6 +70,7 @@ namespace LevelKit
         private bool CanRun => runForPresentation || HasReachedRunDistance;
         internal float FootstepRunBlend => runForPresentation ? 1f : runSpeedBlend;
         private bool hasJumpingParameter;
+        private bool hasFallingParameter;
         private bool hasRespawnParameter;
         private bool hasWallStopParameter;
         private bool hasOpeningFallParameter;
@@ -160,6 +162,7 @@ namespace LevelKit
                         if (parameter.nameHash == MovingParameter) hasMovingParameter = true;
                         if (parameter.nameHash == RunningParameter) hasRunningParameter = true;
                         if (parameter.nameHash == JumpingParameter) hasJumpingParameter = true;
+                        if (parameter.nameHash == FallingParameter) hasFallingParameter = true;
                         if (parameter.nameHash == OpeningFallParameter) hasOpeningFallParameter = true;
                     }
                     else if (parameter.type == AnimatorControllerParameterType.Trigger)
@@ -286,6 +289,7 @@ namespace LevelKit
             Vector2 travel = position - lastPosition;
             if (IsInConversation)
             {
+                SetFallingAnimation(false);
                 body.linearVelocityX = 0f;
                 return;
             }
@@ -295,12 +299,18 @@ namespace LevelKit
 
             if (reaction != Reaction.None)
             {
+                SetFallingAnimation(false);
                 AdvanceReaction(Time.fixedDeltaTime);
                 SetWalkingAnimation(false);
                 return;
             }
 
             float deltaTime = Time.fixedDeltaTime;
+            // MovePosition drives scripted jumps, so sample displacement as well as Rigidbody velocity.
+            float verticalSpeed = body.linearVelocityY;
+            bool descending = verticalSpeed < -.05f ||
+                              (Mathf.Abs(verticalSpeed) <= .05f && travel.y < -.05f * deltaTime);
+            SetFallingAnimation(body.simulated && descending && !traversal.StandingOn());
             RecordRunAnimation();
             traversal.UpdateAirborneState();
             if (traversal.UpdateBedBounce())
@@ -722,6 +732,7 @@ namespace LevelKit
         private void StopWalking(bool preserveVerticalVelocity = false)
         {
             SetOpeningFallAnimation(false);
+            SetFallingAnimation(false);
             reaction = Reaction.None;
             reactionRemaining = 0f;
             bounceElapsed = 0f;
@@ -766,6 +777,14 @@ namespace LevelKit
                 if (animator.GetBool(JumpingParameter) != jumping)
                     animator.SetBool(JumpingParameter, jumping);
             }
+        }
+
+        private void SetFallingAnimation(bool falling)
+        {
+            if (!hasFallingParameter || !animator || !animator.isActiveAndEnabled || !animator.isInitialized)
+                return;
+            if (animator.GetBool(FallingParameter) != falling)
+                animator.SetBool(FallingParameter, falling);
         }
 
         internal void HitWall(int direction, WallStopReason reason, Collider2D obstacle = null)
