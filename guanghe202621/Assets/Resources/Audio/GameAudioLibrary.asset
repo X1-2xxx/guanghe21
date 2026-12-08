@@ -14,6 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameAudioLibrary
   menuMusic: {fileID: 8300000, guid: 21adcadce90f7604581f036e44eab589, type: 3}
   gameplayMusic: {fileID: 8300000, guid: 18e2358d9f34a2e4badd64cddb1996b2, type: 3}
+  endingMusic: {fileID: 8300000, guid: 7d009533db714966b2bc6832231bae7e, type: 3}
+  stoneLiftMove: {fileID: 8300000, guid: 25face0fdb374d39913fde2cf66070bb, type: 3}
+  princessSnoreLoop: {fileID: 8300000, guid: b67ba3888b874ecca007a6c301375e24, type: 3}
+  liftGain: 0.75
+  snoreGain: 0.68
   musicGain: 0.45
   cues:
   - sound: 0
@@ -107,3 +112,18 @@ MonoBehaviour:
     - {fileID: 8300000, guid: fcc06b12c34af464ead10f8531ecf227, type: 3}
     volume: 0.8
     cooldown: 0.4
+  - sound: 17
+    clips:
+    - {fileID: 8300000, guid: 660f304172304463bd8c15d2cf51842d, type: 3}
+    volume: 0.46
+    cooldown: 0.05
+  - sound: 18
+    clips:
+    - {fileID: 8300000, guid: 44116ce99da741588c2ba3afb475c264, type: 3}
+    volume: 0.8
+    cooldown: 0.05
+  - sound: 19
+    clips:
+    - {fileID: 8300000, guid: 8e81c348f729452b8754e6ee825e0212, type: 3}
+    volume: 0.84
+    cooldown: 0.05

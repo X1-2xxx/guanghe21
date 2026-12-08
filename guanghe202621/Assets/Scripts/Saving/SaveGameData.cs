@@ -64,6 +64,7 @@ namespace GameSaving
         public List<string> pending = new List<string>(), received = new List<string>();
         public string episode, step;
         public bool resetOnly;
+        public bool resetHintVisible;
         public string lastDialogueStep, lastDialogueLine;
         public int page;
     }
@@ -71,6 +72,7 @@ namespace GameSaving
     [Serializable] public sealed class PresentationSaveData
     {
         public StorySaveData story = new StorySaveData();
+        public string pendingCliffReply;
         public bool midstop, underfoot, runLock, resetUnlocked, stackLaunch;
         public bool runup, brokenWallOnce, runupHint;
         public bool began, forcedRun, villageSunk, openingReset, jumpAcquired, wallBroken, actorHeld;

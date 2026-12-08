@@ -9,6 +9,10 @@ namespace LevelKit
     {
         internal static readonly HashSet<ManipulableBlock> ActiveBlocks = new HashSet<ManipulableBlock>();
 
+        [SerializeField, Min(0f), Tooltip("已有跳跃能力时，从此物块起跳或跳上它可额外容许的高度（格）。")]
+        private float jumpAllowance;
+        internal float JumpAllowance => Mathf.Max(0f, jumpAllowance);
+
         private Rigidbody2D body;
         private Vector2 initialPosition;
         private float initialRotation;
@@ -38,6 +42,10 @@ namespace LevelKit
                 collision.relativeVelocity.sqrMagnitude < 1.44f) return;
             // Player landing and spring feedback have their own sounds.
             if (collision.collider.GetComponentInParent<PlayerActionController>()) return;
+            // Check both sides before choosing which body reports the impact.
+            if ((TryGetComponent<DominoTree>(out var tree) && tree.SuppressImpactSound) ||
+                (collision.rigidbody && collision.rigidbody.TryGetComponent<DominoTree>(out var otherTree) &&
+                 otherTree.SuppressImpactSound)) return;
             // A block pair reports the same impact twice; let one body emit it.
             var other = collision.rigidbody ? collision.rigidbody.GetComponent<ManipulableBlock>() : null;
             if (other && other.isActiveAndEnabled && collision.rigidbody.bodyType == RigidbodyType2D.Dynamic &&

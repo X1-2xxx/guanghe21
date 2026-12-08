@@ -11,7 +11,7 @@ namespace GamePresentation
         WallBlocked, WallBroken, TapeConnected, TapeRemoved, BlockGrabbed, CheckpointReached,
         Falling, StuckInPit, BridgeShook, CrookedBridgePassed, SupportCollapsed, TreeNearMiss, Idle,
         InnVaseCollected, InnChocolateCollected, InnPortraitCollected,
-        BreakChargeFailed, DominoToppled, HayStackSeen
+        BreakChargeFailed, DominoToppled, HayStackSeen, TreeTurnLimit
     }
 
     public static class PresentationEvents
@@ -31,6 +31,11 @@ namespace GamePresentation
             // Audio responds to successful gameplay facts even without a story runtime.
             switch (kind)
             {
+                case PlayEvent.InnVaseCollected:
+                case PlayEvent.InnChocolateCollected:
+                case PlayEvent.InnPortraitCollected:
+                    GameEventCenter.RequestSfx(GameplaySfx.ItemPickup);
+                    break;
                 case PlayEvent.Turned: GameEventCenter.RequestSfx(GameplaySfx.TurnCharacterSwitch); break;
                 case PlayEvent.Bounced: GameEventCenter.RequestSfx(GameplaySfx.SpringBounce); break;
                 case PlayEvent.WallBroken: GameEventCenter.RequestSfx(GameplaySfx.ThinBoardBreak); break;

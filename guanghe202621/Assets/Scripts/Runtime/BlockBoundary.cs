@@ -13,6 +13,8 @@ namespace LevelKit
         private Vector2 centerOffset;
         [SerializeField, Tooltip("Optional world-space rooms. The starting position selects one room for the lifetime of the block.")]
         private Rect[] rooms;
+        [SerializeField, Min(0f), InspectorName("纵向边界余量（上下各加）")] private float verticalPadding;
+        internal float VerticalPadding => verticalPadding;
         private Rect room;
         private bool useRoom;
         private Vector3 BoundaryCenter => origin + (Vector3)centerOffset;
@@ -38,6 +40,20 @@ namespace LevelKit
         {
             origin = value;
             useRoom = FindRoom(value, out room);
+            if (useRoom) room = ExpandVertically(room);
+        }
+
+        internal void SetVerticalPadding(float padding)
+        {
+            verticalPadding = Mathf.Max(0f, padding);
+            SetOrigin(origin);
+        }
+
+        private Rect ExpandVertically(Rect area)
+        {
+            area.yMin -= verticalPadding;
+            area.yMax += verticalPadding;
+            return area;
         }
 
         private bool FindRoom(Vector2 position, out Rect result)
@@ -84,7 +100,7 @@ namespace LevelKit
                     continue;
                 }
                 if (!intersects)
-                    intersects = (collider.ClosestPoint(center) - center).sqrMagnitude <= radiusSquared;
+                    intersects = OverlapsRoundedBoundary(collider, center, radiusSquared);
                 if (isHeld && !isHeldNear)
                     isHeldNear = ReachesWarningRadius(collider, center, warningRadius);
             }
@@ -95,6 +111,23 @@ namespace LevelKit
             if (!hasSolid || intersects || returnedWhileOutside) return false;
             returnedWhileOutside = true;
             return true;
+        }
+
+        private bool OverlapsRoundedBoundary(Collider2D collider, Vector2 center, float radiusSquared)
+        {
+            if (DistanceToAxis(collider.ClosestPoint(center), center) <= radiusSquared) return true;
+            if (verticalPadding <= 0f) return false;
+            // Check the nearest horizontal slice as well for long or tilted blocks.
+            var sample = new Vector2(center.x, Mathf.Clamp(collider.bounds.center.y,
+                center.y - verticalPadding, center.y + verticalPadding));
+            return DistanceToAxis(collider.ClosestPoint(sample), center) <= radiusSquared;
+        }
+
+        private float DistanceToAxis(Vector2 point, Vector2 center)
+        {
+            Vector2 delta = point - center;
+            float y = Mathf.Max(0f, Mathf.Abs(delta.y) - verticalPadding);
+            return delta.x * delta.x + y * y;
         }
 
         private bool ReachesWarningRadius(Collider2D collider, Vector2 center, float warningRadius)
@@ -110,7 +143,7 @@ namespace LevelKit
                 for (int vertex = 0; vertex < shape.vertexCount; vertex++)
                 {
                     Vector2 point = matrix.MultiplyPoint3x4(shapes.GetShapeVertex(index, vertex));
-                    if ((point - center).sqrMagnitude >= limitSquared) return true;
+                    if (DistanceToAxis(point, center) >= limitSquared) return true;
                 }
             }
             return false;
@@ -192,6 +225,7 @@ namespace LevelKit
             Vector3 center = (Application.isPlaying && TryGetComponent<ManipulableBlock>(out _) ? origin : transform.position) + (Vector3)centerOffset;
             if (FindRoom(Application.isPlaying ? origin : transform.position, out var area))
             {
+                area = ExpandVertically(area);
                 Gizmos.DrawWireCube(new Vector3(area.center.x, area.center.y, center.z),
                     new Vector3(area.width, area.height, 0f));
                 Gizmos.color = old;
@@ -207,10 +241,11 @@ namespace LevelKit
             Gizmos.color = old;
         }
 
-        private static Vector3 CirclePoint(Vector3 center, float radius, int index)
+        private Vector3 CirclePoint(Vector3 center, float radius, int index)
         {
             float angle = index * (2f * Mathf.PI / Segments);
-            return center + new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f);
+            float sine = Mathf.Sin(angle);
+            return center + new Vector3(Mathf.Cos(angle) * radius, sine * radius + Mathf.Sign(sine) * verticalPadding, 0f);
         }
     }
 }

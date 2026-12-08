@@ -66,6 +66,7 @@ namespace LevelKit
                 var position = new Vector3(origin.x, origin.y, transform.position.z) + pose * localCenter;
                 var piece = Instantiate(hayBlockPrefab, position, pose, transform.parent);
                 piece.name = "散落干草 " + (i + 1);
+                piece.GetComponent<BlockBoundary>().SetVerticalPadding(GetComponent<BlockBoundary>().VerticalPadding);
             }
 
             GameEventCenter.RequestSfx(GameplaySfx.ThinBoardBreak);

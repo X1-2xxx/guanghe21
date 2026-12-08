@@ -4,7 +4,9 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Game/Audio Library", fileName = "GameAudioLibrary")]
 public sealed class GameAudioLibrary : ScriptableObject
 {
-    public AudioClip menuMusic, gameplayMusic;
+    public AudioClip menuMusic, gameplayMusic, endingMusic;
+    public AudioClip stoneLiftMove, princessSnoreLoop;
+    [Range(0f, 1f)] public float liftGain = .75f, snoreGain = .68f;
     [Range(0f, 1f)] public float musicGain = .45f;
     public Cue[] cues = Array.Empty<Cue>();
 

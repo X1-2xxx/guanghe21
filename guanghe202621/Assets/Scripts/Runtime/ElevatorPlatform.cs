@@ -61,6 +61,7 @@ namespace LevelKit
         public bool IsActivated => activated;
         public bool IsGoingUp => goingUp;
         public int RiderCount => riders.Count;
+        internal Vector3 SoundPosition => platformBody ? platformBody.transform.position : transform.position;
         public Vector2 PlatformVelocity => lastVelocity;
 
         private void Awake()

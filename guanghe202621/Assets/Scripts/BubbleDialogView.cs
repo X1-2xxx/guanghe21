@@ -25,10 +25,16 @@ public sealed class BubbleDialogView : MonoBehaviour, IPointerClickHandler
     [SerializeField] private Sprite headAboveSprite, headLeftSprite, headRightSprite;
     private Vector3 headRestScale;
     private bool headScaleCached;
+    private Vector3 headBackgroundScale;
 
-    public void FollowHead(Collider2D speaker, Transform fallback, Camera camera)
+    public void FollowHead(Collider2D speaker, Transform fallback, Camera camera, bool screenTop = false)
     {
-        if (!headScaleCached) { headRestScale = transform.localScale; headScaleCached = true; }
+        if (!headScaleCached)
+        {
+            headRestScale = transform.localScale;
+            if (headBackground) headBackgroundScale = headBackground.rectTransform.localScale;
+            headScaleCached = true;
+        }
         transform.localScale = headRestScale;
         transform.rotation = Quaternion.identity;
         Vector2 head = speaker ? new Vector2(speaker.bounds.center.x, speaker.bounds.max.y) : (Vector2)fallback.position + Vector2.up * 2f;
@@ -37,17 +43,33 @@ public sealed class BubbleDialogView : MonoBehaviour, IPointerClickHandler
         if (camera && camera.orthographic)
         {
             var visible = HeadBubbleScreenLayout.VisibleArea(camera, .08f);
-            if (LevelKit.ActionModeLabel.TryGetScreenBottom(out Vector2 hudBottom))
+            if (!screenTop && LevelKit.ActionModeLabel.TryGetScreenBottom(out Vector2 hudBottom))
             {
                 float top = camera.ScreenToWorldPoint(new Vector3(hudBottom.x, hudBottom.y - 16f, -camera.transform.position.z)).y;
                 visible.yMax = Mathf.Max(visible.yMin + .01f, Mathf.Min(visible.yMax, top));
             }
             float scale = Mathf.Min(1f, visible.width / Mathf.Max(.001f, size.x), visible.height / Mathf.Max(.001f, size.y));
             transform.localScale = headRestScale * scale; size *= scale;
-            result = HeadBubbleScreenLayout.Solve(head, size, visible, .2f);
+            if (screenTop)
+            {
+                // Keep the roof callout beside the centered turn sign.
+                float centerX = Mathf.Clamp(visible.xMin + visible.width * .75f,
+                    visible.xMin + size.x * .5f, visible.xMax - size.x * .5f);
+                result = new HeadBubbleScreenLayout.Result(new Vector2(centerX, visible.yMax - size.y * .5f),
+                    HeadBubbleScreenLayout.Artwork.Above);
+            }
+            else result = HeadBubbleScreenLayout.Solve(head, size, visible, .2f);
         }
         var sprite = result.artwork == HeadBubbleScreenLayout.Artwork.Left ? headLeftSprite : result.artwork == HeadBubbleScreenLayout.Artwork.Right ? headRightSprite : headAboveSprite;
-        if (headBackground && sprite) { headBackground.sprite = sprite; headBackground.overrideSprite = null; }
+        if (headBackground && sprite)
+        {
+            headBackground.sprite = sprite;
+            headBackground.overrideSprite = null;
+            var artworkScale = headBackgroundScale;
+            if (screenTop) artworkScale.y = -artworkScale.y;
+            headBackground.rectTransform.localScale = artworkScale;
+        }
+        SetHeadTextInsets(screenTop);
         var pivot = bubbleRect.pivot;
         Vector2 origin = result.center + Vector2.Scale(pivot - Vector2.one * .5f, size);
         transform.position = new Vector3(origin.x, origin.y, 0f);
@@ -101,16 +123,21 @@ public sealed class BubbleDialogView : MonoBehaviour, IPointerClickHandler
         float width = Mathf.Clamp(contentText.preferredWidth + horizontalPadding,
             Mathf.Max(32f, minWidth), Mathf.Max(minWidth, maxWidth));
         bubbleRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
-        var textRect = contentText.rectTransform;
-        textRect.anchorMin = Vector2.zero;
-        textRect.anchorMax = Vector2.one;
-        var halfPadding = new Vector2(horizontalPadding, verticalPadding) * 0.5f;
-        var lift = Vector2.up * Mathf.Min(contentLift, halfPadding.y);
-        textRect.offsetMin = halfPadding + lift;
-        textRect.offsetMax = -halfPadding + lift;
+        SetHeadTextInsets(false);
         WrapText(text);
         float height = Mathf.Max(minHeight, contentText.preferredHeight + verticalPadding);
         bubbleRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+    }
+
+    private void SetHeadTextInsets(bool tailUp)
+    {
+        var halfPadding = Vector2.Max(padding, Vector2.zero) * .5f;
+        var lift = Vector2.up * (Mathf.Min(contentLift, halfPadding.y) * (tailUp ? -1f : 1f));
+        var textRect = contentText.rectTransform;
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = halfPadding + lift;
+        textRect.offsetMax = -halfPadding + lift;
     }
 
     private void WrapText(string text)

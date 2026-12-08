@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>Runtime audio routing with saved music/SFX levels and simple UI feedback.</summary>
-public sealed class AudioManager : MonoBehaviour
+public sealed partial class AudioManager : MonoBehaviour
 {
     [SerializeField] private GameAudioLibrary library;
     [Header("背景音乐（可选的单独覆盖）")]
@@ -53,6 +53,7 @@ public sealed class AudioManager : MonoBehaviour
         if (uiSource) uiSource.Stop();
         if (voiceSource) voiceSource.Stop();
         if (musicSource) musicSource.Stop();
+        StopAmbience();
         worldAudioPaused = false;
     }
 
@@ -102,7 +103,7 @@ public sealed class AudioManager : MonoBehaviour
     public void SetMusicVolume(float value)
     {
         MusicVolume = Mathf.Clamp01(value); PlayerPrefs.SetFloat(MusicKey, MusicVolume);
-        if (musicSource) musicSource.volume = MusicVolume * MusicGain;
+        if (musicSource) musicSource.volume = MusicVolume * MusicGain * musicEnvelope;
     }
     public void SetSfxVolume(float value)
     {
@@ -118,8 +119,16 @@ public sealed class AudioManager : MonoBehaviour
         musicSource.Stop(); musicSource.clip = clip;
         if (clip) musicSource.Play();
     }
-    public void PlayMenuMusic() => PlayMusic(menuMusic ? menuMusic : library ? library.menuMusic : null);
-    public void PlayGameplayMusic() => PlayMusic(gameplayMusic ? gameplayMusic : library ? library.gameplayMusic : null);
+    private AudioClip GameplayTrack => gameplayMusic ? gameplayMusic : library ? library.gameplayMusic : null;
+    private void StartBaseMusic(AudioClip clip)
+    {
+        endingTrack = false;
+        musicEnvelope = 1f;
+        if (musicSource) musicSource.volume = MusicVolume * MusicGain;
+        PlayMusic(clip);
+    }
+    public void PlayMenuMusic() => StartBaseMusic(menuMusic ? menuMusic : library ? library.menuMusic : null);
+    public void PlayGameplayMusic() => StartBaseMusic(GameplayTrack);
     public void PlaySfx(AudioClip clip)
     {
         if (clip && sfxSource && GameStateManager.Current == GameState.Playing && !WorldPaused())
@@ -132,7 +141,10 @@ public sealed class AudioManager : MonoBehaviour
     private void OnSfxRequested(GameplaySfx sound)
     {
         bool typing = sound == GameplaySfx.DialogueTyping || sound == GameplaySfx.CharacterVoice;
-        bool ui = typing || sound == GameplaySfx.PauseMenuOpen || sound == GameplaySfx.PauseMenuClose ||
+        bool storyCue = sound == GameplaySfx.ItemPickup || sound == GameplaySfx.AbilityUnlocked ||
+            sound == GameplaySfx.DoorOpenCreak;
+        if (storyCue && GameStateManager.Current != GameState.Playing) return;
+        bool ui = typing || storyCue || sound == GameplaySfx.PauseMenuOpen || sound == GameplaySfx.PauseMenuClose ||
             sound == GameplaySfx.DialogueOptionClick || sound == GameplaySfx.SpeechBubblePop;
         // Saving is triggered immediately before a checkpoint dialogue pauses the world.
         bool save = sound == GameplaySfx.CampfireSave;

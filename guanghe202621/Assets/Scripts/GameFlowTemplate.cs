@@ -31,6 +31,11 @@ public sealed class GameFlowTemplate : MonoBehaviour
                 bool show = item == pauseMenuButton ? pauseMenuVisible : visible;
                 if (item && item.activeSelf != show) item.SetActive(show);
             }
+        SetPauseMenuVisible(pauseMenuVisible);
+    }
+
+    internal void SetPauseMenuVisible(bool pauseMenuVisible)
+    {
         if (pauseMenuButton && pauseMenuButton.activeSelf != pauseMenuVisible)
             pauseMenuButton.SetActive(pauseMenuVisible);
     }
@@ -49,6 +54,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
     private GameObject mainMenu;
     private GameObject pausePanel;
     private GameObject hudPanel;
+    internal GameObject GameplayHud => hudPanel;
     private GameObject pauseMenuButton;
     private GameObject mainConfirmationPanel;
     private GameObject pauseConfirmationPanel;
@@ -202,6 +208,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
         // Ending input is handled by the presentation, including Escape.
         if (GamePresentation.PresentationRuntime.Instance && GamePresentation.PresentationRuntime.Instance.Director.IsEnding) return;
         if (!PausePressed()) return;
+        if (GameStateManager.Current == GameState.Playing && StoryOwnsInput()) return;
         LastUiInteractionFrame = Time.frameCount;
         if (GameSaving.SaveGamePanel.TryCloseTop()) return;
         if (IsActive(dialoguePanel)) dialoguePanel.SetActive(false);
@@ -294,7 +301,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
         Bind(pausePanel, "ResumeButton", ResumeGame);
         Bind(pausePanel, "PauseSettingsButton", () => ShowPanel(pauseSettingsPanel));
         Bind(pausePanel, "PauseHelpButton", () => ShowPanel(pauseHelpPanel));
-        Bind(pausePanel, "ResetButton", () => Confirm(pauseConfirmationPanel, ConfirmationDialog.Kind.ResetLevel, ResetLevel));
+        Bind(pausePanel, "ResetButton", () => Confirm(pauseConfirmationPanel, ConfirmationDialog.Kind.ResetLevel, ResumeAndReturnToCheckpoint));
         Bind(pausePanel, "ReturnToMenuButton", () => Confirm(pauseConfirmationPanel, ConfirmationDialog.Kind.ReturnToMenu, ReturnToMainMenu));
 
         Bind(hudPanel, "PauseButton", PauseGame);
@@ -408,9 +415,28 @@ public sealed class GameFlowTemplate : MonoBehaviour
         rect.offsetMax = Vector2.zero;
     }
 
+    private static bool StoryOwnsInput()
+    {
+        var presentation = GamePresentation.PresentationRuntime.Instance;
+        var director = presentation ? presentation.Director : null;
+        if (director != null && (director.Active || director.HasPendingEpisodes || director.CameraBusy)) return true;
+        if (LevelKit.MillBattle.PlayingIntroduction) return true;
+        var player = ActivePlayer();
+        return player && (player.ConversationBlocksInput || LevelKit.PlayerOpeningSequence.BlocksGameplayInput(player));
+    }
+
+    private int pauseRequestedFrame = -1;
+
     public void PauseGame()
     {
-        if (GameStateManager.Current != GameState.Playing) return;
+        if (GameStateManager.Current == GameState.Playing && !StoryOwnsInput())
+            pauseRequestedFrame = Time.frameCount;
+    }
+
+    private void LateUpdate()
+    {
+        // A story can start later in Update, after the menu has read Escape.
+        if (pauseRequestedFrame != Time.frameCount || GameStateManager.Current != GameState.Playing || StoryOwnsInput()) return;
         ChangeState(GameState.Paused);
         pausePanel.SetActive(true);
     }
@@ -466,15 +492,33 @@ public sealed class GameFlowTemplate : MonoBehaviour
         audioManager.PlayMenuMusic();
     }
 
+    private void ResumeAndReturnToCheckpoint()
+    {
+        ResumeGame();
+        StartCoroutine(ReturnAfterResume());
+    }
+
+    private System.Collections.IEnumerator ReturnAfterResume()
+    {
+        // LevelGameFlow suppresses gameplay input for the entire state-change frame.
+        yield return null;
+        if (GameStateManager.Current == GameState.Playing) ReturnPlayerToCheckpoint();
+    }
+
     private void ReturnPlayerToCheckpoint()
+    {
+        ActivePlayer()?.TryReturnToCheckpoint(fromUi: true);
+    }
+
+    private static LevelKit.PlayerActionController ActivePlayer()
     {
         var scene = SceneManager.GetActiveScene();
         foreach (var player in FindObjectsByType<LevelKit.PlayerActionController>(FindObjectsSortMode.None))
         {
             if (player.gameObject.scene != scene) continue;
-            player.TryReturnToCheckpoint(fromUi: true);
-            return;
+            return player;
         }
+        return null;
     }
 
     public void ResetLevel()

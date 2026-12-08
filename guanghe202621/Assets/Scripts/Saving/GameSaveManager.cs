@@ -223,9 +223,5 @@ namespace GameSaving
         private void OnApplicationPause(bool paused) { if (paused) SaveBeforeLeaving(); }
         private void OnApplicationQuit() => SaveBeforeLeaving();
         private void Publish(string text) => Message?.Invoke(text);
-#if UNITY_EDITOR
-        /// <summary>验证程序使用独立目录，不读写玩家真实存档。</summary>
-        public void SetEditorStorageDirectory(string path) { store = new SaveGameStore(path); SlotsChanged?.Invoke(); }
-#endif
     }
 }

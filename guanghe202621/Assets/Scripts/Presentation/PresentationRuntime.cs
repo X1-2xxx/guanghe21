@@ -36,18 +36,36 @@ namespace GamePresentation
         public PresentationSceneBinding Scene { get; private set; }
         public bool CanPresent => !GameSaving.GameSaveManager.IsLoading && Scene && Scene.player && GameStateManager.Current == GameState.Playing && (Time.timeScale > 0f || (Director != null && Director.WorldPaused)) &&
             !PlayerOpeningSequence.BlocksPresentation(Scene.player);
+        internal static bool StoryHidesControls(PlayerActionController player)
+        {
+            if (GameSaving.GameSaveManager.IsLoading || MillBattle.PlayingIntroduction ||
+                (player && (player.IsInConversation || PlayerOpeningSequence.BlocksGameplayInput(player)))) return true;
+            var runtime = Instance;
+            if (!runtime || !runtime.isActiveAndEnabled) return false;
+            // 正式剧情等待入场、衔接下一段或只允许 R 时仍未交还回合。
+            // 普通游玩气泡不占用剧情流程，继续显示回合。
+            if (runtime.OwnsStoryHud) return true;
+            var view = runtime.storyView;
+            if (!view || !view.isActiveAndEnabled) return false;
+            // 兼容单独预览旁白/对白，以及等待操作时仍显示的正式对话框。
+            return PanelVisible(view.blackPanel) || PanelVisible(view.narratorPanel) ||
+                PanelVisible(view.skySubtitlePanel) || PanelVisible(view.dialoguePanel) || PanelVisible(view.choicesPanel);
+        }
+
+        private static bool PanelVisible(GameObject panel) => panel && panel.activeInHierarchy;
+
+        private bool OwnsStoryHud =>
+            (!began && V4Mode && !string.IsNullOrEmpty(Scene.initialEpisode)) || forcedRun ||
+            (Director != null && (Director.Active || Director.HasPendingEpisodes || Director.CameraBusy));
         public bool HeadVisible => headRemaining > 0f;
         internal bool HeadProtected => !headIsStory && HeadVisible && headMinimumRemaining > 0f;
         public bool CheckpointResetAvailable => !V4Mode || Scene.initialEpisode != "village.opening" || resetTutorialUnlocked;
-        // 菜单书在开场文字黑幕退场后即可使用，不必等待后面的 R 键教学。
-        private bool PauseMenuAvailable => CheckpointResetAvailable ||
-            (began && storyView && storyView.blackPanel && !storyView.blackPanel.activeSelf);
         private bool resetTutorialUnlocked;
         private float headMinimumRemaining;
         private PendingBubble pendingBubble;
         private sealed class PendingBubble
         {
-            public string text; public float seconds; public int priority; public Component actor;
+            public string text; public float seconds; public int priority; public Component actor; public bool screenTop;
         }
         public string VisibleHeadText { get; private set; }
         public bool V4Mode => Scene && Scene.enableMainline;
@@ -65,11 +83,14 @@ namespace GamePresentation
         private bool headIsStory, headIsGuidance, began, forcedRun, villageSunk, openingReset, jumpAcquired, wallBroken;
         private bool openingPitFallStarted, openingPitImpactStarted;
         private float openingPitImpactRemaining;
-        private bool pendingBridgeIntroduction, pendingJumpIntroduction, pendingJumpDiscovery;
+        private bool pendingBridgeIntroduction, pendingJumpDiscovery;
         private string pendingRunupEpisode;
         private float nextRunupHintAt;
-        private int bridgeArrivalFrame = -1, jumpArrivalFrame = -1, jumpDiscoveryFrame = -1;
+        private int bridgeArrivalFrame = -1, jumpDiscoveryFrame = -1;
         private int shownCharacters;
+        private bool headAtScreenTop;
+        private readonly DragHudFade gameplayHudFade = new DragHudFade();
+        private readonly DragHudFade itemTrayFade = new DragHudFade();
         private Transform headActor;
         private Collider2D headActorCollider;
         private Rigidbody2D body;
@@ -96,7 +117,14 @@ namespace GamePresentation
             headView.SetVisible(false); inventoryTray.SetActive(false);
         }
         private void OnEnable() => GameEventCenter.StateChanged += OnStateChanged;
-        private void OnDisable() { GameEventCenter.StateChanged -= OnStateChanged; Director?.Clear(); TooltipManager.SetSuppressed(this, false); }
+        private void OnDisable()
+        {
+            GameEventCenter.StateChanged -= OnStateChanged;
+            Director?.Clear();
+            gameplayHudFade.Restore();
+            itemTrayFade.Restore();
+            TooltipManager.SetSuppressed(this, false);
+        }
         private void OnDestroy() { if (Instance == this) Instance = null; }
 
         public void Attach(PresentationSceneBinding binding)
@@ -112,7 +140,7 @@ namespace GamePresentation
                 if (controls.gameObject.scene == Scene.gameObject.scene) { manipulation = controls; break; }
             audioRouter = FindAnyObjectByType<AudioManager>();
             gameFlow = FindAnyObjectByType<GameFlowTemplate>();
-            began = forcedRun = pendingBridgeIntroduction = pendingJumpIntroduction = pendingJumpDiscovery = villageSunk = openingReset = jumpAcquired = wallBroken = actorHeld = false;
+            began = forcedRun = pendingBridgeIntroduction = pendingJumpDiscovery = villageSunk = openingReset = jumpAcquired = wallBroken = actorHeld = false;
             pendingRunupEpisode = null; nextRunupHintAt = Time.time + 1f;
             resetTutorialUnlocked = false;
             ItemUnlockManager.SetUnlocked(GameItemId.Cardboard, !V4Mode || Scene.initialEpisode != "village.opening");
@@ -143,14 +171,14 @@ namespace GamePresentation
         public void Detach(PresentationSceneBinding binding)
         {
             if (Scene != binding) return;
-            CancelOpeningRun(); Director.Clear(); Scene = null; body = null; capsule = null; pendingRunupEpisode = null;
+            pendingCliffReply = null; CancelOpeningRun(); Director.Clear(); Scene = null; body = null; capsule = null; pendingRunupEpisode = null;
             storyView.ClearEquipmentNotice(); pickupBarks.Clear();
             inventoryTray.SetActive(false);
         }
         private void OnStateChanged(GameState state)
         {
             if (state == GameState.Playing) PrepareInitialBlack();
-            if (state == GameState.MainMenu) { ResetVillageGlueReview(); CancelOpeningRun(); Director.Clear(); storyView.ClearEquipmentNotice(); pickupBarks.Clear(); began = false; pendingBridgeIntroduction = pendingJumpIntroduction = pendingJumpDiscovery = false; resetTutorialUnlocked = false; shownGuidance.Clear(); shownVillageNudges.Clear(); ItemUnlockManager.SetUnlocked(GameItemId.Cardboard, false); }
+            if (state == GameState.MainMenu) { ResetVillageGlueReview(); CancelOpeningRun(); Director.Clear(); storyView.ClearEquipmentNotice(); pickupBarks.Clear(); began = false; pendingBridgeIntroduction = pendingJumpDiscovery = false; resetTutorialUnlocked = false; shownGuidance.Clear(); shownVillageNudges.Clear(); ItemUnlockManager.SetUnlocked(GameItemId.Cardboard, false); }
             if (state != GameState.Playing && !(state == GameState.Paused && headIsStory)) InterruptBubble();
         }
         private void PrepareInitialBlack()
@@ -173,7 +201,7 @@ namespace GamePresentation
                 began = true;
                 if (V4Mode && !string.IsNullOrEmpty(Scene.initialEpisode)) Director.Enqueue(Scene.initialEpisode);
             }
-            if (V4Mode) TickCheckpointStories();
+            if (V4Mode) { TickLeftCliff(); TickCheckpointStories(); }
             TickRunupTeaching();
             Director.Tick(PresentationDelta);
             TickRunupHint();
@@ -204,12 +232,18 @@ namespace GamePresentation
         }
         private void LateUpdate()
         {
+            RefreshGameplayHud(CanPresent);
+            var mouse = Mouse.current;
+            bool dragging = CanPresent && manipulation && manipulation.IsGrabbing && mouse != null;
+            Vector2 cursor = dragging ? mouse.position.ReadValue() : Vector2.zero;
+            gameplayHudFade.Update(dragging && gameFlow ? gameFlow.GameplayHud : null, cursor);
+            itemTrayFade.Update(dragging ? inventoryTray : null, cursor);
             if (!CanPresent || !Scene.player) return;
             headMinimumRemaining = Mathf.Max(0f, headMinimumRemaining - PresentationDelta);
             if (!Director.Active && !Director.HasPendingEpisodes && !headIsStory && !HeadProtected && pendingBubble != null)
             {
                 var next = pendingBubble; pendingBubble = null;
-                ShowHead(next.text, next.seconds, next.priority, actor: next.actor);
+                ShowHead(next.text, next.seconds, next.priority, actor: next.actor, screenTop: next.screenTop);
             }
             // Gameplay input still works, but cannot erase text before its reading window.
             if (!headIsStory && HeadVisible && Time.frameCount > shownFrame && HadInterruptInput()) InterruptBubble(false);
@@ -218,7 +252,7 @@ namespace GamePresentation
             if (headRemaining <= 0f) { InterruptBubble(); return; }
             Scene.player.HideLegacySpeechForPresentation();
             headView.SetVisible(true);
-            headView.FollowHead(headActor ? headActorCollider : capsule, headActor ? headActor : Scene.player.transform, Scene.levelCamera);
+            headView.FollowHead(headActor ? headActorCollider : capsule, headActor ? headActor : Scene.player.transform, Scene.levelCamera, headAtScreenTop);
             if (headIsStory || useTypewriter)
             {
                 int count = Mathf.FloorToInt(headElapsed * Mathf.Max(1f, charactersPerSecond));
@@ -267,7 +301,9 @@ namespace GamePresentation
             if (rule.once) onceBarks.Add(id);
             bool otherSpeaker = PresentationLibrary.IsSupportingSpeaker(rule.speaker);
             if (otherSpeaker) text = rule.speaker + "：" + text;
-            ShowHead(text, duration, guidance ? 0 : rule.priority, guidance: guidance, actor: otherSpeaker ? location : null); return true;
+            ShowHead(text, duration, guidance ? 0 : rule.priority, guidance: guidance, actor: otherSpeaker ? location : null,
+                screenTop: id == "mill.princess_taunt");
+            return true;
         }
         private string LocationKey(Component source)
         {
@@ -276,7 +312,7 @@ namespace GamePresentation
             for (Transform parent = source.transform.parent; parent; parent = parent.parent) path = parent.name + "/" + path;
             return source.gameObject.scene.path + "/" + path;
         }
-        public void ShowHead(string text, float seconds = 3f, int priority = 10, bool story = false, bool guidance = false, Component actor = null)
+        public void ShowHead(string text, float seconds = 3f, int priority = 10, bool story = false, bool guidance = false, Component actor = null, bool screenTop = false)
         {
             if (!Scene || !Scene.player || string.IsNullOrWhiteSpace(text)) return;
             // Optional instructions never replace gameplay feedback or queue across a story boundary.
@@ -284,11 +320,12 @@ namespace GamePresentation
             if (!story && HeadProtected)
             {
                 if (text != VisibleHeadText && (pendingBubble == null || priority >= pendingBubble.priority))
-                    pendingBubble = new PendingBubble { text = text, seconds = seconds, priority = priority, actor = actor };
+                    pendingBubble = new PendingBubble { text = text, seconds = seconds, priority = priority, actor = actor, screenTop = screenTop };
                 return;
             }
             pendingBubble = null;
             headActor = actor ? actor.transform : null;
+            headAtScreenTop = screenTop;
             headActorCollider = actor ? actor.GetComponent<Collider2D>() : null;
             VisibleHeadText = text; headRemaining = Mathf.Max(story ? 0f : minimumBubbleSeconds, seconds, .1f); headElapsed = 0f;
             headPriority = priority; headIsStory = story; headIsGuidance = guidance; shownFrame = Time.frameCount; shownCharacters = -1;
@@ -400,7 +437,12 @@ namespace GamePresentation
                     if (!flag_taught_runup && string.IsNullOrEmpty(pendingRunupEpisode))
                         pendingRunupEpisode = flag_broken_wall_once ? "field.runup_hint" : "inn.runup_hint";
                     break;
-                case PlayEvent.DominoToppled: PlayBark("field.domino"); break;
+                case PlayEvent.TreeTurnLimit:
+                    if (V4Mode && !Director.HasScheduled("field.domino.complete")) Director.Enqueue("field.domino.hint");
+                    break;
+                case PlayEvent.DominoToppled:
+                    if (V4Mode) Director.Enqueue("field.domino.complete");
+                    break;
                 case PlayEvent.HayStackSeen: PlayBark("mill.hay_bundle"); break;
                 case PlayEvent.TapeConnected:
                     DismissGuidance();
@@ -449,7 +491,9 @@ namespace GamePresentation
         private void UnlockAbilityWithNotice(GameItemId item)
         {
             // Restoration/UI synchronization uses SetUnlocked directly; only a new acquisition shows this notice.
-            if (ItemUnlockManager.Unlock(item)) storyView.ShowEquipmentNotice(item);
+            if (!ItemUnlockManager.Unlock(item)) return;
+            GameEventCenter.RequestSfx(GameplaySfx.AbilityUnlocked);
+            storyView.ShowEquipmentNotice(item);
         }
         private void Checkpoint(Component source)
         {
@@ -464,12 +508,6 @@ namespace GamePresentation
             }
             if (index == 2) PlayBark("bridge_complete");
             if (index == 3) { PlayBark("forest_complete"); RequestJumpDiscovery(); }
-        }
-        private void RequestJumpIntroduction()
-        {
-            if (jumpAcquired || pendingJumpIntroduction || Director.HasScheduled("jump.intro")) return;
-            pendingJumpIntroduction = true;
-            jumpArrivalFrame = Time.frameCount;
         }
         private void RequestJumpDiscovery()
         {
@@ -486,10 +524,18 @@ namespace GamePresentation
                 if (openingReset) Director.Enqueue("village.crossed");
                 Director.Enqueue("bridge.intro");
             }
-            if (pendingJumpIntroduction && Time.frameCount > jumpArrivalFrame)
+            // The six-cell landing spans both sides of the fire. Wait for foot support, even when falling past it.
+            var fires = Scene.checkpoints;
+            if (!jumpAcquired && !Director.HasScheduled("jump.discover") && capsule &&
+                fires != null && fires.Length > 3 && fires[3])
             {
-                pendingJumpIntroduction = false;
-                Director.Enqueue("jump.intro");
+                Vector2 marker = fires[3].Position;
+                var feet = capsule.bounds;
+                float platformCenter = Mathf.Floor(marker.x);
+                bool onLowerPlatform = Mathf.Abs(feet.center.x - platformCenter) <= 3f &&
+                    Mathf.Abs(feet.min.y - marker.y) < .55f && Scene.player.HasFootSupport;
+                if (onLowerPlatform) RequestJumpDiscovery();
+                else return;
             }
             if (pendingJumpDiscovery && Time.frameCount > jumpDiscoveryFrame && !Director.Active && !Director.HasPendingEpisodes)
             {
@@ -507,22 +553,59 @@ namespace GamePresentation
                 // Bridge introduction is owned by checkpoint arrival, never by the earlier region trigger.
                 case "bridge.enter": break;
                 case "forest.enter": if (Scene.includeForest) Director.Enqueue("forest.intro"); break;
-                case "jump.enter": RequestJumpIntroduction(); break;
                 case "inn.approach": Director.Enqueue("inn.approach"); break;
                 case "inn.enter":
                     pickupBarks.Clear();
                     if (UsesCollectionQuest) ((InnQuest)Scene.legacyInnQuest).TryTalk(Scene.player);
                     else Director.Enqueue("inn.intro");
                     break;
-                case "jump.lower": RequestJumpDiscovery(); break;
                 case "inn.exit": if (wallBroken && Scene.player.BreakEnabled) Director.Enqueue("inn.ending"); break;
                 case "elevator.ending": if (source is ElevatorPlatform && library.FindEpisode("mill.approach") == null) Director.Enqueue("game.ending"); break;
                 case "inventory.cardboard": nudgeAt = Mathf.Min(nudgeAt, Time.time + 10f); break;
             }
         }
+        private string pendingCliffReply;
+
+        private bool BelowLeftCliff(Vector2 position)
+        {
+            if (!V4Mode || !Scene.leftCliffSign) return false;
+            Vector2 sign = Scene.leftCliffSign.position;
+            return position.x < sign.x - 1.4f && position.y < sign.y - 2.5f;
+        }
+
+        internal bool BeginLeftCliffFall(PlayerActionController player, Vector2 position)
+        {
+            if (!BelowLeftCliff(position) || Scene.player != player) return false;
+            pendingCliffReply = !Director.HasCompleted("village.left.first") ? "village.left.first" :
+                !Director.HasCompleted("village.left.second") ? "village.left.second" : "village.left.again";
+            InterruptBubble();
+            return true;
+        }
+
+        private void TickLeftCliff()
+        {
+            if (!Scene.leftCliffSign || !body || Scene.player.IsRespawning) return;
+            if (!string.IsNullOrEmpty(pendingCliffReply))
+            {
+                if (Director.Active || Director.HasPendingEpisodes) return;
+                Director.Enqueue(pendingCliffReply);
+                pendingCliffReply = null;
+                return;
+            }
+
+            Vector2 sign = Scene.leftCliffSign.position;
+            Vector2 p = body.position;
+            if (BelowLeftCliff(p)) { Scene.player.Die(); return; }
+
+            if (Director.Active || Director.HasPendingEpisodes || !Director.HasCompleted("village.reunion")) return;
+            if (p.x <= sign.x + 2.9f && p.x > sign.x - 1.4f && !Director.HasScheduled("village.left.sign"))
+                Director.Enqueue("village.left.sign");
+        }
+
         private void TickVillage()
         {
             if (forcedRun) TryCompleteOpeningFall();
+            if (Scene.leftCliffSign && body && body.position.x <= Scene.leftCliffSign.position.x + 8f) return;
             if (!Director.Active && VillageNeedsGlueReview)
             {
                 // Tape can be attached before the stone finishes settling or before its final adjustment.
@@ -627,10 +710,24 @@ namespace GamePresentation
         internal void RefreshVisibility()
         {
             bool live = CanPresent;
-            TooltipManager.SetSuppressed(this, live && Director.Active);
+            TooltipManager.SetSuppressed(this, live && (Director.Active || (manipulation && manipulation.IsGrabbing)));
             storyView.SetPaused(!live);
-            inventoryTray.SetActive(live && !Director.IsEnding && CheckpointResetAvailable);
-            if (gameFlow) gameFlow.SetOpeningHudVisible(CheckpointResetAvailable, PauseMenuAvailable);
+            RefreshGameplayHud(live);
+        }
+
+        private void RefreshGameplayHud(bool live)
+        {
+            bool storyOwnsHud = StoryHidesControls(Scene ? Scene.player : null);
+            bool showUnlockedHud = CheckpointResetAvailable && !storyOwnsHud;
+            bool showInventory = live && showUnlockedHud && !Director.IsEnding;
+            if (inventoryTray.activeSelf != showInventory) inventoryTray.SetActive(showInventory);
+            if (!gameFlow) return;
+
+            // The opening reset tutorial still accepts the on-screen reset button while it waits for R.
+            bool showReset = showUnlockedHud || (CheckpointResetAvailable && Director.ResetOnly);
+            bool showPause = !storyOwnsHud && (CheckpointResetAvailable ||
+                (began && storyView && storyView.blackPanel && !storyView.blackPanel.activeSelf));
+            gameFlow.SetOpeningHudVisible(showReset, showPause);
         }
         internal void Command(string command)
         {
@@ -703,6 +800,7 @@ namespace GamePresentation
         /// <summary>只有开始全新周目时主动调用；R 重置和切换场景不清空全局教学。</summary>
         public void ResetTutorialProgress()
         {
+            pendingCliffReply = null;
             flag_taught_midstop = flag_taught_underfoot_lock = flag_taught_run_lock = flag_taught_stack_launch = false;
             flag_taught_runup = flag_broken_wall_once = runupHintActive = false; pendingRunupEpisode = null;
             onceBarks.Clear(); shownGuidance.Clear(); shownVillageNudges.Clear(); counts.Clear(); cooldowns.Clear();
@@ -716,6 +814,50 @@ namespace GamePresentation
             GameSaving.GameSaveManager.NotifyStoryProgress("tutorial.stack_launch");
         }
         /// <summary>外部切换剧情/编辑器预览取消时，归还输入、重力和相机。</summary>
-        public void CancelCurrentStory() { ResetVillageGlueReview(); CancelOpeningRun(); forcedRun = false; pendingRunupEpisode = null; pendingBridgeIntroduction = pendingJumpIntroduction = pendingJumpDiscovery = false; Director.Clear(); }
+        public void CancelCurrentStory() { ResetVillageGlueReview(); CancelOpeningRun(); forcedRun = false; pendingRunupEpisode = null; pendingBridgeIntroduction = pendingJumpDiscovery = false; Director.Clear(); }
+    }
+    // Fade only the hovered HUD element and preserve alpha set by its owning UI.
+    internal sealed class DragHudFade
+    {
+        private const float DragOpacity = .45f;
+        private CanvasGroup faded;
+        private float baseAlpha, appliedAlpha;
+
+        internal void Update(GameObject root, Vector2 cursor)
+        {
+            var hovered = FindHovered(root, cursor);
+            if (!faded || !hovered || faded.gameObject != hovered.gameObject)
+            {
+                Restore();
+                if (!hovered) return;
+                if (!hovered.TryGetComponent(out faded)) faded = hovered.gameObject.AddComponent<CanvasGroup>();
+                baseAlpha = faded.alpha;
+            }
+            else if (faded.alpha != appliedAlpha) baseAlpha = faded.alpha;
+
+            appliedAlpha = baseAlpha * DragOpacity;
+            faded.alpha = appliedAlpha;
+        }
+
+        internal void Restore()
+        {
+            if (faded && faded.alpha == appliedAlpha) faded.alpha = baseAlpha;
+            faded = null;
+        }
+
+        private static RectTransform FindHovered(GameObject root, Vector2 cursor)
+        {
+            if (!root || !root.activeInHierarchy) return null;
+            var canvas = root.GetComponentInParent<Canvas>();
+            Camera camera = canvas && canvas.rootCanvas.renderMode != RenderMode.ScreenSpaceOverlay
+                ? canvas.rootCanvas.worldCamera : null;
+            for (int i = root.transform.childCount - 1; i >= 0; i--)
+            {
+                if (root.transform.GetChild(i) is not RectTransform child || !child.gameObject.activeInHierarchy) continue;
+                if (child.TryGetComponent<CanvasGroup>(out var visibility) && visibility.alpha <= 0f) continue;
+                if (RectTransformUtility.RectangleContainsScreenPoint(child, cursor, camera)) return child;
+            }
+            return null;
+        }
     }
 }

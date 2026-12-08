@@ -93,6 +93,7 @@ namespace LevelKit
             played = true;
             IsRunning = true;
             elapsed = openingStepDistance = 0f;
+            GameEventCenter.RequestSfx(GameplaySfx.DoorOpenCreak);
             phase = Phase.Fade;
             emergence = emergePoint.position;
             arrival = destination.position;
