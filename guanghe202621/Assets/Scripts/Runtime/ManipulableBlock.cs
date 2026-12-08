@@ -18,6 +18,7 @@ namespace LevelKit
         private float initialRotation;
         private float nextImpactSound;
         internal BlockBoundary Boundary { get; private set; }
+        internal Vector2 InitialPosition => initialPosition;
 
         public Rigidbody2D Body => body ? body : body = GetComponent<Rigidbody2D>();
         public bool CanBeGrabbed => !TryGetComponent<HotelBounceBlock>(out var bounce) || bounce.Kind != HotelBounceBlock.BlockKind.Bed;

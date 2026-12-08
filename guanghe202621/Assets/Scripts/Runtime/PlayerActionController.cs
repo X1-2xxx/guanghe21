@@ -86,8 +86,13 @@ namespace LevelKit
         internal Transform CurrentRoomView => activeCameraRegion ? activeCameraRegion.Center : null;
         internal ElevatorPlatform CurrentElevator { get; set; }
         internal event Action<Vector2> ReturnedToCheckpoint;
-        private Transform movingCamera;
+        private Camera movingCamera;
         private Transform activeCameraCenter;
+        private bool atticCameraSelected;
+        private bool millRoofCameraSelected;
+        internal bool KeepingAtticMidground { get; private set; }
+        internal float RoomCameraSize => roomCameraSize;
+        private float roomCameraSize, cameraStartSize, cameraDestinationSize;
         private Vector3 cameraStart;
         private Vector3 cameraDestination;
         private float cameraDuration;
@@ -142,6 +147,8 @@ namespace LevelKit
 
         private void Awake()
         {
+            var roomView = levelCamera ? levelCamera : Camera.main;
+            if (roomView) roomCameraSize = roomView.orthographicSize;
             body = GetComponent<Rigidbody2D>();
             hitbox = GetComponent<CapsuleCollider2D>();
             if (dialogueBox)
@@ -258,8 +265,18 @@ namespace LevelKit
 
         [SerializeField, InspectorName("免摔区域（世界坐标）")] private Rect safeDropArea;
         private float fallPeak;
-        internal bool HasFootSupport => traversal != null && traversal.StandingOn();
+        internal bool HasFootSupport => MillBattle.HasBladeSupport(this) || (traversal != null && traversal.StandingOn());
         internal bool StandingOn(Collider2D surface) => surface && traversal != null && traversal.StandingOn(surface);
+
+        internal bool CanRideWindmill => reaction == Reaction.None && !IsInConversation && body.simulated &&
+            traversal.CanRideBlade && !LevelGameFlow.BlocksGameplayInput(this, ignoreUiInteraction: true);
+
+        internal void FollowWindmillSupport(Rigidbody2D support, Vector2 velocity, Vector2 normal)
+        {
+            if (CanRideWindmill) traversal.FollowRotatingSupport(support, velocity, normal);
+        }
+
+        internal void LeaveWindmillBlade(Vector2 velocity) => traversal.LeaveBlade(velocity);
 
         internal static bool FellTooFar(ref float peak, float y, bool supported)
         {
@@ -277,11 +294,12 @@ namespace LevelKit
                 hadFlatRunupSupport = false;
                 return;
             }
+            traversal.BeginPhysicsStep();
             MillBattle.UpdateRoofLanding(this);
             Vector2 position = body.position;
             if (IsRespawning || CurrentElevator || !body.simulated || safeDropArea.Contains(position))
                 fallPeak = position.y;
-            else if (FellTooFar(ref fallPeak, position.y, position.y < fallPeak && traversal.StandingOn()))
+            else if (FellTooFar(ref fallPeak, position.y, position.y < fallPeak && HasFootSupport))
             {
                 Die();
                 return;
@@ -310,7 +328,7 @@ namespace LevelKit
             float verticalSpeed = body.linearVelocityY;
             bool descending = verticalSpeed < -.05f ||
                               (Mathf.Abs(verticalSpeed) <= .05f && travel.y < -.05f * deltaTime);
-            SetFallingAnimation(body.simulated && descending && !traversal.StandingOn());
+            SetFallingAnimation(body.simulated && descending && !HasFootSupport);
             RecordRunAnimation();
             traversal.UpdateAirborneState();
             if (traversal.UpdateBedBounce())
@@ -342,7 +360,7 @@ namespace LevelKit
                 float speed = moveSpeed * Mathf.Lerp(1f, runSpeedMultiplier, runSpeedBlend);
                 traversal.Tick(walkDirection, speed, stepHeight, jumpEnabled ? jumpHeight : 0f, deltaTime);
             }
-            else
+            else if (!traversal.KeepBladeMomentumInAir())
                 body.linearVelocityX = 0f;
 
             hadFlatRunupSupport = hasFlatRunupSupport && IsActing && reaction == Reaction.None && !traversal.IsJumping;
@@ -389,7 +407,12 @@ namespace LevelKit
                 }
             }
 
-            if (!GamePresentation.PresentationEvents.CameraOwned) AdvanceCamera(Time.deltaTime);
+            if (!GamePresentation.PresentationEvents.CameraOwned)
+            {
+                float deltaTime = millRoofCameraSelected && GameStateManager.Current == GameState.Playing
+                    ? Time.unscaledDeltaTime : Time.deltaTime;
+                AdvanceCamera(deltaTime);
+            }
         }
 
         private void AdvanceCamera(float deltaTime)
@@ -397,8 +420,15 @@ namespace LevelKit
             if (!movingCamera) return;
             cameraElapsed += CurrentElevator ? deltaTime * 2f : deltaTime;
             float progress = Mathf.Clamp01(cameraElapsed / cameraDuration);
-            movingCamera.position = Vector3.Lerp(cameraStart, cameraDestination, Mathf.SmoothStep(0f, 1f, progress));
-            if (progress >= 1f) movingCamera = null;
+            float blend = Mathf.SmoothStep(0f, 1f, progress);
+            movingCamera.transform.position = Vector3.Lerp(cameraStart, cameraDestination, blend);
+            if (KeepingAtticMidground)
+                movingCamera.orthographicSize = Mathf.Lerp(cameraStartSize, cameraDestinationSize, blend);
+            if (progress >= 1f)
+            {
+                movingCamera = null;
+                KeepingAtticMidground = atticCameraSelected;
+            }
         }
 
         private bool TryGetPointer(Vector2 screenPosition, out Vector2 worldPosition)
@@ -509,9 +539,31 @@ namespace LevelKit
         private void UpdateCameraRegion(Vector2 position, bool snap = false, bool force = false)
         {
             if (!force && (GamePresentation.PresentationEvents.CameraOwned || GamePresentation.PresentationEvents.BlocksInput)) return;
-            var region = CameraRegion.Select(gameObject.scene, CameraRegionBodyBounds(position), snap ? null : activeCameraRegion);
+            var bounds = CameraRegionBodyBounds(position);
+            var region = CameraRegion.Select(gameObject.scene, bounds, snap ? null : activeCameraRegion);
+            if (region) activeCameraRegion = region;
+            var feet = new Vector2(bounds.center.x, bounds.min.y);
+            if (MillBattle.TryGetAtticView(this, feet, out var focus, out float size, out bool roofCloseup))
+            {
+                var view = levelCamera ? levelCamera : Camera.main;
+                if (!view) return;
+                if (roofCloseup) size = roomCameraSize;
+                bool sameDestination = ((Vector2)cameraDestination - focus).sqrMagnitude < .0001f &&
+                    Mathf.Approximately(cameraDestinationSize, size);
+                bool alreadyFramed = Mathf.Approximately(view.orthographicSize, size) &&
+                    ((Vector2)view.transform.position - focus).sqrMagnitude < .0001f;
+                if (!snap && atticCameraSelected && millRoofCameraSelected == roofCloseup &&
+                    (alreadyFramed || (movingCamera && sameDestination))) return;
+                atticCameraSelected = KeepingAtticMidground = true;
+                millRoofCameraSelected = roofCloseup;
+                FrameCamera(view, focus, size, roofCloseup ? .45f : .8f, snap);
+                return;
+            }
+            bool leavingAttic = atticCameraSelected;
+            atticCameraSelected = millRoofCameraSelected = false;
+            if (leavingAttic) activeCameraCenter = null;
+            if (!region && leavingAttic) region = activeCameraRegion;
             if (!region) return; // Gaps retain the last valid view instead of guessing a side of an old gate.
-            activeCameraRegion = region;
             MoveCameraView(region.Center, region.TransitionSeconds, snap);
         }
 
@@ -523,14 +575,27 @@ namespace LevelKit
             var view = levelCamera ? levelCamera : Camera.main;
             if (!view || !center || (!snap && activeCameraCenter == center)) return;
             activeCameraCenter = center;
-            Vector3 destination = new Vector3(center.position.x, center.position.y, view.transform.position.z);
-            if (snap || seconds <= 0f || (view.transform.position - destination).sqrMagnitude < .0001f)
-            { movingCamera = null; view.transform.position = destination; return; }
+            FrameCamera(view, center.position, roomCameraSize, seconds, snap);
+        }
+
+        private void FrameCamera(Camera view, Vector2 focus, float size, float seconds, bool snap)
+        {
+            cameraDestination = new Vector3(focus.x, focus.y, view.transform.position.z);
+            cameraDestinationSize = size > 0f ? size : view.orthographicSize;
+            bool zooming = KeepingAtticMidground && !Mathf.Approximately(view.orthographicSize, cameraDestinationSize);
+            if (snap || seconds <= 0f || (!zooming && (view.transform.position - cameraDestination).sqrMagnitude < .0001f))
+            {
+                movingCamera = null;
+                view.transform.position = cameraDestination;
+                if (KeepingAtticMidground) view.orthographicSize = cameraDestinationSize;
+                KeepingAtticMidground = atticCameraSelected;
+                return;
+            }
             cameraStart = view.transform.position;
-            cameraDestination = destination;
+            cameraStartSize = view.orthographicSize;
             cameraElapsed = 0f;
             cameraDuration = seconds;
-            movingCamera = view.transform;
+            movingCamera = view;
         }
 
         internal void EnterNarrativeCamera(Transform center, float moveSeconds = .8f)
@@ -662,11 +727,20 @@ namespace LevelKit
         {
             var view = levelCamera ? levelCamera : Camera.main;
             position = view ? view.transform.position : Vector3.zero;
+            if (atticCameraSelected)
+            {
+                position = cameraDestination;
+                return true;
+            }
             if (!activeCameraCenter) return false;
             position.x = activeCameraCenter.position.x; position.y = activeCameraCenter.position.y;
             return true;
         }
-        public void FinishPresentationCamera() => movingCamera = null;
+        public void FinishPresentationCamera()
+        {
+            movingCamera = null;
+            if (millRoofCameraSelected) RefreshCameraRegion();
+        }
 
         internal bool BeginConversation()
         {

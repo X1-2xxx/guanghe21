@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
+using UnityEngine.Tilemaps;
 using GamePresentation;
 using GameSaving;
 
@@ -9,13 +11,27 @@ namespace LevelKit
     public sealed class MillBattle : MonoBehaviour, ISaveGameParticipant
     {
         public MillSurface center, roof;
+        [SerializeField, Min(0f), InspectorName("轮毂安全区半径")] float safeZoneRadius;
+        [FormerlySerializedAs("startAtThirdFloorForPlaytest")]
+        [SerializeField, InspectorName("Play Mode 从阁楼测试")] bool startAtAtticForPlaytest;
+        [SerializeField, Min(1f), InspectorName("阁楼玩法镜头正交尺寸")] float atticCameraSize = 7.5f;
+        [SerializeField, InspectorName("阁楼玩法镜头高度偏移")] float atticCameraLift = 2.5f;
+        [SerializeField, Min(.1f), InspectorName("物块归位线距中央平台的高度差")] float atticBlockDepth = 4.7f;
         MillPrincessRide ride;
         PlayerActionController player;
         CapsuleCollider2D actor;
         Rigidbody2D wheel;
         BlockManipulation controls;
         Collider2D[] blades;
-        readonly HashSet<Collider2D> roofLandingIgnoredBlades = new();
+        PhysicsMaterial2D bladeMaterial;
+        readonly HashSet<Collider2D> playerIgnoredBlades = new();
+        PolygonCollider2D ridingBlade;
+        Vector2[] bladePath;
+        float bladeLocalX, bladeSlideSpeed;
+        bool ridingUpperEdge;
+        Collider2D slideOffBlade;
+        float bladeReleaseUntil;
+        const float BladeReleaseSeconds = .2f;
         const float RoofLandingHeightTolerance = .06f;
         const float RoofLandingWidthFraction = .65f;
         Collider2D floor, summit;
@@ -38,6 +54,7 @@ namespace LevelKit
         Vector2 Hub => wheel.position;
         readonly List<Collider2D> shapes = new List<Collider2D>();
         readonly HashSet<Rigidbody2D> carried = new HashSet<Rigidbody2D>();
+        readonly HashSet<Rigidbody2D> blocksInSafeZone = new HashSet<Rigidbody2D>();
         readonly ContactPoint2D[] contacts = new ContactPoint2D[16];
         CameraPerformanceManager storyCamera;
         CameraPerformanceManager exteriorCamera;
@@ -55,7 +72,7 @@ namespace LevelKit
         {
             // Preserve the existing save key and story progress for earlier saves.
             public bool intro, active, won;
-            public bool approach, entryBark, departed, ascentQueued, platformAnnounced, centerAnnounced;
+            public bool approach, entryBark, departed, ascentQueued, platformAnnounced, centerAnnounced, atticViewReached;
             public float angle;
             public string rideState;
         }
@@ -69,6 +86,8 @@ namespace LevelKit
         }
         public void RestoreSaveState(string json)
         {
+            EndBladeRide();
+            RestoreSlideOffBladeCollision();
             RestoreRoofLandingBladeCollisions();
             EndShot(true);
             state = JsonUtility.FromJson<Progress>(json) ?? new Progress();
@@ -99,18 +118,149 @@ namespace LevelKit
             floor = center.GetComponent<Collider2D>();
             summit = roof.GetComponent<Collider2D>();
             blades = System.Array.ConvertAll(ride.Blades, b => b.GetComponent<Collider2D>());
-            foreach (var blade in blades) Ignore(blade, ground, true);
+            RemoveDecorativeAtticCollision();
+            bladeMaterial = new PhysicsMaterial2D("Windmill Blade") { friction = .02f };
+            foreach (var blade in blades)
+            {
+                if (blade) blade.sharedMaterial = bladeMaterial;
+                Ignore(blade, ground, true);
+            }
             nextHint = Time.time + 5f; nextTaunt = Time.time + 12f;
         }
+
+        void Start()
+        {
+            ConfigureAtticBlocks();
+#if UNITY_EDITOR
+            if (!startAtAtticForPlaytest) return;
+            var ui = PresentationRuntime.Instance;
+            var flow = FindAnyObjectByType<GameFlowTemplate>();
+            if (!ui || !ui.Scene || !flow) return;
+            var deck = floor.bounds;
+            var platformCenter = new Vector2(deck.center.x, deck.max.y);
+            Campfire checkpoint = FindAtticCheckpoint(platformCenter);
+            if (!checkpoint)
+            {
+                Debug.LogError("阁楼测试入口需要在中央平台附近放一个已启用的篝火。", this);
+                return;
+            }
+
+            GameSaveManager.UseWindmillPlaytestSaves();
+            FindAnyObjectByType<PlayerOpeningSequence>()?.CompleteForSaveLoad();
+            ui.Scene.initialEpisode = string.Empty;
+            state.approach = state.entryBark = state.intro = state.departed = state.ascentQueued = state.active = true;
+            ride.ResumeBattle();
+            flow.StartGame();
+
+            Vector2 spawn = platformCenter + Vector2.up * .02f;
+            player.RestoreSave(new PlayerSaveData
+            {
+                position = spawn, returnPosition = spawn, facing = -1,
+                checkpoint = "mill.attic", jump = true, shoes = true, cardboard = true
+            }, _ => checkpoint.gameObject);
+#endif
+        }
+
+        void ConfigureAtticBlocks()
+        {
+            var deck = floor.bounds;
+            float reach = 0f;
+            foreach (var blade in blades)
+            {
+                if (!blade) continue;
+                var bounds = blade.bounds;
+                var corner = new Vector2(Mathf.Abs(bounds.center.x - Hub.x) + bounds.extents.x,
+                    Mathf.Abs(bounds.center.y - Hub.y) + bounds.extents.y);
+                reach = Mathf.Max(reach, corner.magnitude);
+            }
+            reach += 1.5f; // Allow room for the block itself to overlap the blade tip.
+            var room = Rect.MinMaxRect(Hub.x - reach, deck.max.y - atticBlockDepth, Hub.x + reach, Hub.y + reach);
+            foreach (var block in center.transform.parent.GetComponentsInChildren<ManipulableBlock>())
+            {
+                Vector2 start = block.InitialPosition;
+                if (start.x < deck.min.x - .5f || start.x > deck.max.x + .5f ||
+                    start.y < deck.max.y - .5f || start.y > deck.max.y + 2.5f) continue;
+                block.Boundary.enabled = true;
+                block.Boundary.SetWindmillRoom(room);
+            }
+        }
+
+#if UNITY_EDITOR
+        Campfire FindAtticCheckpoint(Vector2 platformCenter)
+        {
+            Campfire closest = null;
+            float closestDistanceSquared = 1f;
+            foreach (var fire in Campfire.InScene)
+            {
+                if (!fire || fire.gameObject.scene != gameObject.scene) continue;
+                float distanceSquared = (fire.Position - platformCenter).sqrMagnitude;
+                if (distanceSquared >= closestDistanceSquared) continue;
+                closest = fire;
+                closestDistanceSquared = distanceSquared;
+            }
+            return closest;
+        }
+
+        void OnDrawGizmosSelected()
+        {
+            if (safeZoneRadius <= 0f || !TryGetComponent<MillPrincessRide>(out var millRide) || !millRide.Wheel) return;
+            var color = Gizmos.color;
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireSphere(millRide.Wheel.transform.position, safeZoneRadius);
+            Gizmos.color = color;
+        }
+#endif
+        void RemoveDecorativeAtticCollision()
+        {
+            if (ground is not TilemapCollider2D collider || !ground.TryGetComponent<Tilemap>(out var tiles)) return;
+            // Main's decorative crossbeam and upper walls use the shared Ground tilemap.
+            for (int x = 155; x <= 166; x++)
+                tiles.SetColliderType(new Vector3Int(x, 50, 0), Tile.ColliderType.None);
+            for (int y = 46; y <= 51; y++)
+            {
+                tiles.SetColliderType(new Vector3Int(155, y, 0), Tile.ColliderType.None);
+                tiles.SetColliderType(new Vector3Int(166, y, 0), Tile.ColliderType.None);
+            }
+            collider.ProcessTilemapChanges();
+        }
+
         void OnDestroy()
         {
             if (player) player.ReturnedToCheckpoint -= OnCheckpointReturn;
+            if (bladeMaterial) Destroy(bladeMaterial);
             if (smokeSprite) Destroy(smokeSprite);
             if (smokeTexture) Destroy(smokeTexture);
             if (current == this) current = null;
         }
         public static bool ManagedBlock(Rigidbody2D b) =>
-            current && current.carried.Contains(b);
+            current && current.isActiveAndEnabled && current.gameObject.scene == b.gameObject.scene &&
+            current.controls && current.controls.Linked(b, current.wheel, true);
+
+        internal static bool TryGetAtticView(PlayerActionController actor, Vector2 feet, out Vector2 focus,
+            out float size, out bool roofCloseup)
+        {
+            focus = default;
+            size = 0f;
+            roofCloseup = false;
+            var mill = current;
+            if (!mill || !mill.isActiveAndEnabled || mill.player != actor || !mill.state.active) return false;
+            var roofBounds = mill.summit.bounds;
+            if (mill.state.won && feet.y >= roofBounds.max.y - .25f && feet.y <= roofBounds.max.y + 1.5f &&
+                feet.x >= roofBounds.min.x - .6f && feet.x <= roofBounds.max.x + .6f)
+            {
+                roofCloseup = true;
+                focus = new Vector2(roofBounds.center.x, roofBounds.max.y + 1.25f);
+                return true;
+            }
+            if (actor.StandingOn(mill.floor)) mill.state.atticViewReached = true;
+            float focusHeight = mill.floor.bounds.max.y + mill.atticCameraLift;
+            float bottomInView = focusHeight - mill.atticCameraSize;
+            if (!mill.state.atticViewReached || feet.y < bottomInView ||
+                Mathf.Abs(feet.x - mill.Hub.x) > 13f) return false;
+            focus = new Vector2(mill.Hub.x, focusHeight);
+            size = mill.atticCameraSize;
+            return true;
+        }
 
         internal static bool AwaitingLanding(Campfire fire) =>
             current && current.ride && current.ride.WaitingForLanding && current.ride.Third == fire;
@@ -132,6 +282,13 @@ namespace LevelKit
             if (a && b && a.enabled && b.enabled && Physics2D.GetIgnoreCollision(a,b)!=ignore)
                 Physics2D.IgnoreCollision(a,b,ignore);
         }
+
+        bool InSafeZone(Vector2 position) =>
+            safeZoneRadius > 0f && (position - Hub).sqrMagnitude <= safeZoneRadius * safeZoneRadius;
+
+        internal static bool BladeTapeHidden(Collider2D target, Vector2 point) =>
+            current && current.isActiveAndEnabled && target.attachedRigidbody == current.wheel &&
+            target.TryGetComponent<MillSurface>(out var surface) && surface.blade && current.InSafeZone(point);
         void Update()
         {
             AdvanceSmoke();
@@ -187,6 +344,7 @@ namespace LevelKit
             state.won=ride.Finished=true;
             wheel.angularVelocity=0;
             player.StopForPresentation();
+            player.RefreshCameraRegion();
             if (captureClip && FindAnyObjectByType<AudioManager>() is AudioManager audio) audio.PlaySfx(captureClip);
             else GameEventCenter.RequestSfx(GameplaySfx.PhysicsBlockAttach);
             BeginSmoke();
@@ -353,6 +511,7 @@ namespace LevelKit
 
         bool StandingOnBlade()
         {
+            if (ridingBlade) return true;
             int count = actor.GetContacts(contacts);
             for (int i = 0; i < count; i++)
             {
@@ -368,49 +527,72 @@ namespace LevelKit
             if (current && current.isActiveAndEnabled && current.player == actor) current.UpdateRoofLanding();
         }
 
+        internal static bool HasBladeSupport(PlayerActionController actor) =>
+            current && current.isActiveAndEnabled && current.player == actor && current.ridingBlade;
+
         void UpdateRoofLanding()
         {
+            if (ridingBlade && (player.IsActing || !player.CanRideWindmill)) EndBladeRide();
+            if (slideOffBlade && Time.fixedTime >= bladeReleaseUntil &&
+                (!slideOffBlade.enabled || !actor.enabled || !actor.Distance(slideOffBlade).isOverlapped))
+                RestoreSlideOffBladeCollision();
+
             if (!ride.PrincessReachedRoof || !summit || !summit.enabled || !actor.enabled || player.IsRespawning)
             {
                 RestoreRoofLandingBladeCollisions();
                 return;
             }
 
-            var platform = summit.bounds;
             var playerBounds = actor.bounds;
-            float distanceFromCenter = Mathf.Abs(playerBounds.center.x - platform.center.x);
-            if (distanceFromCenter > platform.extents.x * RoofLandingWidthFraction ||
-                playerBounds.min.y < platform.max.y - RoofLandingHeightTolerance)
+            var feet = new Vector2(playerBounds.center.x, playerBounds.min.y);
+            if (!state.won && BladeShouldYield(feet))
             {
-                RestoreRoofLandingBladeCollisions();
-                return;
-            }
-
-            if (!state.won && !player.StandingOn(summit))
-            {
+                EndBladeRide();
                 foreach (var blade in blades)
-                    if (blade && blade.enabled && !Physics2D.GetIgnoreCollision(actor, blade))
-                    {
-                        Physics2D.IgnoreCollision(actor, blade, true);
-                        roofLandingIgnoredBlades.Add(blade);
-                    }
+                {
+                    if (!blade || !blade.enabled) continue;
+                    Ignore(actor, blade, true);
+                    playerIgnoredBlades.Add(blade);
+                }
                 return;
             }
 
-            // Let a blade clear the capsule before restoring contacts on the ridge.
-            foreach (var blade in roofLandingIgnoredBlades)
+            // Let a blade clear the capsule before restoring contacts.
+            foreach (var blade in playerIgnoredBlades)
                 if (blade && blade.enabled && actor.Distance(blade).isOverlapped) return;
             RestoreRoofLandingBladeCollisions();
         }
 
+        bool BladeShouldYield(Vector2 feet)
+        {
+            var deck = floor.bounds;
+            bool atCenterPlatform = floor.enabled &&
+                feet.x + actor.bounds.extents.x > deck.min.x && feet.x - actor.bounds.extents.x < deck.max.x &&
+                feet.y >= deck.max.y - .06f && feet.y <= deck.max.y + .15f;
+            var platform = summit.bounds;
+            bool approachingRoof = summit.enabled &&
+                Mathf.Abs(feet.x - platform.center.x) <= platform.extents.x * RoofLandingWidthFraction &&
+                feet.y >= platform.max.y - RoofLandingHeightTolerance;
+            return atCenterPlatform || InSafeZone(feet) || (approachingRoof && !player.StandingOn(summit));
+        }
+
         void RestoreRoofLandingBladeCollisions()
         {
-            foreach (var blade in roofLandingIgnoredBlades) Ignore(actor, blade, false);
-            roofLandingIgnoredBlades.Clear();
+            foreach (var blade in playerIgnoredBlades)
+                if (blade != slideOffBlade && blade != ridingBlade) Ignore(actor, blade, false);
+            playerIgnoredBlades.Clear();
+        }
+
+        void RestoreSlideOffBladeCollision()
+        {
+            if (slideOffBlade && !playerIgnoredBlades.Contains(slideOffBlade)) Ignore(actor, slideOffBlade, false);
+            slideOffBlade = null;
         }
 
         void OnCheckpointReturn(Vector2 position)
         {
+            EndBladeRide();
+            RestoreSlideOffBladeCollision();
             RestoreRoofLandingBladeCollisions();
             if (state.active && !state.won && hadLaunchAttempt) pendingFall = true;
             hadLaunchAttempt = false; wasOnBlade = pendingBlade = false;
@@ -452,7 +634,8 @@ namespace LevelKit
 
         void AdvanceSmoke()
         {
-            if (smokePuffs == null || !smokePuffs[0].gameObject.activeSelf || GameStateManager.Current != GameState.Playing) return;
+            if (smokePuffs == null || smokePuffs.Length == 0 || !smokePuffs[0].gameObject.activeSelf ||
+                GameStateManager.Current != GameState.Playing) return;
             smokeElapsed += Time.unscaledDeltaTime;
             float progress = Mathf.Clamp01(smokeElapsed / 1.2f);
             for (int i = 0; i < smokePuffs.Length; i++)
@@ -475,8 +658,12 @@ namespace LevelKit
 
         void FixedUpdate()
         {
-            if (GameStateManager.Current!=GameState.Playing || state.won) return;
-            if (!state.active || player.IsRespawning) return;
+            if (GameStateManager.Current != GameState.Playing) return;
+            if (state.won || !state.active || player.IsRespawning)
+            {
+                EndBladeRide();
+                return;
+            }
             // Preserve normal attachments to the rotating wheel. No combat timer,
             // generated obstacles, forced detach or scripted knockback.
             foreach (var block in ManipulableBlock.ActiveBlocks)
@@ -484,8 +671,14 @@ namespace LevelKit
                 if (!block || !block.Body.simulated || block.Body.bodyType != RigidbodyType2D.Dynamic) continue;
                 var body = block.Body;
                 bool attached = controls.Linked(body, wheel, true);
+                bool wasAttached = carried.Contains(body);
+                bool safe = InSafeZone(body.worldCenterOfMass);
+                bool wasSafe = blocksInSafeZone.Contains(body);
                 if (attached) carried.Add(body);
-                else if (!carried.Remove(body)) continue;
+                else carried.Remove(body);
+                if (safe) blocksInSafeZone.Add(body);
+                else blocksInSafeZone.Remove(body);
+                if (!attached && !wasAttached && !safe && !wasSafe) continue;
                 body.GetAttachedColliders(shapes);
                 foreach (var shape in shapes)
                 {
@@ -493,8 +686,133 @@ namespace LevelKit
                     Ignore(shape, ground, attached);
                     Ignore(shape, floor, attached);
                     Ignore(shape, summit, attached);
-                    foreach (var blade in blades) Ignore(shape, blade, attached);
+                    foreach (var blade in blades) Ignore(shape, blade, attached || safe);
                 }
+            }
+            FollowBladeSupport();
+        }
+
+        void FollowBladeSupport()
+        {
+            int count = actor.GetContacts(contacts);
+            ContactPoint2D support = default;
+            Collider2D surface = null;
+            var bounds = actor.bounds;
+            for (int i = 0; i < count; i++)
+            {
+                var hit = contacts[i];
+                if (!hit.enabled || hit.normal.y <= .35f || hit.point.y >= bounds.center.y) continue;
+                var other = hit.collider == actor ? hit.otherCollider : hit.collider;
+                if (!other || Physics2D.GetIgnoreCollision(actor, other)) continue;
+                // Let fixed floors take over immediately when stepping off the wheel.
+                if (other.attachedRigidbody != wheel && ridingBlade) EndBladeRide();
+                if (other == floor || other == summit || other == ground) return;
+                if (other.attachedRigidbody != wheel && !carried.Contains(other.attachedRigidbody)) continue;
+                if (surface && support.normal.y >= hit.normal.y) continue;
+                surface = other;
+                support = hit;
+            }
+            if (ridingBlade)
+            {
+                AdvanceBladeRide();
+                return;
+            }
+            if (!surface) return;
+
+            var supportBody = surface.attachedRigidbody;
+            bool bareBlade = supportBody == wheel;
+            Vector2 velocity = bareBlade
+                ? ride.BladePointVelocity(new Vector2(bounds.center.x, bounds.min.y))
+                : supportBody.GetPointVelocity(support.point);
+            if (bareBlade && surface is PolygonCollider2D blade && !player.IsActing && player.CanRideWindmill &&
+                Vector2.Dot(actor.attachedRigidbody.linearVelocity - velocity, support.normal) < 1f)
+            {
+                ridingBlade = blade;
+                bladePath = blade.GetPath(0);
+                bladeLocalX = blade.transform.InverseTransformPoint(support.point).x - blade.offset.x;
+                ridingUpperEdge = Vector2.Dot(blade.transform.up, support.normal) > 0f;
+                bladeSlideSpeed = 0f;
+                Ignore(actor, ridingBlade, true);
+                AdvanceBladeRide();
+                return;
+            }
+            player.FollowWindmillSupport(supportBody, velocity, support.normal);
+        }
+
+        void AdvanceBladeRide()
+        {
+            if (!ridingBlade.enabled || !player.CanRideWindmill ||
+                !SampleBladeEdge(bladeLocalX, out var edge, out var tangent))
+            {
+                EndBladeRide();
+                return;
+            }
+            float dt = Time.fixedDeltaTime;
+            var body = actor.attachedRigidbody;
+            bladeSlideSpeed += Vector2.Dot(Physics2D.gravity * body.gravityScale, tangent) * dt;
+            var nextLocalX = bladeLocalX +
+                ridingBlade.transform.InverseTransformVector(tangent * (bladeSlideSpeed * dt)).x;
+            if (!SampleBladeEdge(nextLocalX, out var nextSurfacePoint, out var nextSurfaceTangent))
+            {
+                EndBladeRide(tangent * bladeSlideSpeed, falling: true);
+                return;
+            }
+
+            var nextEdge = nextSurfacePoint + ride.BladePointVelocity(nextSurfacePoint) * dt;
+            var tangentPoint = nextSurfacePoint + nextSurfaceTangent;
+            var nextTangent = tangentPoint + ride.BladePointVelocity(tangentPoint) * dt - nextEdge;
+            nextTangent.Normalize();
+            var normal = new Vector2(-nextTangent.y, nextTangent.x) * (ridingUpperEdge ? 1f : -1f);
+            if (normal.y <= .15f || BladeShouldYield(nextEdge))
+            {
+                EndBladeRide(nextTangent * bladeSlideSpeed, falling: true);
+                return;
+            }
+
+            // The contact follows the blade in local space, while the capsule stays upright.
+            var bounds = actor.bounds;
+            var radius = bounds.extents.x;
+            var center = nextEdge + normal * (radius + .008f) + Vector2.up * (bounds.extents.y - radius);
+            body.MovePosition(center + (body.position - (Vector2)bounds.center));
+            bladeLocalX = nextLocalX;
+        }
+
+        bool SampleBladeEdge(float localX, out Vector2 point, out Vector2 tangent)
+        {
+            point = default;
+            tangent = default;
+            float best = ridingUpperEdge ? float.NegativeInfinity : float.PositiveInfinity;
+            var frame = ridingBlade.transform;
+            for (int i = 0; i < bladePath.Length; i++)
+            {
+                Vector2 a = bladePath[i], b = bladePath[(i + 1) % bladePath.Length];
+                if (localX < Mathf.Min(a.x, b.x) || localX > Mathf.Max(a.x, b.x) || Mathf.Approximately(a.x, b.x))
+                    continue;
+                float y = Mathf.Lerp(a.y, b.y, (localX - a.x) / (b.x - a.x));
+                if (ridingUpperEdge ? y <= best : y >= best) continue;
+                best = y;
+                point = frame.TransformPoint(new Vector2(localX, y) + ridingBlade.offset);
+                tangent = ((Vector2)frame.TransformVector(b.x > a.x ? b - a : a - b)).normalized;
+            }
+            return tangent != Vector2.zero;
+        }
+
+        void EndBladeRide(Vector2 velocity = default, bool falling = false)
+        {
+            if (!ridingBlade) return;
+            var blade = ridingBlade;
+            ridingBlade = null;
+            bladePath = null;
+            if (falling)
+            {
+                RestoreSlideOffBladeCollision();
+                slideOffBlade = blade;
+                bladeReleaseUntil = Time.fixedTime + BladeReleaseSeconds;
+                player.LeaveWindmillBlade(velocity);
+            }
+            else if (!playerIgnoredBlades.Contains(blade))
+            {
+                Ignore(actor, blade, false);
             }
         }
 
@@ -507,6 +825,8 @@ namespace LevelKit
 
         void OnDisable()
         {
+            EndBladeRide();
+            RestoreSlideOffBladeCollision();
             RestoreRoofLandingBladeCollisions();
             RestoreExteriorPrincess(false);
             EndShot(true);

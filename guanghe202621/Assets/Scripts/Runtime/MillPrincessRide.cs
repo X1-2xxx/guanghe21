@@ -52,6 +52,14 @@ namespace LevelKit
         internal Transform Roof => roofDismount;
         internal PlatformEffector2D[] Blades => bladeSurfaces;
         internal bool Finished;
+        private float fixedRotationStep;
+
+        internal Vector2 BladePointVelocity(Vector2 point)
+        {
+            Vector2 radius = point - rotorBody.position;
+            Vector2 nextRadius = Quaternion.Euler(0f, 0f, fixedRotationStep) * radius;
+            return (nextRadius - radius) / Time.fixedDeltaTime;
+        }
         internal void RestoreAwaitingDialogue() => phase = Phase.AwaitingDialogue;
         internal void ResumeBattle()
         {
@@ -135,6 +143,7 @@ namespace LevelKit
 
         private void FixedUpdate()
         {
+            fixedRotationStep = 0f;
             if (!DialoguePausesWorld) AdvanceRotor(Time.fixedDeltaTime, false);
         }
 
@@ -172,7 +181,14 @@ namespace LevelKit
         }
 
         private void ApplyRotation(float angle, bool immediate)
-        { if (immediate) rotorBody.rotation = angle; else rotorBody.MoveRotation(angle); }
+        {
+            if (immediate) rotorBody.rotation = angle;
+            else
+            {
+                fixedRotationStep = Mathf.DeltaAngle(rotorBody.rotation, angle);
+                rotorBody.MoveRotation(angle);
+            }
+        }
 
         private void AlignSurfaces(float turn)
         {
@@ -182,7 +198,9 @@ namespace LevelKit
                 if (!surface) continue;
                 // The upward-facing side changes when a blade rotates past vertical.
                 float angle = (surface.transform.eulerAngles.z + turn) * Mathf.Deg2Rad;
-                surface.rotationalOffset = Mathf.Cos(angle) < 0f ? 180f : 0f;
+                float offset = Mathf.Cos(angle) < 0f ? 180f : 0f;
+                // Reassigning the effector clears its contacts, even when the angle is unchanged.
+                if (surface.rotationalOffset != offset) surface.rotationalOffset = offset;
             }
         }
 

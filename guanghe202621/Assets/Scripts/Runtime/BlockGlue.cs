@@ -155,11 +155,9 @@ namespace LevelKit
                 foreach (var target in nearby)
                 {
                     if (!CanConnectTo(target)) continue;
-                    var distance = source.Distance(target);
-                    if (!distance.isValid || distance.distance > GlueDistance || distance.distance < -MaxOverlap) continue;
-                    Vector2 point = (distance.pointA + distance.pointB) * 0.5f;
-                    float score = Mathf.Max(0f, distance.distance) + Vector2.Distance(point, cursor) * 0.015f;
-                    if (score >= bestScore || !IsTapeInView(view, point)) continue;
+                    if (!TryTapeContact(source, target, view, out Vector2 point, out float separation)) continue;
+                    float score = Mathf.Max(0f, separation) + Vector2.Distance(point, cursor) * 0.015f;
+                    if (score >= bestScore) continue;
                     bestScore = score;
                     bestSource = source;
                     bestTarget = target;
@@ -195,7 +193,8 @@ namespace LevelKit
         public bool ConnectCandidate(Camera view, bool requireSteady)
         {
             if (!ItemUnlockManager.IsUnlocked(GameItemId.Cardboard) || !candidateSource || !candidateTarget ||
-                (requireSteady && !IsReady) || !IsTapeInView(view, candidatePoint)) return false;
+                (requireSteady && !IsReady) ||
+                !TryTapeContact(candidateSource, candidateTarget, view, out candidatePoint, out _)) return false;
 
             var source = candidateSource;
             var target = candidateTarget;
@@ -315,6 +314,16 @@ namespace LevelKit
 
         private static bool IsSolid(Collider2D collider) =>
             collider && collider.isActiveAndEnabled && !collider.isTrigger;
+
+        private bool TryTapeContact(Collider2D source, Collider2D target, Camera view, out Vector2 point, out float separation)
+        {
+            var distance = source.Distance(target);
+            point = (distance.pointA + distance.pointB) * .5f;
+            separation = distance.distance;
+            return distance.isValid && separation <= GlueDistance && separation >= -MaxOverlap &&
+                !MillBattle.BladeTapeHidden(target, distance.pointB) && !MillBattle.BladeTapeHidden(target, point) &&
+                IsTapeInView(view, point);
+        }
 
         private static Vector2 WorldToBody(Rigidbody2D body, Vector2 point)
         {

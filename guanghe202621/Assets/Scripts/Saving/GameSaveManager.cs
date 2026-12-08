@@ -21,6 +21,19 @@ namespace GameSaving
         public bool CanSaveNow => sessionActive && !IsLoading && bridge != null && bridge.CanCapture &&
             (GameStateManager.Current == GameState.Playing || GameStateManager.Current == GameState.Paused);
         public string SaveDirectory => store.DirectoryPath;
+        [SerializeField, HideInInspector] private bool windmillPlaytestSession;
+#if UNITY_EDITOR
+        private static bool windmillPlaytest;
+
+        internal static void UseWindmillPlaytestSaves()
+        {
+            windmillPlaytest = true;
+            EnsureCreated();
+            Instance.windmillPlaytestSession = true;
+            Instance.store = Instance.CreateStore();
+            Instance.SlotsChanged?.Invoke();
+        }
+#endif
 
         private SaveGameStore store;
         private SaveSceneBridge bridge;
@@ -31,7 +44,23 @@ namespace GameSaving
         private Coroutine bindingRoutine;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() { Instance = null; IsLoading = false; }
+        private static void ResetStatics()
+        {
+            Instance = null;
+            IsLoading = false;
+#if UNITY_EDITOR
+            windmillPlaytest = false;
+#endif
+        }
+
+        private SaveGameStore CreateStore()
+        {
+#if UNITY_EDITOR
+            if (windmillPlaytest || windmillPlaytestSession)
+                return new SaveGameStore(Path.Combine(Application.temporaryCachePath, "WindmillPlaytestSaves"));
+#endif
+            return new SaveGameStore(Path.Combine(Application.persistentDataPath, "StorySaves"));
+        }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Bootstrap()
         {
@@ -44,13 +73,13 @@ namespace GameSaving
         {
             if (Instance && Instance != this) { Destroy(gameObject); return; }
             Instance = this; DontDestroyOnLoad(gameObject);
-            store = new SaveGameStore(Path.Combine(Application.persistentDataPath, "StorySaves"));
+            store = CreateStore();
         }
         private void OnEnable()
         {
             // 编辑器运行中重新编译后，接回现有数据管理器与场景，不重复创建。
             if (!Instance) Instance = this;
-            store ??= new SaveGameStore(Path.Combine(Application.persistentDataPath, "StorySaves"));
+            store ??= CreateStore();
             SceneManager.sceneLoaded += SceneLoaded;
             GameEventCenter.StateChanged += StateChanged;
             ItemUnlockManager.UnlockStateChanged += ItemChanged;
