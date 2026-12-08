@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Tutorial_2D_Outline
+  m_Shader: {fileID: 4800000, guid: f35a6b2e11c84b6097ec8b1ca915847c, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _DASHENABLED_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _AlphaTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MainTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OuterDistanceTex:
+        m_Texture: {fileID: 2800000, guid: 8580d4a4c9254cfcbe79b3af65955e36, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _OuterNoiseTex:
+        m_Texture: {fileID: 2800000, guid: b88e86d23a5e46b4c83746319e4d46cf, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _DashCount: 15.1
+    - _DashDuty: 0.75
+    - _DashEnabled: 1
+    - _DashSoftness: 0.046
+    - _DashSpeed: 0.09
+    - _DistanceRange: 56
+    - _EnableExternalAlpha: 0
+    - _OuterInwardExtend: 0.4
+    - _OuterNoiseOffsetX: -0.36
+    - _OuterNoiseOffsetY: 0
+    - _OuterNoiseScale: 1.9
+    - _OuterNoiseStrength: 0
+    - _OuterOffset: 9.1
+    - _OuterRoughness: 1.4
+    - _OuterWidth: 9.4
+    - _TraceBrightness: 0
+    - _TraceLength: 0.01
+    - _TraceSoftness: 0.002
+    - _TraceSpeed: 0
+    - _TraceStart: 0
+    - _Width: 0
+    - _ZWrite: 0
+    m_Colors:
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
+    - _EdgeColor: {r: 2.1389217, g: 2.1389217, b: 2.1389217, a: 1}
+    - _OuterColor: {r: 1, g: 0.9855963, b: 0.8459119, a: 1}
+    - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
