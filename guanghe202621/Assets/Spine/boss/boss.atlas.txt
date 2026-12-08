@@ -1,0 +1,14 @@
+boss.png
+size:1540,1208
+filter:Linear,Linear
+pma:true
+desk
+bounds:2,2,1536,691
+offsets:1,1,1538,693
+hand
+bounds:2,983,242,223
+offsets:2,1,245,225
+woman
+bounds:246,695,511,1158
+offsets:1,1,513,1160
+rotate:90
