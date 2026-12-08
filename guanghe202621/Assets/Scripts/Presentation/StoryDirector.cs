@@ -96,6 +96,23 @@ namespace GamePresentation
             else if (step.kind == StoryStepKind.FadeOut)
             { remaining -= delta; host.storyView.FadeBlack(Mathf.Clamp01(remaining / Mathf.Max(0.1f, step.seconds))); if (remaining <= 0f) Enter(step.next); }
         }
+        internal bool TrySkipOpeningText(bool clicked)
+        {
+            if (EpisodeId != "village.opening" || step == null || deferredNext ||
+                Time.frameCount <= enteredFrame || !host.CanPresent) return false;
+
+            if (clicked && step.kind == StoryStepKind.HeadBubble)
+            {
+                // Show the next step after this click so it cannot also select a choice.
+                deferredNext = true;
+                return true;
+            }
+
+            if (step.kind != StoryStepKind.BlackTitle && step.kind != StoryStepKind.SkySubtitle) return false;
+
+            Enter(step.next);
+            return true;
+        }
         public void Advance()
         {
             if (!Active || step == null || deferredNext || Time.frameCount <= enteredFrame || !host.CanPresent) return;

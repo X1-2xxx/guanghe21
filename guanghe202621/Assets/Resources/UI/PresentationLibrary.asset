@@ -98,6 +98,47 @@ MonoBehaviour:
     image: {fileID: 2094253689217199315, guid: f77c23b940f469b4a8781b400f070d76, type: 3}
   credits: 
   barks:
+  - id: tutorial.air_stop_success
+    speaker: "\u5802\u5409\u8BC3\u5FB7"
+    lines:
+    - "\u8BF6\uFF1F\uFF01\u5728\u534A\u7A7A\u4E2D\u4E5F\u80FD\u76F4\u63A5\u53EB\u505C\u543E\u5417\uFF1F\uFF01\u5E72\u5F97\u597D\uFF0C\u6851\u4E18\uFF01"
+    repeat: []
+    brief: []
+    duration: 5
+    cooldown: 0
+    priority: 1001
+    once: 1
+  - id: village.left.again
+    speaker: "\u5802\u5409\u8BC3\u5FB7"
+    lines:
+    - "\u2026\u2026\u6C5D\u662F\u6545\u610F\u7684\u5427\uFF1F"
+    - "\u8FD8\u8DF3\uFF1F\u90A3\u724C\u5B50\u5199\u4EC0\u4E48\u6C5D\u90FD\u4FE1\u5417\uFF01"
+    repeat: []
+    brief: []
+    duration: 3
+    cooldown: 0
+    priority: 25
+    once: 0
+  - id: inn.air_stop
+    speaker: "\u5802\u5409\u8BC3\u5FB7"
+    lines:
+    - "\u6389\u4E0B\u6765\u4E86\u2026\u2026\u543E\u5728\u534A\u7A7A\u4E2D\u4E5F\u80FD\u5F80\u524D\u8DD1\u3002\u6851\u4E18\uFF0C\u6C5D\u6709\u6CA1\u6709\u8BD5\u8FC7\u5728\u7A7A\u4E2D\u6309\u7A7A\u683C\u53EB\u505C\u543E\uFF1F"
+    repeat: []
+    brief: []
+    duration: 6
+    cooldown: 0
+    priority: 10
+    once: 1
+  - id: mill.air_stop
+    speaker: "\u5802\u5409\u8BC3\u5FB7"
+    lines:
+    - "\u8BDD\u8BF4\uFF0C\u6851\u4E18\uFF0C\u6C5D\u6709\u6CA1\u6709\u8BD5\u8FC7\u5728\u7A7A\u4E2D\u6309\u7A7A\u683C\uFF1F"
+    repeat: []
+    brief: []
+    duration: 4
+    cooldown: 0
+    priority: 10
+    once: 1
   - id: teach_midstop_space
     speaker: 
     lines:
@@ -4329,10 +4370,10 @@ MonoBehaviour:
       expression: 19
       innkeeperExpression: 0
       princessExpression: 0
-      text: "\u6851\u4E18\uFF0C\u543E\u770B\u6E05\u4E86\u3002\u5E95\u4E0B\u6CA1\u6709\u5B9D\u7BB1\u3002"
+      text: "\u2026\u2026\u75DB\u75DB\u75DB\u3002"
       next: fire
-      alternate: 
-      argument: 
+      alternate:
+      argument:
       showHeadWhileWaiting: 0
       autoAdvance: 0
       hidePreviousDialogue: 0
@@ -4345,10 +4386,42 @@ MonoBehaviour:
       expression: 12
       innkeeperExpression: 0
       princessExpression: 0
-      text: "\u5012\u662F\u6709\u6761\u8FD1\u8DEF\uFF0C\u76F4\u901A\u8FD9\u5806\u7BDD\u706B\u3002"
-      next: 
-      alternate: 
-      argument: 
+      text: "\u8FD8\u4EE5\u4E3A\u6709\u4EC0\u4E48\u597D\u4E1C\u897F\uFF0C\u7ED3\u679C\u600E\u4E48\u4EC0\u4E48\u4E5F\u6CA1\u6709\u76F4\u63A5\u56DE\u6765\u4E86\u554A\uFF1F\uFF01"
+      next: sign
+      alternate:
+      argument:
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      hideSupportingPortrait: 0
+      seconds: 3
+      choices: []
+    - id: sign
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 5
+      innkeeperExpression: 0
+      princessExpression: 0
+      text: "\u8C01\u5728\u8DEF\u8FB9\u7ACB\u7684\u8FD9\u79CD\u9A97\u4EBA\u7684\u724C\u5B50\u554A\u2026\u2026"
+      next: warning
+      alternate:
+      argument:
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      hideSupportingPortrait: 0
+      seconds: 3
+      choices: []
+    - id: warning
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 0
+      innkeeperExpression: 0
+      princessExpression: 0
+      text: "\u770B\u6765\u5DE6\u8FB9\u8D70\u4E0D\u901A\uFF0C\u522B\u518D\u9760\u8FD1\u90A3\u8FB9\u4E86\uFF01"
+      next:
+      alternate:
+      argument:
       showHeadWhileWaiting: 0
       autoAdvance: 0
       hidePreviousDialogue: 0

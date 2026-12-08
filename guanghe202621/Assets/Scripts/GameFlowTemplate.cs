@@ -44,6 +44,9 @@ public sealed class GameFlowTemplate : MonoBehaviour
     [SerializeField, InspectorName("游戏关卡场景名")] private string gameplaySceneName = "";
     [SerializeField, InspectorName("主菜单中冻结当前关卡")]
     private bool freezeGameplayInMainMenu;
+#if UNITY_EDITOR
+    [SerializeField, InspectorName("Play Mode 从村庄出生点测试")] private bool startAtVillageForPlaytest;
+#endif
 
     public int LastUiInteractionFrame { get; private set; } = -1;
     public bool HasOpenGameplayModal => GameSaving.SaveGamePanel.AnyOpen || IsVisible(dialoguePanel) || IsVisible(mainConfirmationPanel) ||
@@ -288,7 +291,11 @@ public sealed class GameFlowTemplate : MonoBehaviour
         var startMenuController = mainMenu.GetComponent<StartMenuController>();
         Bind(mainMenu, "StartButton", () =>
         {
-            if (GameSaving.GameSaveManager.Instance is { } saves && saves.HasPlayableSave())
+            bool offerSaves = true;
+#if UNITY_EDITOR
+            offerSaves = !startAtVillageForPlaytest;
+#endif
+            if (offerSaves && GameSaving.GameSaveManager.Instance is { } saves && saves.HasPlayableSave())
             {
                 OpenDepartureSavePanel();
                 return;
@@ -405,9 +412,35 @@ public sealed class GameFlowTemplate : MonoBehaviour
         pausePanel.SetActive(false);
         Time.timeScale = 1f;
         Canvas.ForceUpdateCanvases();
+#if UNITY_EDITOR
+        if (startAtVillageForPlaytest && !GameSaving.GameSaveManager.IsLoading) PrepareVillagePlaytest();
+#endif
         ChangeState(GameState.Playing);
         audioManager.PlayGameplayMusic();
     }
+
+#if UNITY_EDITOR
+    private void PrepareVillagePlaytest()
+    {
+        var runtime = GamePresentation.PresentationRuntime.Instance;
+        var scene = runtime ? runtime.Scene : null;
+        if (!scene || !scene.player || scene.checkpoints == null || scene.checkpoints.Length == 0 || !scene.checkpoints[0])
+            return;
+
+        var spawn = scene.checkpoints[0];
+        GameSaving.GameSaveManager.UseVillagePlaytestSaves();
+        scene.initialEpisode = string.Empty;
+        foreach (var root in scene.gameObject.scene.GetRootGameObjects())
+            foreach (var opening in root.GetComponentsInChildren<LevelKit.PlayerOpeningSequence>(true))
+                opening.CompleteForSaveLoad();
+
+        Vector2 position = spawn.Position + Vector2.up * .02f;
+        scene.player.RestoreSave(new GameSaving.PlayerSaveData
+        {
+            position = position, returnPosition = position, facing = -1, checkpoint = "village.spawn"
+        }, _ => spawn.gameObject);
+    }
+#endif
 
     private static void ActivateUiCanvas(GameObject panel)
     {

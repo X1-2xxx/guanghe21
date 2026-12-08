@@ -40,6 +40,13 @@ namespace GameSaving
         /// <summary>场景 UI 的备用入口，兼容编辑器在运行中加入存档组件的情况。</summary>
         public static void EnsureCreated()
         { if (!Instance) { Instance = FindAnyObjectByType<GameSaveManager>(); if (!Instance) new GameObject("Game Save Manager").AddComponent<GameSaveManager>(); } }
+#if UNITY_EDITOR
+        internal static void UseVillagePlaytestSaves()
+        {
+            if (Instance)
+                Instance.store = new SaveGameStore(Path.Combine(Application.persistentDataPath, "VillagePlaytestSaves"));
+        }
+#endif
         private void Awake()
         {
             if (Instance && Instance != this) { Destroy(gameObject); return; }

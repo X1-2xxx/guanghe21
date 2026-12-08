@@ -1,6 +1,15 @@
 {
   "barks": [
     {
+      "id": "tutorial.air_stop_success",
+      "lines": ["诶？！在半空中也能直接叫停吾吗？！干得好，桑丘！"],
+      "duration": 5,
+      "cooldown": 0,
+      "priority": 1001,
+      "once": true,
+      "speaker": "堂吉诃德"
+    },
+    {
       "id": "village.left.again",
       "lines": ["……汝是故意的吧？", "还跳？那牌子写什么汝都信吗！"],
       "duration": 3,

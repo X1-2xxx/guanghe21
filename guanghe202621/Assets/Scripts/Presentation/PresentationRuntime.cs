@@ -216,9 +216,15 @@ namespace GamePresentation
                     gameFlow.RestartGameToMainMenu();
                 return;
             }
-            var keyboard = Keyboard.current;
-            if (keyboard != null && (!gameFlow || !gameFlow.HasOpenGameplayModal) &&
-                (keyboard.enterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame)) Director.Advance();
+            if (!gameFlow || !gameFlow.HasOpenGameplayModal)
+            {
+                var keyboard = Keyboard.current;
+                bool spacePressed = keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
+                bool clickPressed = Mouse.current?.leftButton.wasPressedThisFrame == true;
+                bool skipped = (spacePressed || clickPressed) && Director.TrySkipOpeningText(clickPressed);
+                if (!skipped && (spacePressed || keyboard?.enterKey.wasPressedThisFrame == true))
+                    Director.Advance();
+            }
             if (Director.Active || HadInput()) lastInput = Time.unscaledTime;
             // 末件失物先报拾取，再报集齐；这些气泡不会持有剧情输入锁。
             if (!Director.Active && !HeadVisible && pickupBarks.Count > 0) PlayBark(pickupBarks.Dequeue());
@@ -390,12 +396,16 @@ namespace GamePresentation
                     break;
                 case PlayEvent.StopBySpace:
                 case PlayEvent.StopByClick:
-                    if (kind == PlayEvent.StopBySpace && !Scene.player.HasFootSupport)
+                    innPillowBounceFrame = -1;
+                    if (kind == PlayEvent.StopBySpace && !flag_taught_air_stop && !Scene.player.HasFootSupport)
                     {
                         flag_taught_air_stop = true;
+                        flag_taught_midstop = true;
                         pendingInnAirStopHint = false;
+                        DismissGuidance();
+                        PlayBark("tutorial.air_stop_success", Scene.player);
+                        break;
                     }
-                    innPillowBounceFrame = -1;
                     bool quickStop = Time.time - runStarted < 1f;
                     quickStops = quickStop ? quickStops + 1 : 0;
                     if (!flag_taught_midstop)
