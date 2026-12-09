@@ -12,6 +12,11 @@ namespace GamePresentation
     {
         // 只约束被迫拆开的长句；剧本原有的短句（例如“好快！”）不受这个下限影响。
         private const int MinimumFragmentCharacters = 6;
+        private const int MinimumTrailingCharacters = 4;
+        private const int PreferredTrailingCharacters = 6;
+        private const int MinimumKeptCharacters = 2;
+        // 字体边界和抗锯齿会略微超出排版宽度，额外留出安全距离避免首行贴边。
+        private const float TextWidthSafetyInset = 12f;
         private const string NoLineStart = "，。、．！？；：…‥）》〉】〕］｝」』〗”’％°!?.,:;)]}";
         private const string NoLineEnd = "（《〈【〔［｛「『〖“‘([{";
         private const string SentenceEnd = "。！？!?";
@@ -27,7 +32,7 @@ namespace GamePresentation
 
         public StoryTextLayout(Text label, int fontSize, float characterSpacing = 0f)
         {
-            width = Mathf.Max(1f, label.rectTransform.rect.width - 2f);
+            width = Mathf.Max(1f, label.rectTransform.rect.width - TextWidthSafetyInset);
             settings = label.GetGenerationSettings(new Vector2(width, 0f));
             settings.resizeTextForBestFit = false;
             settings.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -92,31 +97,93 @@ namespace GamePresentation
                     continue;
                 }
 
-                int[] characters = StringInfo.ParseCombiningCharacters(line);
-                for (int start = 0; start < characters.Length;)
-                {
-                    int end = FittingEnd(line, characters, start);
-                    if (end < characters.Length)
-                    {
-                        int safeEnd = end;
-                        while (safeEnd > start && !CanBreakAt(line, characters, safeEnd, false)) safeEnd--;
-                        if (safeEnd > start) end = safeEnd;
-                        else
-                        {
-                            // 窄框兜底。优先让一整个标点组跟着前面的字。
-                            while (end < characters.Length && !CanBreakAt(line, characters, end, true)) end++;
-                        }
-                    }
-
-                    int offset = Offset(line, characters, end);
-                    lines.Add(line.Substring(characters[start], offset - characters[start]).TrimEnd());
-                    start = SkipWhitespace(line, characters, end);
-                }
+                List<string> paragraphLines = WrapParagraph(line);
+                lines.AddRange(paragraphLines);
             }
             return lines;
         }
 
-        private int FittingEnd(string line, int[] characters, int start)
+        /// <summary>保持行数不变，寻找更窄的均衡宽度，避免第一行塞满、后面几行骤短。</summary>
+        private List<string> WrapParagraph(string line)
+        {
+            List<string> greedy = WrapParagraphAtWidth(line, width);
+            if (greedy.Count <= 1) return greedy;
+
+            float low = 1f;
+            float high = width;
+            for (int i = 0; i < 12; i++)
+            {
+                float test = (low + high) * .5f;
+                if (WrapParagraphAtWidth(line, test).Count <= greedy.Count) high = test;
+                else low = test;
+            }
+
+            List<string> balanced = WrapParagraphAtWidth(line, Mathf.Min(width, high + .5f));
+            if (balanced.Count != greedy.Count)
+                balanced = WrapParagraphAtWidth(line, Mathf.Min(width, high + 1f));
+            if (balanced.Count != greedy.Count) balanced = greedy;
+            BalanceTrailingLine(balanced);
+            return balanced;
+        }
+
+        private List<string> WrapParagraphAtWidth(string line, float maxWidth)
+        {
+            var paragraphLines = new List<string>();
+            int[] characters = StringInfo.ParseCombiningCharacters(line);
+            for (int start = 0; start < characters.Length;)
+            {
+                int end = FittingEnd(line, characters, start, maxWidth);
+                if (end < characters.Length)
+                {
+                    int safeEnd = end;
+                    while (safeEnd > start && !CanBreakAt(line, characters, safeEnd, false)) safeEnd--;
+                    if (safeEnd > start) end = safeEnd;
+                    else
+                    {
+                        // 窄框兜底。优先让一整个标点组跟着前面的字。
+                        while (end < characters.Length && !CanBreakAt(line, characters, end, true)) end++;
+                    }
+                }
+
+                int offset = Offset(line, characters, end);
+                paragraphLines.Add(line.Substring(characters[start], offset - characters[start]).TrimEnd());
+                start = SkipWhitespace(line, characters, end);
+            }
+            return paragraphLines;
+        }
+
+        /// <summary>避免自动换行后留下两三个字的短尾行，从上一行借字符而不改变手动换行。</summary>
+        private static void BalanceTrailingLine(List<string> paragraphLines)
+        {
+            if (paragraphLines.Count < 2) return;
+            int trailingIndex = paragraphLines.Count - 1;
+            int trailingCharacters = StringInfo.ParseCombiningCharacters(paragraphLines[trailingIndex].Trim()).Length;
+            if (trailingCharacters >= MinimumTrailingCharacters)
+                return;
+
+            int previousIndex = trailingIndex - 1;
+            string previous = paragraphLines[previousIndex].TrimEnd();
+            int[] previousCharacters = StringInfo.ParseCombiningCharacters(previous);
+            if (previousCharacters.Length <= MinimumKeptCharacters) return;
+
+            int totalCharacters = previousCharacters.Length + trailingCharacters;
+            int targetTrailing = Mathf.Clamp(Mathf.CeilToInt(totalCharacters / 3f),
+                MinimumTrailingCharacters, PreferredTrailingCharacters);
+            int moveCount = Mathf.Max(1, targetTrailing - trailingCharacters);
+            int split = Mathf.Clamp(previousCharacters.Length - moveCount,
+                MinimumKeptCharacters, previousCharacters.Length - 1);
+            while (split > 0 && !CanBreakAt(previous, previousCharacters, split, false)) split--;
+            if (split < MinimumKeptCharacters) return;
+
+            string kept = previous.Substring(0, previousCharacters[split]).TrimEnd();
+            string moved = previous.Substring(previousCharacters[split]).TrimStart();
+            if (kept.Length == 0 || moved.Length == 0) return;
+
+            paragraphLines[previousIndex] = kept;
+            paragraphLines[trailingIndex] = (moved + paragraphLines[trailingIndex].TrimStart()).TrimEnd();
+        }
+
+        private int FittingEnd(string line, int[] characters, int start, float maxWidth)
         {
             if (!settings.font) return characters.Length;
             int low = start + 1;
@@ -126,7 +193,7 @@ namespace GamePresentation
                 int test = low + (high - low + 1) / 2;
                 string candidate = line.Substring(characters[start], Offset(line, characters, test) - characters[start]).TrimEnd();
                 float advance = generator.GetPreferredWidth(candidate, settings) / Mathf.Max(0.01f, settings.scaleFactor);
-                if (advance + Mathf.Max(0, candidate.Length - 1) * characterSpacing <= width) low = test;
+                if (advance + Mathf.Max(0, candidate.Length - 1) * characterSpacing <= maxWidth) low = test;
                 else high = test - 1;
             }
             return low;

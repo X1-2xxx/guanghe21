@@ -56171,6 +56171,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: "\u9601\u697C\u5E72\u8349\u53C9"
       objectReference: {fileID: 0}
+    - target: {fileID: 4004350814326148188, guid: 2e957d6a23140ba49b878ab8e43aa1fe, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.68
+      objectReference: {fileID: 0}
     - target: {fileID: 7603367169630189455, guid: 2e957d6a23140ba49b878ab8e43aa1fe, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.5562579
@@ -56378,7 +56382,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b8a02ddbe31a443d9d35d4f105e904c7, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelKit.MillSurface
   blade: 0
 --- !u!1001 &1914979875983389858

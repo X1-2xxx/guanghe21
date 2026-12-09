@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using GamePresentation;
 using UnityEngine;
@@ -108,8 +109,7 @@ public sealed class BubbleDialogView : MonoBehaviour, IPointerClickHandler
     private int[] characterStarts = System.Array.Empty<int>();
     private int revealedCount = -1;
 
-    /// <summary>先按完整文本预留空间，打字时气泡尺寸保持稳定。</summary>
-    public void Initialize(Camera renderCamera, string text, string speaker = "")
+    private void ConfigureConversation(Camera renderCamera, string text, string speaker)
     {
         worldCanvas.renderMode = screenBottom ? RenderMode.ScreenSpaceOverlay : RenderMode.WorldSpace;
         worldCanvas.worldCamera = renderCamera;
@@ -124,7 +124,12 @@ public sealed class BubbleDialogView : MonoBehaviour, IPointerClickHandler
         contentText.horizontalOverflow = HorizontalWrapMode.Overflow;
         contentText.verticalOverflow = VerticalWrapMode.Overflow;
         contentText.text = text ?? string.Empty;
+    }
 
+    /// <summary>先按完整文本预留空间，打字时气泡尺寸保持稳定。</summary>
+    public void Initialize(Camera renderCamera, string text, string speaker = "")
+    {
+        ConfigureConversation(renderCamera, text, speaker);
         if (screenBottom)
         {
             // 宽度、锚点和边距由美术在预置体中编辑，长台词只增大对话框高度。
@@ -144,6 +149,61 @@ public sealed class BubbleDialogView : MonoBehaviour, IPointerClickHandler
         WrapText(text);
         float height = Mathf.Max(minHeight, contentText.preferredHeight + verticalPadding);
         bubbleRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+    }
+
+    /// <summary>显示已经完成换行和分页的正文，避免再次收缩宽度造成二次换行。</summary>
+    internal void InitializePrepared(Camera renderCamera, string preparedText, string speaker = "")
+    {
+        ConfigureConversation(renderCamera, preparedText, speaker);
+        if (screenBottom)
+        {
+            Initialize(renderCamera, preparedText, speaker);
+            return;
+        }
+
+        fullText = preparedText ?? string.Empty;
+        characterStarts = StringInfo.ParseCombiningCharacters(fullText);
+        revealedCount = -1;
+        contentText.text = fullText;
+        Canvas.ForceUpdateCanvases();
+
+        float horizontalPadding = Mathf.Max(0f, padding.x);
+        float verticalPadding = Mathf.Max(0f, padding.y);
+        float width = Mathf.Clamp(contentText.preferredWidth + horizontalPadding,
+            Mathf.Max(32f, minWidth), Mathf.Max(minWidth, maxWidth));
+        bubbleRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+        SetHeadTextInsets(false);
+        float height = Mathf.Max(minHeight, contentText.preferredHeight + verticalPadding);
+        bubbleRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+    }
+
+    /// <summary>按当前气泡宽度和行数上限拆分长台词，优先保留完整的句子。</summary>
+    internal List<string> PaginateHeadText(string text, int maxLines)
+    {
+        var pages = new List<string>();
+        if (!IsConfigured || string.IsNullOrWhiteSpace(text))
+        {
+            pages.Add(text ?? string.Empty);
+            return pages;
+        }
+
+        DialogueFontUtility.ApplyFallback(contentText);
+        contentText.supportRichText = false;
+        contentText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        contentText.verticalOverflow = VerticalWrapMode.Overflow;
+        contentText.text = text;
+        Canvas.ForceUpdateCanvases();
+
+        float horizontalPadding = Mathf.Max(0f, padding.x);
+        float width = Mathf.Clamp(contentText.preferredWidth + horizontalPadding,
+            Mathf.Max(32f, minWidth), Mathf.Max(minWidth, maxWidth));
+        bubbleRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
+        SetHeadTextInsets(false);
+
+        var layout = new StoryTextLayout(contentText, contentText.fontSize);
+        pages = layout.Paginate(text, float.MaxValue, Mathf.Max(1, maxLines));
+        if (pages.Count == 0) pages.Add(text);
+        return pages;
     }
 
     private void SetHeadTextInsets(bool tailUp)

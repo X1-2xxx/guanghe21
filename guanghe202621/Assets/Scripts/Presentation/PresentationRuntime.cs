@@ -28,6 +28,7 @@ namespace GamePresentation
         [SerializeField, Min(1f), InspectorName("助跑提示重复间隔（秒）")] private float runupHintInterval = 14f;
         [SerializeField, Min(0f), InspectorName("触发剧情后继续运行的秒数")] private float checkpointPauseSeconds = .5f;
         [SerializeField, Min(0f), InspectorName("气泡最短阅读秒数")] private float minimumBubbleSeconds = 2f;
+        [SerializeField, Min(1), InspectorName("头顶气泡每页最大行数")] private int headBubbleMaxLines = 2;
         [SerializeField, InspectorName("正式对白期间暂停玩法世界")] private bool pauseWorldDuringDialogue = false;
         internal float CheckpointPauseSeconds => checkpointPauseSeconds;
         internal bool PauseWorldDuringDialogue => pauseWorldDuringDialogue;
@@ -66,9 +67,11 @@ namespace GamePresentation
         private float innPillowBounceX;
         private float headMinimumRemaining;
         private PendingBubble pendingBubble;
+        private readonly Queue<PendingBubble> pendingHeadPages = new Queue<PendingBubble>();
         private sealed class PendingBubble
         {
             public string text; public float seconds; public int priority; public Component actor; public bool screenTop;
+            public bool story; public bool guidance;
         }
         public string VisibleHeadText { get; private set; }
         public bool V4Mode => Scene && Scene.enableMainline;
@@ -275,7 +278,17 @@ namespace GamePresentation
             if (!headIsStory && HeadVisible && Time.frameCount > shownFrame && HadInterruptInput()) InterruptBubble(false);
             if (!HeadVisible) { headView.SetVisible(false); return; }
             headRemaining -= PresentationDelta; headElapsed += PresentationDelta;
-            if (headRemaining <= 0f) { InterruptBubble(); return; }
+            if (headRemaining <= 0f)
+            {
+                if (pendingHeadPages.Count > 0)
+                {
+                    PendingBubble next = pendingHeadPages.Dequeue();
+                    DisplayHeadPage(next.text, next.seconds, next.priority, next.story, next.guidance,
+                        next.actor, next.screenTop);
+                }
+                else InterruptBubble();
+                return;
+            }
             if (headActorRenderer && !BubbleDialogView.IsSpeakerInView(headActorRenderer, Scene.levelCamera))
             {
                 headView.SetVisible(false);
@@ -356,13 +369,29 @@ namespace GamePresentation
                 return;
             }
             pendingBubble = null;
+            pendingHeadPages.Clear();
+            List<string> pages = headView.PaginateHeadText(text, headBubbleMaxLines);
+            for (int i = 1; i < pages.Count; i++)
+            {
+                pendingHeadPages.Enqueue(new PendingBubble
+                {
+                    text = pages[i], seconds = seconds, priority = priority, actor = actor,
+                    screenTop = screenTop, story = story, guidance = guidance
+                });
+            }
+            DisplayHeadPage(pages[0], seconds, priority, story, guidance, actor, screenTop);
+        }
+
+        private void DisplayHeadPage(string text, float seconds, int priority, bool story, bool guidance,
+            Component actor, bool screenTop)
+        {
             headActor = actor ? actor.transform : null;
             headAtScreenTop = screenTop;
             headActorCollider = actor ? actor.GetComponent<Collider2D>() : null;
             headActorRenderer = actor as Renderer;
             VisibleHeadText = text; headRemaining = Mathf.Max(story ? 0f : minimumBubbleSeconds, seconds, .1f); headElapsed = 0f;
             headPriority = priority; headIsStory = story; headIsGuidance = guidance; shownFrame = Time.frameCount; shownCharacters = -1;
-            headView.Initialize(Scene.levelCamera, text);
+            headView.InitializePrepared(Scene.levelCamera, text);
             bool animate = story || useTypewriter;
             headMinimumRemaining = story ? 0f : Mathf.Max(minimumBubbleSeconds, animate ? headView.CharacterCount / Mathf.Max(1f, charactersPerSecond) + .6f : 0f);
             headRemaining = Mathf.Max(headRemaining, headMinimumRemaining);
@@ -384,6 +413,7 @@ namespace GamePresentation
         {
             if (!headIsGuidance) return;
             // Keep any real gameplay feedback waiting behind the obsolete instruction.
+            pendingHeadPages.Clear();
             headRemaining = headMinimumRemaining = 0f;
             headPriority = 0; headIsStory = headIsGuidance = false;
             VisibleHeadText = string.Empty;
@@ -393,6 +423,7 @@ namespace GamePresentation
         {
             if (!force && HeadProtected) return;
             if (force) pendingBubble = null;
+            pendingHeadPages.Clear();
             headRemaining = headMinimumRemaining = 0f; headPriority = 0; headIsStory = headIsGuidance = false;
             VisibleHeadText = string.Empty; headView.SetVisible(false);
             headActor = null; headActorCollider = null; headActorRenderer = null;

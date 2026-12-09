@@ -91,7 +91,7 @@ namespace GameSaving
         {
             if (!CanStartNewGame || GameSaveManager.IsLoading || pending != null) return;
             if (manager && manager.GetSlot(0).Exists)
-                Ask("开始新游戏？新的自动存档会替换存档 1，手动存档会保留。", BeginNewGame);
+                Ask("开始新游戏？\n新的自动存档会替换存档 1，\n手动存档会保留。", BeginNewGame);
             else BeginNewGame();
         }
 
@@ -107,14 +107,14 @@ namespace GameSaving
         {
             if (!manager || !allowSaving) return;
             var info = manager.GetSlot(slot);
-            if (info.Exists) Ask("覆盖“存档 " + (slot + 1) + "”？原来的进度将被替换。", () => manager.SaveManual(slot));
+            if (info.Exists) Ask("覆盖“存档 " + (slot + 1) + "”？\n原来的进度将被替换。", () => manager.SaveManual(slot));
             else manager.SaveManual(slot);
         }
         internal void RequestLoad(int slot)
         {
             if (!manager) return;
             if (GameStateManager.Current == GameState.MainMenu) { BeginLoad(slot); return; }
-            Ask("读取这段故事？当前尚未保存的进度将被替换。", () => BeginLoad(slot));
+            Ask("读取这段故事？\n当前尚未保存的进度将被替换。", () => BeginLoad(slot));
         }
         private void BeginLoad(int slot) { if (manager.Load(slot)) Close(); }
         private void Ask(string line, Action action)

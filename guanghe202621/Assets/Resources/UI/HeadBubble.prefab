@@ -102,7 +102,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 103, guid: e0b9a000832f4c9689c9fae3c6da0005, type: 3}
       propertyPath: minWidth
-      value: 128
+      value: 196
       objectReference: {fileID: 0}
     - target: {fileID: 103, guid: e0b9a000832f4c9689c9fae3c6da0005, type: 3}
       propertyPath: minHeight
@@ -110,11 +110,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 103, guid: e0b9a000832f4c9689c9fae3c6da0005, type: 3}
       propertyPath: padding.x
-      value: 36
+      value: 56
       objectReference: {fileID: 0}
     - target: {fileID: 103, guid: e0b9a000832f4c9689c9fae3c6da0005, type: 3}
       propertyPath: padding.y
-      value: 40
+      value: 56
       objectReference: {fileID: 0}
     - target: {fileID: 103, guid: e0b9a000832f4c9689c9fae3c6da0005, type: 3}
       propertyPath: contentLift
