@@ -446,7 +446,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9c0d62f6b7244fe1a38dca62b66dd0f4, type: 2}
+  - {fileID: 2100000, guid: 3c2b1cf9deb543246b92deb7d5b4c982, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -469,7 +469,7 @@ SpriteRenderer:
   m_SortingLayer: -3
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -7848974417669044643, guid: 0c459bfd3af825b4ab08530e4074011c, type: 3}
+  m_Sprite: {fileID: -8287555086055671263, guid: 10d5a4fa13d7ccd4b87de7132f5511da, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -10644,7 +10644,7 @@ BoxCollider2D:
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
     pivot: {x: 0.5, y: 0.5}
-    oldSize: {x: 1.33, y: 1.25}
+    oldSize: {x: 1.38, y: 1.31}
     newSize: {x: 1, y: 1}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
@@ -11939,7 +11939,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d61dd13618d64ba48e2f55e4dc9ce003, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameFlowTemplate
-  startAtVillageForPlaytest: 0
   mainMenuPrefab: {fileID: 207530921}
   pausePanelPrefab: {fileID: 234495102}
   hudPanelPrefab: {fileID: 512657898}
@@ -11948,6 +11947,7 @@ MonoBehaviour:
   - {fileID: 2123017678}
   gameplaySceneName: 
   freezeGameplayInMainMenu: 1
+  startAtVillageForPlaytest: 0
   uiState: 0
 --- !u!4 &194598870
 Transform:
@@ -23156,7 +23156,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 9dfc825aed78fcd4ba02077103263b40, type: 2}
+  - {fileID: 2100000, guid: 75a027fcbc5ef5c46816bf7211bdeaf6, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -23179,7 +23179,7 @@ SpriteRenderer:
   m_SortingLayer: -3
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 2818759211543339218, guid: c3af5010b6554ae43b563f8b928b462f, type: 3}
+  m_Sprite: {fileID: 9217689345608673972, guid: 5a2fca48c47fddc4fa0cf521f34990a5, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -42963,7 +42963,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: eb8ec3778bc00e8488856d65b8beee27, type: 2}
+  - {fileID: 2100000, guid: 726bb89465388684b8e68e199e626155, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -42986,7 +42986,7 @@ SpriteRenderer:
   m_SortingLayer: -3
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 6292436717250564342, guid: 8b799d6c47ed59646a08722b1a78b435, type: 3}
+  m_Sprite: {fileID: 6669223041056853719, guid: d2af923a727a8e64eb2fc9da605121ab, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -50234,7 +50234,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  - {fileID: 2100000, guid: fda11fb675223bc4aa98a4a015366579, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -50257,7 +50257,7 @@ SpriteRenderer:
   m_SortingLayer: -3
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -3438678906601160539, guid: 1a80a232a34257446bb6c9b93ea0b31d, type: 3}
+  m_Sprite: {fileID: -8894925343684538503, guid: 39e9ff8ad98386b438269bc84f23758f, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0

@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: jump
+  m_Name: run
   m_Shader: {fileID: 4800000, guid: f35a6b2e11c84b6097ec8b1ca915847c, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -33,40 +33,40 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _OuterDistanceTex:
-        m_Texture: {fileID: 2800000, guid: 454d843a0af64c37a49e1228551b0d2d, type: 3}
+        m_Texture: {fileID: 2800000, guid: ff2b17327feb8104ab608e2e41fd7e89, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _OuterNoiseTex:
-        m_Texture: {fileID: 2800000, guid: b88e86d23a5e46b4c83746319e4d46cf, type: 3}
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _DashCount: 15.1
-    - _DashDuty: 0.75
+    - _DashDuty: 0.706
     - _DashEnabled: 1
-    - _DashSoftness: 0.046
+    - _DashSoftness: 0.0464
     - _DashSpeed: 0.09
-    - _DistanceRange: 45
+    - _DistanceRange: 57
     - _EnableExternalAlpha: 0
-    - _OuterInwardExtend: 16.1
-    - _OuterNoiseOffsetX: 0.08
-    - _OuterNoiseOffsetY: 0.2
-    - _OuterNoiseScale: 27.1
-    - _OuterNoiseStrength: 0.029
-    - _OuterOffset: 19.7
-    - _OuterRoughness: 1.1
-    - _OuterWidth: 17.4
-    - _TraceBrightness: 0.5
-    - _TraceLength: 0.13
-    - _TraceSoftness: 0.011
-    - _TraceSpeed: 0.52
+    - _OuterInwardExtend: 10.6
+    - _OuterNoiseOffsetX: -0.42
+    - _OuterNoiseOffsetY: -0.17
+    - _OuterNoiseScale: 7.4
+    - _OuterNoiseStrength: 0.08
+    - _OuterOffset: 0
+    - _OuterRoughness: 1.51
+    - _OuterWidth: 19.3
+    - _TraceBrightness: 0.066
+    - _TraceLength: 0.047
+    - _TraceSoftness: 0.002
+    - _TraceSpeed: 0.115
     - _TraceStart: 0
-    - _Width: 11.2
+    - _Width: 0
     - _ZWrite: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
-    - _EdgeColor: {r: 2.8556287, g: 2.6850092, b: 2.6850092, a: 0}
+    - _EdgeColor: {r: 2.1389217, g: 2.1389217, b: 2.1389217, a: 0}
     - _OuterColor: {r: 1, g: 0.9855963, b: 0.8459119, a: 1}
     - _RendererColor: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []

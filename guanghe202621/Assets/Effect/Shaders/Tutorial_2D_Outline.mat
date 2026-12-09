@@ -47,22 +47,22 @@ Material:
     - _DashEnabled: 1
     - _DashSoftness: 0.046
     - _DashSpeed: 0.09
-    - _DistanceRange: 56
+    - _DistanceRange: 57.1
     - _EnableExternalAlpha: 0
     - _OuterInwardExtend: 0.4
     - _OuterNoiseOffsetX: -0.36
     - _OuterNoiseOffsetY: 0
     - _OuterNoiseScale: 1.9
     - _OuterNoiseStrength: 0
-    - _OuterOffset: 9.1
+    - _OuterOffset: 11.2
     - _OuterRoughness: 1.4
-    - _OuterWidth: 9.4
+    - _OuterWidth: 10.8
     - _TraceBrightness: 0
     - _TraceLength: 0.01
     - _TraceSoftness: 0.002
     - _TraceSpeed: 0
     - _TraceStart: 0
-    - _Width: 0
+    - _Width: 0.21
     - _ZWrite: 0
     m_Colors:
     - _Color: {r: 1, g: 1, b: 1, a: 1}
