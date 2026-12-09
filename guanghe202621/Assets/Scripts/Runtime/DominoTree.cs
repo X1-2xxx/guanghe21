@@ -35,7 +35,6 @@ namespace LevelKit
         private Vector2 fallOrigin;
         private float upright;
         private bool reachedHorizontal;
-        private bool testingRootLimit;
         private bool settlingAfterFall;
         internal bool SuppressImpactSound => phase == Phase.Falling || settlingAfterFall;
         private readonly List<Collider2D> hits = new List<Collider2D>(8);
@@ -116,15 +115,6 @@ namespace LevelKit
             if (GameStateManager.Current != GameState.Playing) return;
             if (settlingAfterFall && (body.IsSleeping() || (manipulation && manipulation.IsHolding(body))))
                 settlingAfterFall = false;
-            if (phase == Phase.Standing && testingRootLimit)
-            {
-                if (!manipulation || !manipulation.IsHolding(body)) testingRootLimit = false;
-                else if (Mathf.Abs(Mathf.DeltaAngle(upright, body.rotation)) >= rootedTurn - .35f)
-                {
-                    testingRootLimit = false;
-                    GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.TreeTurnLimit, player, this);
-                }
-            }
             if (phase != Phase.Falling) return;
             if (reachedHorizontal)
             {
@@ -178,7 +168,6 @@ namespace LevelKit
             float center = rooted ? upright : Horizontal;
             float range = rooted ? rootedTurn : looseTurn;
             float delta = Mathf.DeltaAngle(center, target);
-            testingRootLimit = rooted && Mathf.Abs(delta) >= range;
             return center + Mathf.Clamp(delta, -range, range);
         }
 
@@ -202,7 +191,6 @@ namespace LevelKit
         {
             if (manipulation) manipulation.RemoveBlockConnections(body);
             settlingAfterFall = false;
-            testingRootLimit = false;
             phase = Phase.Standing;
             ShowTree(false);
             reachedHorizontal = false;

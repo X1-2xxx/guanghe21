@@ -46,7 +46,17 @@ namespace GamePresentation
         [InspectorName("紧闭眼·震惊嘴")] ClosedEyesShocked = 17,
         [InspectorName("无语·闭嘴·省略号")] SpeechlessClosedMouthEllipsis = 18,
         [InspectorName("无语·无语嘴·省略号")] SpeechlessMouthEllipsis = 19,
-        [InspectorName("无语·无语嘴")] SpeechlessMouth = 20
+        [InspectorName("无语·无语嘴")] SpeechlessMouth = 20,
+        [InspectorName("通常·猫猫嘴")] NeutralCatMouth = 21,
+        [InspectorName("通常·嘿嘿嘴")] NeutralSnicker = 22,
+        [InspectorName("通常·微笑小嘴")] NeutralSmallSmile = 23,
+        [InspectorName("震惊·说话·问号")] ShockedTalkingQuestionMark = 30,
+        [InspectorName("震惊·说话·感叹号")] ShockedTalkingExclamation = 31,
+        [InspectorName("震惊·震惊嘴·感叹号")] ShockedMouthExclamation = 32,
+        [InspectorName("通常·正常说话")] NeutralNaturalTalking = 33,
+        [InspectorName("震惊·正常说话")] ShockedNaturalTalking = 35,
+        [InspectorName("震惊·正常说话·问号")] ShockedNaturalTalkingQuestionMark = 36,
+        [InspectorName("震惊·正常说话·感叹号")] ShockedNaturalTalkingExclamation = 37
     }
 
     [Serializable] public sealed class StoryPortraitVariant
@@ -90,6 +100,13 @@ namespace GamePresentation
         [InspectorName("立绘 Sprite")] public Sprite portrait;
     }
 
+    public enum WindmillExpression
+    {
+        [InspectorName("通常")] Normal,
+        [InspectorName("生气")] Angry,
+        [InspectorName("怨念")] Resentful
+    }
+
     [Serializable] public sealed class StoryChoice
     {
         [InspectorName("选项文字"), TextArea(2, 5)] public string text;
@@ -103,6 +120,7 @@ namespace GamePresentation
         [InspectorName("堂吉诃德表情")] public StoryExpression expression;
         [InspectorName("帕洛梅克表情")] public InnkeeperExpression innkeeperExpression;
         [InspectorName("杜尔西内娅表情")] public PrincessExpression princessExpression;
+        [InspectorName("风车表情")] public WindmillExpression windmillExpression;
         [InspectorName("台词"), TextArea(2, 10), Tooltip("对白和报幕遇到空行会换页，较长的段落会自动分段。")]
         public string text;
         [InspectorName("下一节点")] public string next;
@@ -156,6 +174,8 @@ namespace GamePresentation
         [InspectorName("旅馆老板立绘")] public Sprite innkeeperPortrait;
         [InspectorName("杜尔西内娅立绘")] public Sprite princessPortrait;
         [InspectorName("风车发言画面")] public Sprite windmillPortrait;
+        [InspectorName("风车生气立绘")] public Sprite windmillAngryPortrait;
+        [InspectorName("风车怨念立绘")] public Sprite windmillResentfulPortrait;
         [InspectorName("帕洛梅克表情差分")] public List<InnkeeperPortraitVariant> innkeeperExpressions = new List<InnkeeperPortraitVariant>();
         [InspectorName("杜尔西内娅表情差分")] public List<PrincessPortraitVariant> princessExpressions = new List<PrincessPortraitVariant>();
         [InspectorName("未能拖动物块的音效（可留空）")] public AudioClip deniedClip;
@@ -172,7 +192,13 @@ namespace GamePresentation
         public Sprite ResolvePortrait(StoryStep step)
         {
             if (IsPrincess(step.speaker)) return ResolvePrincessPortrait(step.princessExpression);
-            if (IsWindmill(step.speaker)) return windmillPortrait;
+            if (IsWindmill(step.speaker))
+                return step.windmillExpression switch
+                {
+                    WindmillExpression.Angry when windmillAngryPortrait => windmillAngryPortrait,
+                    WindmillExpression.Resentful when windmillResentfulPortrait => windmillResentfulPortrait,
+                    _ => windmillPortrait
+                };
             return IsInnkeeper(step.speaker) ? ResolveInnkeeperPortrait(step.innkeeperExpression) : ResolveHeroPortrait(step.expression);
         }
 

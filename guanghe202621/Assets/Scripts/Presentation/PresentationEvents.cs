@@ -11,7 +11,7 @@ namespace GamePresentation
         WallBlocked, WallBroken, TapeConnected, TapeRemoved, BlockGrabbed, CheckpointReached,
         Falling, StuckInPit, BridgeShook, CrookedBridgePassed, SupportCollapsed, TreeNearMiss, Idle,
         InnVaseCollected, InnChocolateCollected, InnPortraitCollected,
-        BreakChargeFailed, DominoToppled, HayStackSeen, TreeTurnLimit
+        BreakChargeFailed, DominoToppled, HayStackSeen
     }
 
     public static class PresentationEvents

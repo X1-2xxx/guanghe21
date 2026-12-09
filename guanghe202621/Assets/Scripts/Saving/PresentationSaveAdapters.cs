@@ -80,8 +80,10 @@ namespace GamePresentation
             forcedRun = data.forcedRun;
             // 提示在对白中已经出现，早于只允许重置的阶段。兼容没有显隐字段的旧存档。
             storyView.SetResetHint(Director.ResetOnly || data.story?.resetHintVisible == true);
+            bool retiredEpisode = data.story?.episode is "field.domino.hint" or LegacyDominoEpisode or
+                "village.left.turn" or "village.left.sign" or "village.left.second" or "village.left.again";
             if (forcedRun) { HoldActor(false); Scene.player.RunForPresentation(1); }
-            else HoldActor(data.actorHeld);
+            else HoldActor(data.actorHeld && !retiredEpisode);
             previousPosition = body.position; stationarySeconds = 0f; lastInput = Time.unscaledTime;
             nextRunupHintAt = Time.time + 1.5f;
             if (cameraAnchor && Scene.levelCamera) cameraAnchor.Capture(Scene.levelCamera, Scene.player.transform);

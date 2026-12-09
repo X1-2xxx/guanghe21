@@ -77,6 +77,8 @@ namespace GamePresentation
         private readonly Dictionary<string, int> counts = new Dictionary<string, int>();
         private readonly Dictionary<string, float> cooldowns = new Dictionary<string, float>();
         private readonly HashSet<string> onceBarks = new HashSet<string>();
+        private const string DominoBark = "field.domino";
+        private const string LegacyDominoEpisode = "field.domino.complete";
         private readonly HashSet<string> shownGuidance = new HashSet<string>();
         private readonly HashSet<string> shownVillageNudges = new HashSet<string>();
         private readonly Queue<float> turns = new Queue<float>();
@@ -480,11 +482,8 @@ namespace GamePresentation
                     if (!flag_taught_runup && string.IsNullOrEmpty(pendingRunupEpisode))
                         pendingRunupEpisode = flag_broken_wall_once ? "field.runup_hint" : "inn.runup_hint";
                     break;
-                case PlayEvent.TreeTurnLimit:
-                    if (V4Mode && !Director.HasScheduled("field.domino.complete")) Director.Enqueue("field.domino.hint");
-                    break;
                 case PlayEvent.DominoToppled:
-                    if (V4Mode) Director.Enqueue("field.domino.complete");
+                    if (V4Mode && !Director.HasScheduled(LegacyDominoEpisode)) PlayBark(DominoBark, Scene.player);
                     break;
                 case PlayEvent.HayStackSeen: PlayBark("mill.hay_bundle"); break;
                 case PlayEvent.TapeConnected:
@@ -614,6 +613,8 @@ namespace GamePresentation
             }
         }
         private string pendingCliffReply;
+        private const string LeftCliffDiscoveryBark = "village.left.discovery";
+        private const float LeftCliffDiscoveryDistance = 5f;
 
         private bool BelowLeftCliff(Vector2 position)
         {
@@ -645,7 +646,17 @@ namespace GamePresentation
             }
 
             Vector2 p = body.position;
-            if (BelowLeftCliff(p)) Scene.player.Die();
+            if (BelowLeftCliff(p))
+            {
+                Scene.player.Die();
+                return;
+            }
+
+            Vector2 sign = Scene.leftCliffSign.position;
+            if (!onceBarks.Contains(LeftCliffDiscoveryBark) && !Director.HasPendingEpisodes &&
+                body.linearVelocityX < -0.1f && p.x >= sign.x - 1.4f && p.x <= sign.x + LeftCliffDiscoveryDistance &&
+                Mathf.Abs(p.y - sign.y) <= 3f)
+                PlayBark(LeftCliffDiscoveryBark, Scene.player);
         }
 
         private const int InnFirstFloorCheckpoint = 5;
