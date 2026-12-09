@@ -56113,6 +56113,18 @@ PrefabInstance:
       propertyPath: rooms.Array.size
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 5270679731169474209, guid: 314c232672a225f4bb714be3c69735d0, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.871456
+      objectReference: {fileID: 0}
+    - target: {fileID: 5270679731169474209, guid: 314c232672a225f4bb714be3c69735d0, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.8630782
+      objectReference: {fileID: 0}
+    - target: {fileID: 5693634511199675494, guid: 314c232672a225f4bb714be3c69735d0, type: 3}
+      propertyPath: m_Sprite
+      value:
+      objectReference: {fileID: 4234798713055226152, guid: baceed83590546b498d1008fced3891c, type: 3}
     - target: {fileID: 5857313214975512114, guid: 314c232672a225f4bb714be3c69735d0, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.904
