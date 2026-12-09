@@ -377,14 +377,24 @@ public sealed class GameFlowTemplate : MonoBehaviour
         {
             music.SetValueWithoutNotify(audioManager.MusicVolume);
             music.onValueChanged.AddListener(audioManager.SetMusicVolume);
+            BindVolumeFeedback(music);
             releaseBindings.Add(() => { if (music != null) music.onValueChanged.RemoveListener(audioManager.SetMusicVolume); });
         }
         if (sfx != null)
         {
             sfx.SetValueWithoutNotify(audioManager.SfxVolume);
             sfx.onValueChanged.AddListener(audioManager.SetSfxVolume);
+            BindVolumeFeedback(sfx);
             releaseBindings.Add(() => { if (sfx != null) sfx.onValueChanged.RemoveListener(audioManager.SetSfxVolume); });
         }
+    }
+
+    private void BindVolumeFeedback(Slider slider)
+    {
+        var feedback = slider.GetComponent<VolumeSliderFeedback>();
+        if (!feedback) feedback = slider.gameObject.AddComponent<VolumeSliderFeedback>();
+        feedback.Bind(audioManager);
+        releaseBindings.Add(() => { if (feedback) feedback.Bind(null); });
     }
 
     public void StartGame()

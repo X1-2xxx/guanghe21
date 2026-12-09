@@ -17,6 +17,7 @@ MonoBehaviour:
   endingMusic: {fileID: 8300000, guid: 7d009533db714966b2bc6832231bae7e, type: 3}
   stoneLiftMove: {fileID: 8300000, guid: 25face0fdb374d39913fde2cf66070bb, type: 3}
   princessSnoreLoop: {fileID: 8300000, guid: b67ba3888b874ecca007a6c301375e24, type: 3}
+  volumeSliderDrag: {fileID: 8300000, guid: f885a7b35c784ac4ac682adcd8c17e1f, type: 3}
   liftGain: 0.75
   snoreGain: 0.68
   musicGain: 0.45
@@ -127,3 +128,18 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 8e81c348f729452b8754e6ee825e0212, type: 3}
     volume: 0.84
     cooldown: 0.05
+  - sound: 20
+    clips:
+    - {fileID: 8300000, guid: 276822eee42b42c594c057da4a8bd695, type: 3}
+    volume: 0.85
+    cooldown: 0
+  - sound: 21
+    clips:
+    - {fileID: 8300000, guid: 9e4341e32099495bbe91ac6a8316054b, type: 3}
+    volume: 0.65
+    cooldown: 0.06
+  - sound: 22
+    clips:
+    - {fileID: 8300000, guid: 149afc5477524bce8c0a0a64d1d92818, type: 3}
+    volume: 0.65
+    cooldown: 0.06

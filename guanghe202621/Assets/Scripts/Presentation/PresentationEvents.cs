@@ -37,6 +37,11 @@ namespace GamePresentation
                     GameEventCenter.RequestSfx(GameplaySfx.ItemPickup);
                     break;
                 case PlayEvent.Turned: GameEventCenter.RequestSfx(GameplaySfx.TurnCharacterSwitch); break;
+                case PlayEvent.RunStarted: GameEventCenter.RequestSfx(GameplaySfx.TurnToKnight); break;
+                case PlayEvent.StopBySpace:
+                case PlayEvent.StopByClick:
+                    GameEventCenter.RequestSfx(GameplaySfx.TurnToPlayer);
+                    break;
                 case PlayEvent.Bounced: GameEventCenter.RequestSfx(GameplaySfx.SpringBounce); break;
                 case PlayEvent.WallBroken: GameEventCenter.RequestSfx(GameplaySfx.ThinBoardBreak); break;
                 case PlayEvent.TapeConnected: GameEventCenter.RequestSfx(GameplaySfx.PhysicsBlockAttach); break;
