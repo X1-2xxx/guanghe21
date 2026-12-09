@@ -125,7 +125,7 @@ namespace GamePresentation
             pageIndex = 0;
             StopSubtitle();
         }
-        public void Show(StoryStep step, Sprite actorPortrait)
+        public void Show(StoryStep step, Sprite actorPortrait, Sprite windmillAtChoice = null)
         {
             bool keepDialogue = dialoguePanel.activeSelf && (step.kind == StoryStepKind.Dialogue || step.kind == StoryStepKind.Choice) &&
                 (step.kind == StoryStepKind.Choice || !dialogueFrame || dialogueFrame.activeSelf);
@@ -160,12 +160,13 @@ namespace GamePresentation
             bool showDialogue = retain || !string.IsNullOrWhiteSpace(step.text);
             dialoguePanel.SetActive(showDialogue || choices);
             if (dialogueFrame) dialogueFrame.SetActive(showDialogue);
-            speakerText.text = retain ? lastSpeaker : step.speaker;
+            string speaker = retain ? lastSpeaker : step.speaker;
+            speakerText.text = speaker;
             nameplateLayout ??= new StoryNameplateLayout(speakerText);
             if (!IsEntering) nameplateLayout.Refresh();
             Sprite image = !showDialogue ? null : (retain ? lastPortrait : actorPortrait);
             if (portraitStage && step.hideSupportingPortrait) portraitStage.DismissInnkeeper();
-            if (portraitStage) portraitStage.Show(PresentationLibrary.IsSupportingSpeaker(retain ? lastSpeaker : step.speaker), image, choices, showDialogue);
+            if (portraitStage) portraitStage.Show(speaker, image, choices, showDialogue, windmillAtChoice);
             else { portrait.sprite = image; portrait.gameObject.SetActive(image != null); }
             if (choices)
             {

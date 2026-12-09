@@ -34,6 +34,7 @@ namespace LevelKit
         private float automaticOffset;
         private int updatedFrame = -1;
         private Vector3 worldScrollOffset;
+        private float midgroundZoom = 1f;
 
         private void OnEnable()
         {
@@ -91,13 +92,23 @@ namespace LevelKit
                 parentLayer.UpdateLayer(deltaTime);
                 inheritedOffset = parentLayer.worldScrollOffset;
             }
-            // Scale the sky once. The child hills inherit the same zoom, including their offset.
-            // Preserve depth so the scenery stays behind the world and inside the clip planes.
+            float inheritedZoom = 1f;
+            if (parentLayer) inheritedZoom = parentLayer.midgroundZoom;
+            var localAnchor = new Vector3(initialLocalPosition.x / inheritedZoom,
+                initialLocalPosition.y / inheritedZoom, initialLocalPosition.z);
+            // The sky fills the viewport. Keep the hills at their room scale for attic gameplay.
             if (!parentLayer && skyBackground == source && targetCamera.orthographic)
             {
                 float height = source.sprite.bounds.size.y * Mathf.Abs(initialScale.y);
-                float zoom = Mathf.Max(1f, 2.02f * targetCamera.orthographicSize / Mathf.Max(.001f, height));
+                float fit = 2.02f / Mathf.Max(.001f, height);
+                bool keepHills = player && player.KeepingAtticMidground;
+                float zoom = Mathf.Max(1f, fit * targetCamera.orthographicSize * (keepHills ? 1.025f : 1f));
                 transform.localScale = Vector3.Scale(initialScale, new Vector3(zoom, zoom, 1f));
+                midgroundZoom = keepHills ? zoom / Mathf.Max(1f, fit * player.RoomCameraSize) : 1f;
+            }
+            else if (parentLayer)
+            {
+                transform.localScale = Vector3.Scale(initialScale, new Vector3(1f / inheritedZoom, 1f / inheritedZoom, 1f));
             }
             float localWidth = source.sprite.bounds.size.x;
             float worldWidth = transform.TransformVector(Vector3.right * localWidth).magnitude;
@@ -116,11 +127,16 @@ namespace LevelKit
             Vector3 worldOffset = new Vector3(x, -travel.y * verticalParallax, 0f);
             worldScrollOffset = worldOffset;
             Vector3 localMotion = worldOffset - inheritedOffset;
-            transform.localPosition = initialLocalPosition + (transform.parent
+            transform.localPosition = localAnchor + (transform.parent
                 ? transform.parent.InverseTransformVector(localMotion) : localMotion);
+            if (parentLayer && skyBackground == parentLayer.source && targetCamera.orthographic)
+            {
+                float viewportBottom = targetCamera.transform.position.y - targetCamera.orthographicSize;
+                transform.position += Vector3.up * (viewportBottom - source.bounds.min.y - .02f);
+            }
 
             // Cover both sides even at wide aspect ratios, zoom changes, and checkpoint camera jumps.
-            Vector3 initialCenter = (transform.parent ? transform.parent.TransformPoint(initialLocalPosition) : initialLocalPosition) - inheritedOffset
+            Vector3 initialCenter = (transform.parent ? transform.parent.TransformPoint(localAnchor) : localAnchor) - inheritedOffset
                 + transform.TransformVector(new Vector3(initialFlipX ? -source.sprite.bounds.center.x : source.sprite.bounds.center.x, 0f, 0f));
             float centerOffset = Mathf.Abs(initialCenter.x - targetCamera.transform.position.x);
             float halfViewport = targetCamera.orthographicSize * targetCamera.aspect;
@@ -196,6 +212,7 @@ namespace LevelKit
                 source.flipX = initialFlipX;
             }
             initialized = false;
+            midgroundZoom = 1f;
             updatedFrame = -1;
             worldScrollOffset = Vector3.zero;
         }

@@ -15,6 +15,7 @@ namespace LevelKit
         private const float ImpactPause = 0.15f;
         private const float HeightTolerance = 0.001f;
         private const float SurfaceNormalTolerance = 0.00005f;
+        internal bool CanRideBlade => plan == null && !risingFromLaunch;
         private readonly PlayerActionController player;
         private readonly Rigidbody2D body;
         private readonly CapsuleCollider2D capsule;
@@ -30,6 +31,9 @@ namespace LevelKit
         private bool risingFromLaunch;
         private bool bedBounceInProgress;
         private bool launchedJumpInProgress;
+        private Rigidbody2D rotatingSupport, previousRotatingSupport;
+        private Vector2 rotatingSupportVelocity, velocityBeforeMovement;
+        private bool slidingOffBlade;
         public int ConsecutiveBedBounces { get; private set; }
         public void ResetBedBounceChain() => ConsecutiveBedBounces = 0;
 
@@ -269,6 +273,7 @@ namespace LevelKit
             risingFromLaunch = false;
             bedBounceInProgress = false;
             launchedJumpInProgress = false;
+            slidingOffBlade = false;
             ClearImpact();
         }
 
@@ -333,6 +338,49 @@ namespace LevelKit
                 return;
             }
             body.linearVelocityX = horizontal;
+        }
+
+        internal void BeginPhysicsStep()
+        {
+            velocityBeforeMovement = body.linearVelocity;
+            previousRotatingSupport = rotatingSupport;
+            rotatingSupport = null;
+        }
+
+        internal bool KeepBladeMomentumInAir()
+        {
+            if (!slidingOffBlade) return false;
+            if (StandingOn()) slidingOffBlade = false;
+            return slidingOffBlade;
+        }
+
+        internal void LeaveBlade(Vector2 velocity)
+        {
+            body.linearVelocity = velocity;
+            slidingOffBlade = true;
+        }
+
+        internal void FollowRotatingSupport(Rigidbody2D support, Vector2 velocity, Vector2 normal)
+        {
+            if (!CanRideBlade || body.linearVelocityY > Mathf.Max(0f, velocity.y) + 1f) return;
+            slidingOffBlade = false;
+            if (player.IsActing)
+            {
+                float horizontal = body.linearVelocityX;
+                float vertical = IsWalkable(normal) ? -horizontal * normal.x / normal.y : 0f;
+                body.linearVelocity = velocity + new Vector2(horizontal, vertical);
+            }
+            else
+            {
+                // Keep downhill motion from the last physics step in the platform's frame.
+                Vector2 tangent = new Vector2(normal.y, -normal.x);
+                bool sameSupport = previousRotatingSupport == support;
+                Vector2 previousPlatformVelocity = sameSupport ? rotatingSupportVelocity : velocity;
+                float slideSpeed = Vector2.Dot(velocityBeforeMovement - previousPlatformVelocity, tangent);
+                body.linearVelocity = velocity + tangent * slideSpeed;
+            }
+            rotatingSupport = support;
+            rotatingSupportVelocity = velocity;
         }
 
         private bool TryPlan(Vector2 start, float groundY, Vector2 forward, float advance,

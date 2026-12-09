@@ -32,7 +32,11 @@ namespace GamePresentation
                         episode.hidePrincessUntilSpoken);
                     saveDialogueStep = episode.steps.Find(item => item.id == data.lastDialogueStep);
                     if (saveDialogueStep != null) host.storyView.RememberDialogue(data.lastDialogueLine, saveDialogueStep.speaker, host.library.ResolvePortrait(saveDialogueStep));
-                    string node = episode.steps.Exists(item => item.id == data.step) ? data.step : episode.entry;
+                    // Saves created while the temporary ending slides were showing continue into the animated ending.
+                    string savedStep = data.step;
+                    if (episode.id == "mill.rescue" && savedStep is "ending_slide1" or "ending_slide2" or "ending_slide3")
+                        savedStep = "final_end";
+                    string node = episode.steps.Exists(item => item.id == savedStep) ? savedStep : episode.entry;
                     Enter(node, true);
                     for (int i = 0; i < Mathf.Clamp(data.page, 0, 512); i++) if (!host.storyView.TryAdvanceTextPage()) break;
                 }

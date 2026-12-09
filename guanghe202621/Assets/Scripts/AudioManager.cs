@@ -129,6 +129,7 @@ public sealed partial class AudioManager : MonoBehaviour
     }
     public void PlayMenuMusic() => StartBaseMusic(menuMusic ? menuMusic : library ? library.menuMusic : null);
     public void PlayGameplayMusic() => StartBaseMusic(GameplayTrack);
+    internal void PlayEndingMusic() => StartBaseMusic(library ? library.endingMusic : null);
     public void PlaySfx(AudioClip clip)
     {
         if (clip && sfxSource && GameStateManager.Current == GameState.Playing && !WorldPaused())

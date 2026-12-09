@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-/// <summary>Persistent screen fade and additive level scene loader.</summary>
+/// <summary>Persistent screen fade and scene loader.</summary>
 public sealed class SceneTransitionManager : MonoBehaviour
 {
     public static SceneTransitionManager Instance { get; private set; }
@@ -52,6 +52,15 @@ public sealed class SceneTransitionManager : MonoBehaviour
     {
         StartTransition(CallbackRoutine(action));
     }
+    internal bool IsTransitioning => transitioning;
+
+    internal bool TryLoadSceneSingle(string sceneName, Action beforeLoad = null)
+    {
+        if (transitioning || !CanLoad(sceneName)) return false;
+        StartTransition(LoadSingleRoutine(sceneName, beforeLoad));
+        return true;
+    }
+
     public void LoadLevelAdditive(string sceneName, Action completed = null)
     {
         if (!CanLoad(sceneName)) return;
@@ -94,6 +103,13 @@ public sealed class SceneTransitionManager : MonoBehaviour
         callback?.Invoke();
         yield break;
     }
+    private static IEnumerator LoadSingleRoutine(string sceneName, Action beforeLoad)
+    {
+        beforeLoad?.Invoke();
+        var operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+        if (operation != null) yield return operation;
+    }
+
     private IEnumerator LoadAdditiveRoutine(string sceneName, Action completed)
     {
         var operation = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive);

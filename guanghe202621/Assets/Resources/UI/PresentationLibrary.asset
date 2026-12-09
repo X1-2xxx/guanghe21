@@ -89,13 +89,7 @@ MonoBehaviour:
   deniedClip: {fileID: 0}
   pitImpactClip: {fileID: 0}
   endingSprite: {fileID: 0}
-  endingSlides:
-  - key: slide1
-    image: {fileID: -1843028302627794106, guid: 942adf4711e2d874a8b18c8c907e5c74, type: 3}
-  - key: slide2
-    image: {fileID: 0}
-  - key: slide3
-    image: {fileID: 2094253689217199315, guid: f77c23b940f469b4a8781b400f070d76, type: 3}
+  endingSlides: []
   credits: 
   barks:
   - id: tutorial.air_stop_success
@@ -3557,6 +3551,7 @@ MonoBehaviour:
       showHeadWhileWaiting: 0
       autoAdvance: 0
       hidePreviousDialogue: 0
+      showWindmillWithChoices: 1
       hideSupportingPortrait: 0
       seconds: 3
       choices:
@@ -3909,6 +3904,7 @@ MonoBehaviour:
       showHeadWhileWaiting: 0
       autoAdvance: 0
       hidePreviousDialogue: 0
+      showWindmillWithChoices: 1
       hideSupportingPortrait: 0
       seconds: 3
       choices:
@@ -4025,7 +4021,7 @@ MonoBehaviour:
       innkeeperExpression: 0
       princessExpression: 0
       text: "\u201C\u4E8E\u662F\uFF0C\u52C7\u6562\u7684\u9A91\u58EB\u5802\u5409\u8BC3\u5FB7\u6253\u8D25\u4E86\u90AA\u6076\u7684\u5DE8\u4EBA\uFF0C\u6551\u51FA\u4E86\u675C\u5C14\u897F\u5185\u5A05\u516C\u4E3B\u3002\u4E16\u754C\u6062\u590D\u4E86\u6B63\u5E38\uFF0C\u53EF\u559C\u53EF\u8D3A\uFF0C\u53EF\u559C\u53EF\u8D3A\uFF01\u201D"
-      next: ending_slide1
+      next: final_end
       alternate: 
       argument: 
       showHeadWhileWaiting: 0
@@ -4033,54 +4029,6 @@ MonoBehaviour:
       hidePreviousDialogue: 0
       hideSupportingPortrait: 0
       seconds: 6
-      choices: []
-    - id: ending_slide1
-      kind: 15
-      speaker: "\u65C1\u767D"
-      expression: 0
-      innkeeperExpression: 0
-      princessExpression: 0
-      text: "\u4ECE\u6B64\u4EE5\u540E\uFF0C\u4E16\u754C\u6062\u590D\u4E86\u201C\u6B63\u5E38\u201D\u3002"
-      next: ending_slide2
-      alternate: 
-      argument: slide1
-      showHeadWhileWaiting: 0
-      autoAdvance: 1
-      hidePreviousDialogue: 0
-      hideSupportingPortrait: 0
-      seconds: 6
-      choices: []
-    - id: ending_slide2
-      kind: 15
-      speaker: "\u65C1\u767D"
-      expression: 0
-      innkeeperExpression: 0
-      princessExpression: 0
-      text: "\u675C\u5C14\u897F\u5185\u5A05\u516C\u4E3B\u8001\u8001\u5B9E\u5B9E\u56DE\u53BB\u4E0A\u73ED\u4E86\uFF0C\u6CA1\u4EBA\u518D\u542C\u5230\u8FC7\u90A3\u5EA7\u98CE\u8F66\u8BF4\u8BDD\u3002"
-      next: ending_slide3
-      alternate: 
-      argument: slide2
-      showHeadWhileWaiting: 0
-      autoAdvance: 1
-      hidePreviousDialogue: 0
-      hideSupportingPortrait: 0
-      seconds: 9
-      choices: []
-    - id: ending_slide3
-      kind: 15
-      speaker: "\u65C1\u767D"
-      expression: 0
-      innkeeperExpression: 0
-      princessExpression: 0
-      text: "\u9A91\u58EB\u7684\u6545\u4E8B\u6682\u65F6\u544A\u4E00\u6BB5\u843D\u3002\u81F3\u4E8E\u6211\u4EEC\u7684\u585E\u4E07\u63D0\u65AF\u2014\u2014\u795D\u4F60\u751F\u6D3B\u6109\u5FEB\uFF01"
-      next: final_end
-      alternate: 
-      argument: slide3
-      showHeadWhileWaiting: 0
-      autoAdvance: 1
-      hidePreviousDialogue: 0
-      hideSupportingPortrait: 0
-      seconds: 9
       choices: []
     - id: final_end
       kind: 9

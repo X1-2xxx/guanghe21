@@ -16,17 +16,19 @@ namespace GameSaving
         [SerializeField, InspectorName("确认按钮")] private Button confirmButton;
         [SerializeField, InspectorName("取消按钮")] private Button cancelButton;
         [SerializeField, InspectorName("整版排版（按窗口等比适配）")] private RectTransform designLayout;
+        [SerializeField, InspectorName("开始新游戏按钮")] private Button newGameButton;
         private static readonly List<SaveGamePanel> open = new List<SaveGamePanel>();
         public static bool AnyOpen { get { open.RemoveAll(panel => !panel || !panel.isActiveAndEnabled); return open.Count > 0; } }
-        private Action pending;
+        private Action pending, startNewGame;
         private bool allowSaving;
         private GameSaveManager manager;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetOpenPanels() => open.Clear();
-        public void Show(bool saving)
+        public void Show(bool saving, Action newGame = null)
         {
             allowSaving = saving;
+            startNewGame = newGame;
             gameObject.SetActive(true); transform.SetAsLastSibling();
             Refresh();
         }
@@ -47,6 +49,7 @@ namespace GameSaving
             manager = GameSaveManager.Instance;
             if (manager) { manager.SlotsChanged += Refresh; manager.Message += SetStatus; }
             if (closeButton) closeButton.onClick.AddListener(Close);
+            if (newGameButton) newGameButton.onClick.AddListener(RequestNewGame);
             if (confirmButton) confirmButton.onClick.AddListener(Confirm);
             if (cancelButton) cancelButton.onClick.AddListener(Cancel);
             if (cards != null) foreach (var card in cards) if (card) card.Bind(this);
@@ -69,16 +72,37 @@ namespace GameSaving
             open.Remove(this); TooltipManager.SetSuppressed(this, false);
             if (manager) { manager.SlotsChanged -= Refresh; manager.Message -= SetStatus; }
             if (closeButton) closeButton.onClick.RemoveListener(Close);
+            if (newGameButton) newGameButton.onClick.RemoveListener(RequestNewGame);
             if (confirmButton) confirmButton.onClick.RemoveListener(Confirm);
             if (cancelButton) cancelButton.onClick.RemoveListener(Cancel);
             pending = null;
+            startNewGame = null;
         }
         public void Refresh()
         {
+            if (newGameButton) newGameButton.gameObject.SetActive(CanStartNewGame);
             if (!manager) manager = GameSaveManager.Instance;
             if (!manager || cards == null) return;
             foreach (var card in cards) if (card) card.Refresh(manager.GetSlot(card.slot), allowSaving);
         }
+        private bool CanStartNewGame => !allowSaving && startNewGame != null && GameStateManager.Current == GameState.MainMenu;
+
+        private void RequestNewGame()
+        {
+            if (!CanStartNewGame || GameSaveManager.IsLoading || pending != null) return;
+            if (manager && manager.GetSlot(0).Exists)
+                Ask("开始新游戏？新的自动存档会替换存档 1，手动存档会保留。", BeginNewGame);
+            else BeginNewGame();
+        }
+
+        private void BeginNewGame()
+        {
+            if (!CanStartNewGame || GameSaveManager.IsLoading) return;
+            var begin = startNewGame;
+            Close();
+            begin();
+        }
+
         internal void RequestSave(int slot)
         {
             if (!manager || !allowSaving) return;

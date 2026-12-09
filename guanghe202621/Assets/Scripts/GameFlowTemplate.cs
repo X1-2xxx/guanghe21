@@ -300,8 +300,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
                 OpenDepartureSavePanel();
                 return;
             }
-            if (startMenuController != null) startMenuController.PlayStartThen(StartGame);
-            else StartGame();
+            PlayNewGameFromMenu();
         });
         Bind(mainMenu, "SettingsButton", () => ShowPanel(settingsPanel));
         Bind(mainMenu, "HelpButton", () => ShowPanel(helpPanel));
@@ -337,10 +336,18 @@ public sealed class GameFlowTemplate : MonoBehaviour
         Bind(resultPanel, "ResultMenuButton", () => Confirm(hudConfirmationPanel, ConfirmationDialog.Kind.ReturnToMenu, ReturnToMainMenu));
     }
 
+    private void PlayNewGameFromMenu()
+    {
+        if (GameStateManager.Current != GameState.MainMenu || GameSaving.GameSaveManager.IsLoading) return;
+        var animation = mainMenu.GetComponent<StartMenuController>();
+        if (animation != null) animation.PlayStartThen(StartGame);
+        else StartGame();
+    }
+
     private void OpenDepartureSavePanel()
     {
         var entry = mainMenu.GetComponentInChildren<GameSaving.SaveGameMenuEntry>(true);
-        if (entry && entry.TryOpen()) return;
+        if (entry && entry.TryOpen(PlayNewGameFromMenu)) return;
         if (!departureSavePanel)
         {
             var prefab = Resources.Load<GameSaving.SaveGamePanel>("UI/SaveGamePanel");
@@ -351,7 +358,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
             }
             departureSavePanel = Instantiate(prefab, mainMenu.transform, false);
         }
-        departureSavePanel.Show(false);
+        departureSavePanel.Show(false, PlayNewGameFromMenu);
     }
 
     private void BindSettings()

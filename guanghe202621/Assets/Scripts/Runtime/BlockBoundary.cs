@@ -17,6 +17,8 @@ namespace LevelKit
         internal float VerticalPadding => verticalPadding;
         private Rect room;
         private bool useRoom;
+        private bool windmillRoom;
+        private bool showWindmillOutline;
         private Vector3 BoundaryCenter => origin + (Vector3)centerOffset;
         [SerializeField, Min(0f)] private float warningDistance = 0.8f;
         [SerializeField, Min(0.05f)] private float warningSeconds = 0.65f;
@@ -49,6 +51,13 @@ namespace LevelKit
             SetOrigin(origin);
         }
 
+        internal void SetWindmillRoom(Rect area)
+        {
+            room = area;
+            useRoom = true;
+            windmillRoom = true;
+        }
+
         private Rect ExpandVertically(Rect area)
         {
             area.yMin -= verticalPadding;
@@ -71,10 +80,11 @@ namespace LevelKit
 
         internal bool ShouldReturn(Rigidbody2D body, Rigidbody2D held)
         {
-            if (body && MillBattle.ManagedBlock(body)) return false;
-            if (!body || !body.simulated || body.bodyType != RigidbodyType2D.Dynamic) return false;
-            if (held && body != held) warningUntil = 0f;
+            bool canReturn = body && body.simulated && body.bodyType == RigidbodyType2D.Dynamic;
             bool isHeld = body == held;
+            showWindmillOutline = windmillRoom && canReturn && isHeld;
+            if (!canReturn) return false;
+            if (held && !isHeld) warningUntil = 0f;
             Vector2 center = BoundaryCenter;
             float radiusSquared = radius * radius;
             float warningRadiusMargin = warningDistance + (wasNear ? WarningHysteresis : 0f);
@@ -93,7 +103,7 @@ namespace LevelKit
                     var bounds = collider.bounds;
                     intersects |= bounds.max.x >= room.xMin && bounds.min.x <= room.xMax &&
                                   bounds.max.y >= room.yMin && bounds.min.y <= room.yMax;
-                    isHeldNear |= isHeld && (bounds.min.x <= room.xMin + warningRadiusMargin ||
+                    isHeldNear |= !windmillRoom && isHeld && (bounds.min.x <= room.xMin + warningRadiusMargin ||
                         bounds.max.x >= room.xMax - warningRadiusMargin ||
                         bounds.min.y <= room.yMin + warningRadiusMargin ||
                         bounds.max.y >= room.yMax - warningRadiusMargin);
@@ -108,7 +118,7 @@ namespace LevelKit
             if (isHeldNear && !wasNear) warningUntil = Time.unscaledTime + warningSeconds;
             wasNear = isHeldNear;
             if (intersects) returnedWhileOutside = false;
-            if (!hasSolid || intersects || returnedWhileOutside) return false;
+            if (!hasSolid || intersects || returnedWhileOutside || MillBattle.ManagedBlock(body)) return false;
             returnedWhileOutside = true;
             return true;
         }
@@ -152,7 +162,7 @@ namespace LevelKit
         private void LateUpdate()
         {
             float remaining = warningUntil - Time.unscaledTime;
-            if (remaining <= 0f)
+            if (!showWindmillOutline && remaining <= 0f)
             {
                 if (outline) outline.enabled = false;
                 return;
@@ -172,7 +182,8 @@ namespace LevelKit
                 outline.SetPositions(vertices);
             }
             var color = outlineColor;
-            color.a *= Mathf.Clamp01(remaining / Mathf.Min(0.18f, warningSeconds));
+            if (!showWindmillOutline)
+                color.a *= Mathf.Clamp01(remaining / Mathf.Min(0.18f, warningSeconds));
             outline.startColor = outline.endColor = color;
             outline.enabled = true;
         }
@@ -181,6 +192,7 @@ namespace LevelKit
         {
             returnedWhileOutside = false;
             wasNear = false;
+            showWindmillOutline = false;
             warningUntil = 0f;
             if (outline) outline.enabled = false;
         }
@@ -223,9 +235,11 @@ namespace LevelKit
             var old = Gizmos.color;
             Gizmos.color = outlineColor;
             Vector3 center = (Application.isPlaying && TryGetComponent<ManipulableBlock>(out _) ? origin : transform.position) + (Vector3)centerOffset;
-            if (FindRoom(Application.isPlaying ? origin : transform.position, out var area))
+            Rect area = room;
+            if ((Application.isPlaying && useRoom) ||
+                FindRoom(Application.isPlaying ? origin : transform.position, out area))
             {
-                area = ExpandVertically(area);
+                if (!Application.isPlaying) area = ExpandVertically(area);
                 Gizmos.DrawWireCube(new Vector3(area.center.x, area.center.y, center.z),
                     new Vector3(area.width, area.height, 0f));
                 Gizmos.color = old;

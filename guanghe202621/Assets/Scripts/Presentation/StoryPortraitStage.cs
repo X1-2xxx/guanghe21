@@ -8,6 +8,7 @@ namespace GamePresentation
     {
         [InspectorName("左侧堂吉诃德立绘")] public Image heroImage;
         [InspectorName("右侧角色立绘（老板／公主／风车）")] public Image innkeeperImage;
+        [SerializeField, InspectorName("选项上方的风车立绘")] private Image windmillChoiceImage;
         [SerializeField, Range(.1f, 1f), InspectorName("未说话角色亮度")] private float inactiveBrightness = .7f;
         [SerializeField, InspectorName("说话角色颜色")] private Color speakingColor = Color.white;
         [SerializeField, InspectorName("右侧显示选项时隐藏右侧立绘")] private bool hideInnkeeperForChoices = true;
@@ -34,9 +35,13 @@ namespace GamePresentation
         }
 
         /// <summary>台词只更新说话者的表情，另一位保留上一张差分，靠亮度区分发言状态。</summary>
-        public void Show(bool isInnkeeper, Sprite expression, bool choices, bool showDialogue)
+        public void Show(string speaker, Sprite expression, bool choices, bool showDialogue, Sprite windmillAtChoice)
         {
-            if (!showDialogue) { Hide(); return; }
+            if (!showDialogue) Hide();
+            SetImage(windmillChoiceImage, windmillAtChoice, choices);
+            if (!showDialogue) return;
+
+            bool isInnkeeper = PresentationLibrary.IsSupportingSpeaker(speaker);
             if (isInnkeeper && !choices) innkeeperHidden = false;
             if (!choices) innkeeperSpeaking = isInnkeeper;
             if (dual)
@@ -49,6 +54,11 @@ namespace GamePresentation
                 SetImage(heroImage, heroExpression, true);
                 SetImage(innkeeperImage, innkeeperExpression, !innkeeperHidden && (!choices || !hideInnkeeperForChoices));
             }
+            else if (!choices && PresentationLibrary.IsWindmill(speaker))
+            {
+                SetImage(heroImage, null, false);
+                SetImage(innkeeperImage, expression, true);
+            }
             else
             {
                 // 单人章节沿用原来的左侧槽位，兼容已有预制体与角色台词。
@@ -60,6 +70,7 @@ namespace GamePresentation
 
         public void Hide()
         {
+            if (windmillChoiceImage) windmillChoiceImage.gameObject.SetActive(false);
             if (heroImage) heroImage.gameObject.SetActive(false);
             if (innkeeperImage) innkeeperImage.gameObject.SetActive(false);
         }

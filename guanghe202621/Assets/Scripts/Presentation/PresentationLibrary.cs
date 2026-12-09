@@ -111,6 +111,7 @@ namespace GamePresentation
         [InspectorName("等待期间显示头顶小气泡")] public bool showHeadWhileWaiting;
         [InspectorName("黑幕报幕自动播放")] public bool autoAdvance;
         [InspectorName("选项出现时隐藏上一句与立绘")] public bool hidePreviousDialogue;
+        [InspectorName("选项时保留风车立绘")] public bool showWindmillWithChoices;
         [InspectorName("收起右侧角色立绘（再次发言时恢复）")] public bool hideSupportingPortrait;
         [InspectorName("阅读或停留秒数")] public float seconds = 3f;
         [InspectorName("选项")] public List<StoryChoice> choices = new List<StoryChoice>();

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,10 +15,10 @@ namespace GameSaving
         private void OnEnable() { if (openButton) openButton.onClick.AddListener(Open); }
         private void OnDisable() { if (openButton) openButton.onClick.RemoveListener(Open); if (panel) panel.Close(); }
         private void Open() => TryOpen();
-        internal bool TryOpen()
+        internal bool TryOpen(Action startNewGame = null)
         {
             if (!panel) return false;
-            panel.Show(allowSaving);
+            panel.Show(allowSaving, startNewGame);
             return true;
         }
     }

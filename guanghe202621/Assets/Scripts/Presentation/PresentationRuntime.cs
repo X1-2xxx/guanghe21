@@ -137,6 +137,7 @@ namespace GamePresentation
             if (!binding || !binding.player || !binding.levelCamera)
             { Debug.LogError("剧情场景绑定缺少玩家或相机，请在 Inspector 中拖入场景引用。", binding); return; }
             CancelOpeningRun(); Director.Clear(); Scene = binding;
+            loadingEnding = false;
             body = Scene.player.GetComponent<Rigidbody2D>(); capsule = Scene.player.GetComponent<CapsuleCollider2D>();
             StackLaunchObserver.Ensure(Scene.player);
             manipulation = null;
@@ -196,6 +197,8 @@ namespace GamePresentation
             storyView.Show(new StoryStep { kind = StoryStepKind.BlackTitle, autoAdvance = true, text = string.Empty }, null);
         }
 
+        private bool loadingEnding;
+
         private void Update()
         {
             bool live = CanPresent;
@@ -212,6 +215,16 @@ namespace GamePresentation
             TickRunupHint();
             if (Director.IsEnding)
             {
+                if (Director.LoadsEndingScene)
+                {
+                    if (!loadingEnding)
+                        loadingEnding = SceneTransitionManager.Create().TryLoadSceneSingle(EndingClickSequence.ScenePath, () =>
+                        {
+                            GameSaving.GameSaveManager.SaveBeforeLeaving();
+                            GameStateManager.SetState(GameState.Victory);
+                        });
+                    return;
+                }
                 if (storyView.EndingReadyForRestart && EndingRestartPressed() && gameFlow)
                     gameFlow.RestartGameToMainMenu();
                 return;

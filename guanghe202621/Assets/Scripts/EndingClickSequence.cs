@@ -3,10 +3,13 @@ using Spine.Unity;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-/// <summary>Click-through ending preview across three independent Spine skeletons.</summary>
+/// <summary>Plays the three authored Spine acts and returns to the menu after the final shot.</summary>
 [DisallowMultipleComponent]
 public sealed class EndingClickSequence : MonoBehaviour
 {
+    internal const string ScenePath = "Assets/Scenes/EndingPreview.unity";
+    private const string MenuScenePath = "Assets/Scenes/Main.unity";
+
     public enum Act { One, Two, Three }
 
     [Serializable]
@@ -35,6 +38,7 @@ public sealed class EndingClickSequence : MonoBehaviour
     private SkeletonAnimation actThree;
     private SkeletonAnimation currentActor;
     private int currentStep = -1;
+    private bool launchedFromGame, returning;
 
     private void Start()
     {
@@ -48,6 +52,12 @@ public sealed class EndingClickSequence : MonoBehaviour
         actTwo = CreateActor(actTwoData, "Act Two Spine", new Vector3(-0.6029f, -0.02f, 0f));
         actThree = CreateActor(actThreeData, "Act Three Spine", new Vector3(-0.6029f, 0.0114f, 0f));
         PlayStep(0);
+        launchedFromGame = GameStateManager.Current == GameState.Victory;
+        if (launchedFromGame)
+        {
+            var audio = GetComponent<AudioManager>() ?? gameObject.AddComponent<AudioManager>();
+            audio.PlayEndingMusic();
+        }
     }
 
     private static SkeletonAnimation CreateActor(SkeletonDataAsset data, string actorName, Vector3 position)
@@ -62,27 +72,28 @@ public sealed class EndingClickSequence : MonoBehaviour
 
     private void Update()
     {
+        if (SceneTransitionManager.Instance && SceneTransitionManager.Instance.IsTransitioning) return;
         bool clicked = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
-        bool advancedByKeyboard = Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
+        var keyboard = Keyboard.current;
+        bool advancedByKeyboard = keyboard != null &&
+            (keyboard.spaceKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame);
         if (clicked || advancedByKeyboard) Advance();
     }
 
     public void Advance()
     {
-        if (currentActor && currentStep >= 0)
+        if (returning || !currentActor || currentStep < 0) return;
+        var track = currentActor.AnimationState.GetTrack(0);
+        if (track != null && !track.IsComplete)
         {
-            var track = currentActor.AnimationState.GetTrack(0);
-            if (track != null && !track.IsComplete)
-            {
-                track.TrackTime = track.AnimationEnd - track.AnimationStart;
-                currentActor.AnimationState.Apply(currentActor.Skeleton);
-                currentActor.Skeleton.UpdateWorldTransform(Spine.Physics.Update);
-                return;
-            }
+            track.TrackTime = track.AnimationEnd - track.AnimationStart;
+            currentActor.AnimationState.Apply(currentActor.Skeleton);
+            currentActor.Skeleton.UpdateWorldTransform(Spine.Physics.Update);
+            return;
         }
 
-        if (steps == null || currentStep + 1 >= steps.Length) return;
-        PlayStep(currentStep + 1);
+        if (currentStep + 1 < steps.Length) PlayStep(currentStep + 1);
+        else if (launchedFromGame) returning = SceneTransitionManager.Create().TryLoadSceneSingle(MenuScenePath);
     }
 
     private void PlayStep(int stepIndex)

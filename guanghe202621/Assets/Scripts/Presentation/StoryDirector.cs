@@ -25,8 +25,10 @@ namespace GamePresentation
         public bool Active => episode != null;
         public bool HasPendingEpisodes => pending.Count > 0;
         public bool IsEnding => Active && step?.kind == StoryStepKind.End;
+        internal bool LoadsEndingScene => IsEnding && step.argument == "final" && EndingSceneAvailable;
         internal bool UsesEndingMusic => EpisodeId == "mill.rescue" &&
-            (StepId == "narrator_ending" || step?.kind == StoryStepKind.EndingSlide || IsEnding);
+            (StepId == "narrator_ending" || IsEnding) && !EndingSceneAvailable;
+        private static bool EndingSceneAvailable => Application.CanStreamedLevelBeLoaded(EndingClickSequence.ScenePath);
         public string EpisodeId => episode?.id;
         public string StepId => step?.id;
         public bool ResetOnly { get; private set; }
@@ -224,6 +226,12 @@ namespace GamePresentation
                 if (step.kind == StoryStepKind.End)
                 {
                     host.storyView.ClearEquipmentNotice(); host.storyView.SetResetHint(false);
+                    if (LoadsEndingScene)
+                    {
+                        host.storyView.FadeBlack(1f);
+                        host.HoldActor(true);
+                        return;
+                    }
                     host.storyView.ShowEnding(step.argument == "elevator" || step.argument == "final" ? null : host.library.endingSprite,
                         string.IsNullOrWhiteSpace(step.text) ? "To Be Continued" : step.text);
                     host.storyView.SetEndingCredits(step.argument == "final" ? host.library.credits : null);
@@ -232,7 +240,8 @@ namespace GamePresentation
                 host.HoldActor(true);
                 if (step.kind == StoryStepKind.EndingSlide)
                     host.storyView.ShowEndingSlide(host.library.ResolveEndingSlide(step.argument), step.text, step.autoAdvance);
-                else host.storyView.Show(step, host.library.ResolvePortrait(step));
+                else host.storyView.Show(step, host.library.ResolvePortrait(step),
+                    step.showWindmillWithChoices ? host.library.windmillPortrait : null);
                 if (IsTimedText(step)) remaining = ReadingTime();
                 return;
             }
