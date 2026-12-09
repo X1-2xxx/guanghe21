@@ -154,11 +154,13 @@ public sealed partial class AudioManager : MonoBehaviour
         float now = Time.unscaledTime;
         if (nextAllowed.TryGetValue(sound, out float next) && now < next) return;
         if (sound == GameplaySfx.JumpLanding && now - lastBounce < .16f) return;
-        var cue = library ? library.Find(sound) : null;
+        // Share the fall recording without sharing the cooldown with unrelated block impacts.
+        var recording = sound == GameplaySfx.TreeLanding ? GameplaySfx.PhysicsBlockImpact : sound;
+        var cue = library ? library.Find(recording) : null;
         // The dedicated sprint recording has not been supplied yet.
         if (sound == GameplaySfx.Dash && !dash && !HasClips(cue))
         { OnSfxRequested(GameplaySfx.Footstep); return; }
-        AudioClip clip = LegacyClip(sound);
+        AudioClip clip = LegacyClip(recording);
         if (!clip && HasClips(cue))
         {
             int count = cue.clips.Length, index = Random.Range(0, count);

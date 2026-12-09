@@ -14,7 +14,10 @@ namespace GameSaving
         private void Awake() { if (panel) panel.Close(); }
         private void OnEnable() { if (openButton) openButton.onClick.AddListener(Open); }
         private void OnDisable() { if (openButton) openButton.onClick.RemoveListener(Open); if (panel) panel.Close(); }
-        private void Open() => TryOpen();
+        private void Open()
+        {
+            if (TryOpen() && allowSaving) GameEventCenter.RequestSfx(GameplaySfx.DialogueOptionClick);
+        }
         internal bool TryOpen(Action startNewGame = null)
         {
             if (!panel) return false;

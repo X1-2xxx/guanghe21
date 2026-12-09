@@ -82,6 +82,11 @@ namespace GamePresentation
         private readonly HashSet<string> onceBarks = new HashSet<string>();
         private const string DominoBark = "field.domino";
         private const string LegacyDominoEpisode = "field.domino.complete";
+        private const string RapidResetBark = "reset.rapid_easter_egg";
+        private const float RapidResetInterval = 1.8f;
+        private const float RapidResetCheckpointDistance = 1.25f;
+        private float lastRapidReset;
+        private int rapidResetCount, rapidResetLine;
         private readonly HashSet<string> shownGuidance = new HashSet<string>();
         private readonly HashSet<string> shownVillageNudges = new HashSet<string>();
         private readonly Queue<float> turns = new Queue<float>();
@@ -189,6 +194,7 @@ namespace GamePresentation
         private void OnStateChanged(GameState state)
         {
             if (state == GameState.Playing) PrepareInitialBlack();
+            else rapidResetCount = 0;
             if (state == GameState.MainMenu) { ResetVillageGlueReview(); CancelOpeningRun(); Director.Clear(); storyView.ClearEquipmentNotice(); pickupBarks.Clear(); began = false; pendingBridgeIntroduction = pendingJumpDiscovery = false; resetTutorialUnlocked = false; shownGuidance.Clear(); shownVillageNudges.Clear(); ItemUnlockManager.SetUnlocked(GameItemId.Cardboard, false); }
             if (state != GameState.Playing && !(state == GameState.Paused && headIsStory)) InterruptBubble();
         }
@@ -433,6 +439,9 @@ namespace GamePresentation
         public void Observe(PlayEvent kind, Component actor, Component subject, float value)
         {
             if (!Scene || (actor && actor.gameObject.scene != Scene.gameObject.scene) || !CanPresent) return;
+            if (kind is PlayEvent.RunStarted or PlayEvent.Jumped or PlayEvent.BlockGrabbed or
+                PlayEvent.TapeConnected or PlayEvent.TapeRemoved or PlayEvent.CheckpointReached or PlayEvent.PitDeath)
+                rapidResetCount = 0;
             switch (kind)
             {
                 case PlayEvent.RunStarted:
@@ -480,8 +489,13 @@ namespace GamePresentation
                 case PlayEvent.CheckpointReset:
                     innPillowBounceFrame = -1; pendingInnAirStopHint = false;
                     CancelOpeningRun(); forcedRun = false; pendingRunupEpisode = null; InterruptBubble(); pickupBarks.Clear();
-                    if (Director.ResetOnly) { Director.AllowResetOnly(false); openingReset = true; Signal("village.reset", actor); }
-                    else PlayBark("reset"); break;
+                    if (Director.ResetOnly)
+                    {
+                        rapidResetCount = 0;
+                        Director.AllowResetOnly(false); openingReset = true; Signal("village.reset", actor);
+                    }
+                    else if (!TryPlayRapidResetBark(value)) PlayBark("reset");
+                    break;
                 case PlayEvent.PitDeath:
                     PlayBark(V4Mode && Scene.villagePit.Contains(body.position) ? "village_fall" : "pit", subject); break;
                 case PlayEvent.Jumped: PlayBark("first_jump"); break;
@@ -931,10 +945,32 @@ namespace GamePresentation
         public void ResetTutorialProgress()
         {
             pendingCliffReply = null;
+            rapidResetCount = 0;
             flag_taught_air_stop = pendingInnAirStopHint = false; innPillowBounceFrame = -1;
             flag_taught_midstop = flag_taught_underfoot_lock = flag_taught_run_lock = flag_taught_stack_launch = false;
             flag_taught_runup = flag_broken_wall_once = runupHintActive = false; pendingRunupEpisode = null;
             onceBarks.Clear(); shownGuidance.Clear(); shownVillageNudges.Clear(); counts.Clear(); cooldowns.Clear();
+        }
+
+        private bool TryPlayRapidResetBark(float distanceFromCheckpoint)
+        {
+            if (distanceFromCheckpoint > RapidResetCheckpointDistance || Director.Active || Director.HasPendingEpisodes)
+            {
+                rapidResetCount = 0;
+                return false;
+            }
+
+            float now = Time.unscaledTime;
+            if (now - lastRapidReset > RapidResetInterval) rapidResetCount = 0;
+            lastRapidReset = now;
+            rapidResetCount = Mathf.Min(4, rapidResetCount + 1);
+            if (rapidResetCount < 3) return false;
+
+            var rule = library.FindBark(RapidResetBark);
+            if (rule?.lines == null || rule.lines.Length == 0) return false;
+            rapidResetLine = rapidResetCount == 3 ? Random.Range(0, rule.lines.Length) : (rapidResetLine + 1) % rule.lines.Length;
+            ShowHead(rule.lines[rapidResetLine], rule.duration, rule.priority);
+            return true;
         }
 
         public void ReportStackLaunch()

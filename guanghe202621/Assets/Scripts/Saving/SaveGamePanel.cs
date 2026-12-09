@@ -48,10 +48,10 @@ namespace GameSaving
             TooltipManager.SetSuppressed(this, true);
             manager = GameSaveManager.Instance;
             if (manager) { manager.SlotsChanged += Refresh; manager.Message += SetStatus; }
-            if (closeButton) closeButton.onClick.AddListener(Close);
+            if (closeButton) closeButton.onClick.AddListener(CloseFromButton);
             if (newGameButton) newGameButton.onClick.AddListener(RequestNewGame);
             if (confirmButton) confirmButton.onClick.AddListener(Confirm);
-            if (cancelButton) cancelButton.onClick.AddListener(Cancel);
+            if (cancelButton) cancelButton.onClick.AddListener(CancelFromButton);
             if (cards != null) foreach (var card in cards) if (card) card.Bind(this);
             Cancel(); SetStatus(string.Empty); Refresh();
         }
@@ -71,10 +71,10 @@ namespace GameSaving
         {
             open.Remove(this); TooltipManager.SetSuppressed(this, false);
             if (manager) { manager.SlotsChanged -= Refresh; manager.Message -= SetStatus; }
-            if (closeButton) closeButton.onClick.RemoveListener(Close);
+            if (closeButton) closeButton.onClick.RemoveListener(CloseFromButton);
             if (newGameButton) newGameButton.onClick.RemoveListener(RequestNewGame);
             if (confirmButton) confirmButton.onClick.RemoveListener(Confirm);
-            if (cancelButton) cancelButton.onClick.RemoveListener(Cancel);
+            if (cancelButton) cancelButton.onClick.RemoveListener(CancelFromButton);
             pending = null;
             startNewGame = null;
         }
@@ -106,6 +106,7 @@ namespace GameSaving
         internal void RequestSave(int slot)
         {
             if (!manager || !allowSaving) return;
+            PlayClick();
             var info = manager.GetSlot(slot);
             if (info.Exists) Ask("覆盖“存档 " + (slot + 1) + "”？\n原来的进度将被替换。", () => manager.SaveManual(slot));
             else manager.SaveManual(slot);
@@ -113,6 +114,7 @@ namespace GameSaving
         internal void RequestLoad(int slot)
         {
             if (!manager) return;
+            PlayClick();
             if (GameStateManager.Current == GameState.MainMenu) { BeginLoad(slot); return; }
             Ask("读取这段故事？\n当前尚未保存的进度将被替换。", () => BeginLoad(slot));
         }
@@ -122,7 +124,26 @@ namespace GameSaving
             if (!confirmation || !confirmationText) { SetStatus("确认弹窗引用缺失，请检查存档面板预制体。"); return; }
             pending = action; confirmationText.text = line; confirmation.SetActive(true); confirmation.transform.SetAsLastSibling();
         }
-        private void Confirm() { var action = pending; Cancel(); action?.Invoke(); Refresh(); }
+        private static void PlayClick() => GameEventCenter.RequestSfx(GameplaySfx.DialogueOptionClick);
+
+        private void Confirm()
+        {
+            PlayClick();
+            var action = pending;
+            Cancel();
+            action?.Invoke();
+            Refresh();
+        }
+        private void CancelFromButton()
+        {
+            PlayClick();
+            Cancel();
+        }
+        private void CloseFromButton()
+        {
+            PlayClick();
+            Close();
+        }
         private void Cancel() { pending = null; if (confirmation) confirmation.SetActive(false); }
         private void SetStatus(string text) { if (status) status.text = text; }
         public void Close() { Cancel(); gameObject.SetActive(false); }

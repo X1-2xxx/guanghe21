@@ -141,7 +141,7 @@ public sealed class CameraPerformanceManager : MonoBehaviour
     }
 
     /// <summary>新演出替换当前演出。结束时返回玩家当前所在位置。</summary>
-    public void PlaySequence(IEnumerable<Shot> sequence)
+    public void PlaySequence(IEnumerable<Shot> sequence, float extraReturnSeconds = 0f)
     {
         if (!Application.isPlaying) return;
         if (!isActiveAndEnabled)
@@ -212,7 +212,7 @@ public sealed class CameraPerformanceManager : MonoBehaviour
         shots.AddRange(requestedShots);
         returnHorizontally = shots.TrueForAll(shot => shot.horizontalOnly);
         shotIndex = 0;
-        activeReturnDuration = Mathf.Max(0f, returnDuration);
+        activeReturnDuration = Mathf.Max(0f, returnDuration + extraReturnSeconds);
         BeginPhase(Phase.Moving);
         PerformanceStarted?.Invoke();
     }

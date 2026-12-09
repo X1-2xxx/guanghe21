@@ -91,6 +91,7 @@ namespace LevelKit
                 hitPoint.y < groundY - .2f || hitPoint.y > groundY + pushHeight) return false;
 
             BeginFall();
+            GameEventCenter.RequestSfx(GameplaySfx.TreeLanding);
             attacker.StopForPresentation();
             return true;
         }
@@ -121,8 +122,8 @@ namespace LevelKit
                 phase = Phase.Loose;
                 settlingAfterFall = true;
                 LandLoose();
-                // One cue for the fall. Repositioning a loose log also calls LandLoose.
-                GameEventCenter.RequestSfx(GameplaySfx.PhysicsBlockImpact);
+                // Play on landing only during the fall, since repositioning also calls LandLoose.
+                GameEventCenter.RequestSfx(GameplaySfx.TreeLanding);
                 var grove = transform.parent.GetComponentsInChildren<DominoTree>();
                 if (grove.Length == 3 && System.Array.TrueForAll(grove, tree => tree.IsLoose))
                     GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.DominoToppled, player, this);

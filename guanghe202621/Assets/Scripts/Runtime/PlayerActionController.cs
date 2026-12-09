@@ -615,9 +615,10 @@ namespace LevelKit
                 ConversationBlocksInput || GamePresentation.PresentationEvents.BlocksInput ||
                 !GamePresentation.PresentationEvents.CheckpointResetAvailable ||
                 LevelGameFlow.BlocksGameplayInput(this, ignoreUiInteraction: fromUi)) return false;
+            float distanceFromCheckpoint = Vector2.Distance(body.position, returnPosition);
             if (resetBlocks) BlockManipulation.ResetSceneBlocks(gameObject.scene);
             ReturnToCheckpoint();
-            GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.CheckpointReset, this);
+            GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.CheckpointReset, this, value: distanceFromCheckpoint);
             return true;
         }
 
