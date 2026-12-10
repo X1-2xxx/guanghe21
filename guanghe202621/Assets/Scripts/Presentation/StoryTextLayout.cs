@@ -44,7 +44,13 @@ namespace GamePresentation
         public float MeasureHeight(string text) => !settings.font || string.IsNullOrEmpty(text)
             ? 0f : generator.GetPreferredHeight(text, settings) / Mathf.Max(0.01f, settings.scaleFactor);
 
-        public string Wrap(string text) => string.Join("\n", WrapLines(Normalize(text)));
+        public string Wrap(string text) => Wrap(text, balanceLines: true);
+
+        /// <summary>Choice labels use full width and break only when the next glyph does not fit.</summary>
+        public string WrapNatural(string text) => Wrap(text, balanceLines: false);
+
+        private string Wrap(string text, bool balanceLines) =>
+            string.Join("\n", WrapLines(Normalize(text), balanceLines));
 
         public List<string> Paginate(string text, float height, int maxLines, bool separateSentences = false)
         {
@@ -80,12 +86,12 @@ namespace GamePresentation
 
         private bool FitsPage(string text, float height, int maxLines)
         {
-            var lines = WrapLines(text);
+            var lines = WrapLines(text, balanceLines: true);
             return lines.Count <= Mathf.Max(1, maxLines) &&
                 MeasureHeight(string.Join("\n", lines)) <= Mathf.Max(1f, height);
         }
 
-        private List<string> WrapLines(string text)
+        private List<string> WrapLines(string text, bool balanceLines)
         {
             var lines = new List<string>();
             foreach (string segment in text.Split('\n'))
@@ -97,17 +103,17 @@ namespace GamePresentation
                     continue;
                 }
 
-                List<string> paragraphLines = WrapParagraph(line);
+                List<string> paragraphLines = WrapParagraph(line, balanceLines);
                 lines.AddRange(paragraphLines);
             }
             return lines;
         }
 
         /// <summary>保持行数不变，寻找更窄的均衡宽度，避免第一行塞满、后面几行骤短。</summary>
-        private List<string> WrapParagraph(string line)
+        private List<string> WrapParagraph(string line, bool balanceLines)
         {
             List<string> greedy = WrapParagraphAtWidth(line, width);
-            if (greedy.Count <= 1) return greedy;
+            if (!balanceLines || greedy.Count <= 1) return greedy;
 
             float low = 1f;
             float high = width;

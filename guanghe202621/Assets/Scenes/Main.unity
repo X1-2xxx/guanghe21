@@ -44835,8 +44835,8 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::LevelKit.CameraViewportParticleAnchor
   targetCamera: {fileID: 209933207}
-  viewportX: 0.18
-  viewportY: 0.82
+  viewportX: -0.08
+  viewportY: 1.08
 --- !u!199 &1679260073
 ParticleSystemRenderer:
   serializedVersion: 7

@@ -4302,7 +4302,8 @@ MonoBehaviour:
   quillPromptClip: {fileID: 7400000, guid: 9a2222255bb4d204d866a6ea03087f8b, type: 2}
   quillPromptDuration: 1.2
   quillPromptBobHeight: 18
-  quillPromptDelaySeconds: 0.2
+  quillPromptChance: 0.2
+  quillPromptGuaranteeAfterMisses: 6
   portrait: {fileID: 8094234746625869882}
   endingImage: {fileID: 1416051980993975562}
   endingTitleText: {fileID: 1485823662220053006}

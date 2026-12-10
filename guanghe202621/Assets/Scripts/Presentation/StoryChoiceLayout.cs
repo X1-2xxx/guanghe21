@@ -101,6 +101,7 @@ namespace GamePresentation
             private readonly bool bestFit;
             private readonly float buttonOffsetMin, buttonOffsetMax;
             private readonly float labelAnchorMin, labelAnchorMax, labelOffsetMin, labelOffsetMax;
+            private readonly Vector2 labelAnchoredPosition;
             private float bottomPadding, topPadding;
             private float OriginalHeight => Top - Bottom;
 
@@ -118,6 +119,7 @@ namespace GamePresentation
                 labelAnchorMax = labelRect.anchorMax.y;
                 labelOffsetMin = labelRect.offsetMin.y;
                 labelOffsetMax = labelRect.offsetMax.y;
+                labelAnchoredPosition = labelRect.anchoredPosition;
             }
 
             public void Restore(RectTransform panel)
@@ -129,6 +131,7 @@ namespace GamePresentation
                 var labelRect = label.rectTransform;
                 SetAnchors(labelRect, labelAnchorMin, labelAnchorMax);
                 SetOffsets(labelRect, labelOffsetMin, labelOffsetMax);
+                labelRect.anchoredPosition = labelAnchoredPosition;
                 label.fontSize = originalFontSize;
                 label.resizeTextForBestFit = bestFit;
                 label.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -165,13 +168,13 @@ namespace GamePresentation
                 SetOffsets(labelRect, bottomPadding, -topPadding);
                 label.resizeTextForBestFit = false;
                 label.fontSize = Mathf.Min(FontSize, fontLimit);
-                label.text = new StoryTextLayout(label, label.fontSize).Wrap(Content);
+                label.text = new StoryTextLayout(label, label.fontSize).WrapNatural(Content);
             }
 
             private float TextHeight(int size, out string formatted)
             {
                 var layout = new StoryTextLayout(label, size);
-                formatted = layout.Wrap(Content);
+                formatted = layout.WrapNatural(Content);
                 return layout.MeasureHeight(formatted);
             }
 
@@ -180,13 +183,18 @@ namespace GamePresentation
                 var area = panel.rect;
                 SetOffsets(Button, bottom - area.yMin - area.height * Button.anchorMin.y,
                     top - area.yMin - area.height * Button.anchorMax.y);
+                var labelRect = label.rectTransform;
                 int size = FontSize;
                 string formatted;
+                string initial = new StoryTextLayout(label, size).WrapNatural(Content);
+                if (initial.IndexOf('\n') >= 0)
+                    labelRect.anchoredPosition = labelAnchoredPosition -
+                        Vector2.up * Mathf.Clamp(labelRect.rect.height * .06f, 3f, 7f);
                 while (true)
                 {
                     var layout = new StoryTextLayout(label, size);
-                    formatted = layout.Wrap(Content);
-                    if (size <= 1 || layout.MeasureHeight(formatted) + TextHeightMargin <= label.rectTransform.rect.height) break;
+                    formatted = layout.WrapNatural(Content);
+                    if (size <= 1 || layout.MeasureHeight(formatted) + TextHeightMargin <= labelRect.rect.height) break;
                     size--;
                 }
                 label.resizeTextForBestFit = false;
