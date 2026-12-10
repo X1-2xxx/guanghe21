@@ -8,7 +8,10 @@ namespace GamePresentation
     {
         private const float MinimumGap = 12f;
         private const float TextHeightMargin = 6f;
-        private const float ExpandedTopInset = 16f;
+        private const float ExpandedTopInset = 26f;
+        private const float ExpandedBottomInset = 8f;
+        private const float CompactTopPadding = 34f;
+        private const float CompactBottomPadding = 12f;
         private readonly RectTransform panel;
         private readonly Row first, second, third;
         private Vector2 lastSize;
@@ -44,11 +47,17 @@ namespace GamePresentation
                 var rows = new[] { first, second, third };
                 float compactGap = Mathf.Min(MinimumGap, lastSize.y * .03f);
                 float height = Mathf.Max(1f, (lastSize.y - compactGap * 2f) / 3f);
+                float textHeight = Mathf.Max(1f, height - CompactTopPadding - CompactBottomPadding);
+                int compactFontSize = int.MaxValue;
                 for (int i = 0; i < rows.Length; i++)
                 {
                     rows[i].Restore(panel);
+                    compactFontSize = Mathf.Min(compactFontSize, rows[i].CompactFontSize(textHeight));
+                }
+                for (int i = 0; i < rows.Length; i++)
+                {
                     float top = panel.rect.yMax - i * (height + compactGap);
-                    rows[i].PlaceCompact(panel, top - height, top);
+                    rows[i].PlaceCompact(panel, top - height, top, compactFontSize);
                 }
                 return;
             }
@@ -139,7 +148,8 @@ namespace GamePresentation
 
             public void Measure()
             {
-                bottomPadding = Mathf.Max(0f, OriginalHeight * labelAnchorMin + labelOffsetMin);
+                bottomPadding = Mathf.Max(0f, OriginalHeight * labelAnchorMin + labelOffsetMin) +
+                    ExpandedBottomInset;
                 // 长文首行留出纸框花边与手写字体的上沿。
                 topPadding = Mathf.Max(0f, OriginalHeight * (1f - labelAnchorMax) - labelOffsetMax) + ExpandedTopInset;
                 FitsOriginal = TextHeight(FontSize, out string formatted) + TextHeightMargin + ExpandedTopInset <= label.rectTransform.rect.height;
@@ -168,37 +178,41 @@ namespace GamePresentation
                 SetOffsets(labelRect, bottomPadding, -topPadding);
                 label.resizeTextForBestFit = false;
                 label.fontSize = Mathf.Min(FontSize, fontLimit);
-                label.text = new StoryTextLayout(label, label.fontSize).WrapNatural(Content);
+                label.text = new StoryTextLayout(label, label.fontSize).WrapChoice(Content);
             }
 
             private float TextHeight(int size, out string formatted)
             {
                 var layout = new StoryTextLayout(label, size);
-                formatted = layout.WrapNatural(Content);
+                formatted = layout.WrapChoice(Content);
                 return layout.MeasureHeight(formatted);
             }
 
-            public void PlaceCompact(RectTransform panel, float bottom, float top)
+            public int CompactFontSize(float availableHeight)
+            {
+                int size = FontSize;
+                while (size > 1)
+                {
+                    var layout = new StoryTextLayout(label, size);
+                    string formatted = layout.WrapChoice(Content);
+                    if (layout.MeasureHeight(formatted) + TextHeightMargin <=
+                        availableHeight) break;
+                    size--;
+                }
+                return size;
+            }
+
+            public void PlaceCompact(RectTransform panel, float bottom, float top, int fontSize)
             {
                 var area = panel.rect;
                 SetOffsets(Button, bottom - area.yMin - area.height * Button.anchorMin.y,
                     top - area.yMin - area.height * Button.anchorMax.y);
                 var labelRect = label.rectTransform;
-                int size = FontSize;
-                string formatted;
-                string initial = new StoryTextLayout(label, size).WrapNatural(Content);
-                if (initial.IndexOf('\n') >= 0)
-                    labelRect.anchoredPosition = labelAnchoredPosition -
-                        Vector2.up * Mathf.Clamp(labelRect.rect.height * .06f, 3f, 7f);
-                while (true)
-                {
-                    var layout = new StoryTextLayout(label, size);
-                    formatted = layout.WrapNatural(Content);
-                    if (size <= 1 || layout.MeasureHeight(formatted) + TextHeightMargin <= labelRect.rect.height) break;
-                    size--;
-                }
+                SetAnchors(labelRect, 0f, 1f);
+                SetOffsets(labelRect, CompactBottomPadding, -CompactTopPadding);
+                string formatted = new StoryTextLayout(label, fontSize).WrapChoice(Content);
                 label.resizeTextForBestFit = false;
-                label.fontSize = size;
+                label.fontSize = fontSize;
                 label.text = formatted;
             }
 

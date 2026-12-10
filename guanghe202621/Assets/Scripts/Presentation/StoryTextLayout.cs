@@ -49,6 +49,14 @@ namespace GamePresentation
         /// <summary>Choice labels use full width and break only when the next glyph does not fit.</summary>
         public string WrapNatural(string text) => Wrap(text, balanceLines: false);
 
+        /// <summary>Keep natural line fills, but avoid leaving only one or two characters on the last line.</summary>
+        public string WrapChoice(string text)
+        {
+            var lines = WrapLines(Normalize(text), balanceLines: false);
+            BalanceTrailingLine(lines, preferredTarget: false);
+            return string.Join("\n", lines);
+        }
+
         private string Wrap(string text, bool balanceLines) =>
             string.Join("\n", WrapLines(Normalize(text), balanceLines));
 
@@ -159,7 +167,7 @@ namespace GamePresentation
         }
 
         /// <summary>避免自动换行后留下两三个字的短尾行，从上一行借字符而不改变手动换行。</summary>
-        private static void BalanceTrailingLine(List<string> paragraphLines)
+        private static void BalanceTrailingLine(List<string> paragraphLines, bool preferredTarget = true)
         {
             if (paragraphLines.Count < 2) return;
             int trailingIndex = paragraphLines.Count - 1;
@@ -173,8 +181,10 @@ namespace GamePresentation
             if (previousCharacters.Length <= MinimumKeptCharacters) return;
 
             int totalCharacters = previousCharacters.Length + trailingCharacters;
-            int targetTrailing = Mathf.Clamp(Mathf.CeilToInt(totalCharacters / 3f),
-                MinimumTrailingCharacters, PreferredTrailingCharacters);
+            int targetTrailing = preferredTarget
+                ? Mathf.Clamp(Mathf.CeilToInt(totalCharacters / 3f),
+                    MinimumTrailingCharacters, PreferredTrailingCharacters)
+                : MinimumTrailingCharacters;
             int moveCount = Mathf.Max(1, targetTrailing - trailingCharacters);
             int split = Mathf.Clamp(previousCharacters.Length - moveCount,
                 MinimumKeptCharacters, previousCharacters.Length - 1);
