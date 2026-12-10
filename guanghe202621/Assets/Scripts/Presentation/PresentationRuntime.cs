@@ -352,7 +352,8 @@ namespace GamePresentation
                 cooldowns[key] = Time.unscaledTime + (count >= 3 ? Mathf.Max(12f, rule.cooldown) : rule.cooldown);
             if (rule.once) onceBarks.Add(id);
             bool otherSpeaker = PresentationLibrary.IsSupportingSpeaker(rule.speaker);
-            if (otherSpeaker) text = rule.speaker + "：" + text;
+            if (otherSpeaker && !PresentationLibrary.IsPrincess(rule.speaker))
+                text = rule.speaker + "：" + text;
             ShowHead(text, duration, guidance ? 0 : rule.priority, guidance: guidance, actor: otherSpeaker ? location : null);
             return true;
         }
@@ -515,6 +516,12 @@ namespace GamePresentation
                     pickupBarks.Enqueue("inn_portrait"); pickupBarks.Enqueue("inn_all_items"); break;
                 case PlayEvent.WallBlocked:
                     if (forcedRun && IsBelowVillagePitEntrance()) TryCompleteOpeningFall();
+                    else if (actor is PlayerActionController jumper && jumper.JumpEnabled &&
+                        jumper.LastWallStopReason == PlayerActionController.WallStopReason.JumpBlockedOverhead)
+                        PlayBark("jump_blocked_overhead", jumper);
+                    else if (actor is PlayerActionController landingPlayer && landingPlayer.JumpEnabled &&
+                        landingPlayer.LastWallStopReason == PlayerActionController.WallStopReason.JumpLandingTooSmall)
+                        PlayBark("jump_landing_too_small", landingPlayer);
                     else if (actor is PlayerActionController stoppedPlayer && stoppedPlayer.LastWallStopReason == PlayerActionController.WallStopReason.SlopeTooSteep)
                         PlayBark("slope_too_steep", subject ? subject : actor);
                     else if (body.position.x > 80f && !Scene.player.BreakEnabled) PlayBark("wall_no_shoes");
@@ -901,7 +908,8 @@ namespace GamePresentation
         public void PlayCamera(string keys, float hold = 1f)
         {
             if (!Scene || !Scene.levelCamera) return;
-            cameraAnchor.Capture(Scene.levelCamera, Scene.player.transform);
+            if (!cameraPerformance || !cameraPerformance.IsHoldingOwnedShot)
+                cameraAnchor.Capture(Scene.levelCamera, Scene.player.transform);
             if (MillBattle.TryPlayStoryCamera(keys, hold)) return;
             var shots = new List<CameraPerformanceManager.Shot>();
             foreach (string key in keys.Split(','))

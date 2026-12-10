@@ -165,7 +165,7 @@ namespace LevelKit
                 if (blocked && !IsWalkable(obstacle.normal))
                 {
                     float advance = obstacle.distance + radius + .12f;
-                    if (!TryPlan(probe, groundY, Vector2.right, advance, stepHeight, false, 2.5f)) return false;
+                    if (!TryPlan(probe, groundY, Vector2.right, advance, stepHeight, false, 2.5f, out _)) return false;
                     probe = plan.Landing; plan = null;
                     continue;
                 }
@@ -212,23 +212,27 @@ namespace LevelKit
                 return;
             }
 
+            PlayerActionController.WallStopReason? jumpFailure = null;
             if (grounded)
             {
                 float groundY = origin.y - support.distance;
                 float advance = obstacle.distance + capsule.bounds.extents.x + 0.12f;
-                if (TryPlan(origin, groundY, forward, advance, stepHeight, false, speed) ||
-                    TryPlan(origin, groundY, forward, advance, jumpHeight, true, speed) ||
-                    TryAssistedJump(origin, groundY, forward, advance, jumpHeight, speed, support.rigidbody, obstacle.rigidbody))
+                if (TryPlan(origin, groundY, forward, advance, stepHeight, false, speed, out _) ||
+                    TryPlan(origin, groundY, forward, advance, jumpHeight, true, speed, out var normalFailure) ||
+                    TryAssistedJump(origin, groundY, forward, advance, jumpHeight, speed, support.rigidbody,
+                        obstacle.rigidbody, out var assistedFailure))
                 {
                     body.linearVelocityX = 0f;
                     AdvancePlan(deltaTime);
                     return;
                 }
+                jumpFailure = normalFailure == PlayerActionController.WallStopReason.JumpBlockedOverhead
+                    ? normalFailure : assistedFailure ?? normalFailure;
             }
 
             if (grounded || (!risingFromLaunch && FindFootContact(origin)))
             {
-                player.HitWall(direction, ObstacleReason(obstacle), obstacle.collider);
+                player.HitWall(direction, jumpFailure ?? ObstacleReason(obstacle), obstacle.collider);
                 return;
             }
 
@@ -238,11 +242,13 @@ namespace LevelKit
         // Only retry a missed jump at an opted-in block. Keep normal arcs, headroom
         // checks, and the locked jump ability unchanged.
         private bool TryAssistedJump(Vector2 origin, float groundY, Vector2 forward, float advance,
-            float jumpHeight, float speed, Rigidbody2D support, Rigidbody2D obstacle)
+            float jumpHeight, float speed, Rigidbody2D support, Rigidbody2D obstacle,
+            out PlayerActionController.WallStopReason? failure)
         {
+            failure = null;
             if (jumpHeight <= 0f) return false;
             float extra = Mathf.Max(Allowance(support), Allowance(obstacle));
-            return extra > 0f && TryPlan(origin, groundY, forward, advance, jumpHeight + extra, true, speed);
+            return extra > 0f && TryPlan(origin, groundY, forward, advance, jumpHeight + extra, true, speed, out failure);
         }
 
         private static float Allowance(Rigidbody2D surface) =>
@@ -384,29 +390,54 @@ namespace LevelKit
         }
 
         private bool TryPlan(Vector2 start, float groundY, Vector2 forward, float advance,
-            float riseLimit, bool jump, float speed)
+            float riseLimit, bool jump, float speed, out PlayerActionController.WallStopReason? failure)
         {
+            failure = null;
             if (riseLimit <= 0f) return false;
 
             float lift = riseLimit + (jump ? 0.15f : 0.06f);
             if (FindBlockingHit(start, Vector2.up, lift + Skin, out var ceiling))
-                lift = Mathf.Min(lift, ceiling.distance - Skin);
+            {
+                float availableLift = ceiling.distance - Skin;
+                if (jump && availableLift < lift) failure = PlayerActionController.WallStopReason.JumpBlockedOverhead;
+                lift = Mathf.Min(lift, availableLift);
+            }
             if (lift <= Skin) return false;
 
             Vector2 raised = start + Vector2.up * lift;
             Vector2 across = raised + forward * advance;
-            if (FindBlockingHit(raised, forward, advance + Skin, out _) ||
-                !FindSupport(across, lift + GroundProbe, out var top)) return false;
+            if (FindBlockingHit(raised, forward, advance + Skin, out var crossingObstacle))
+            {
+                if (jump && crossingObstacle.normal.y < -0.05f)
+                    failure = PlayerActionController.WallStopReason.JumpBlockedOverhead;
+                else if (jump && failure == null && crossingObstacle.distance >= advance - capsule.bounds.extents.x &&
+                    HasReachableLedge(across, forward, lift, groundY, riseLimit))
+                    failure = PlayerActionController.WallStopReason.JumpLandingTooSmall;
+                return false;
+            }
+            if (!FindSupport(across, lift + GroundProbe, out var top) || across.y - top.distance - groundY <= 0.025f)
+            {
+                if (jump && failure == null && HasReachableLedge(across, forward, lift, groundY, riseLimit))
+                    failure = PlayerActionController.WallStopReason.JumpLandingTooSmall;
+                return false;
+            }
 
             float landingGroundY = across.y - top.distance;
             float rise = landingGroundY - groundY;
-            if (rise <= 0.025f || (jump ? rise >= riseLimit - HeightTolerance : rise > riseLimit + HeightTolerance))
+            if (jump ? rise >= riseLimit - HeightTolerance : rise > riseLimit + HeightTolerance)
                 return false;
 
             Vector2 landing = new Vector2(across.x, landingGroundY + Skin);
             float clearY = Mathf.Min(raised.y, landing.y + (jump ? 0.08f : 0.028f));
-            if (clearY < landing.y || FindBlockingHit(new Vector2(start.x, clearY), forward, advance, out _))
+            if (clearY < landing.y) return false;
+            if (FindBlockingHit(new Vector2(start.x, clearY), forward, advance, out var landingObstacle))
+            {
+                if (jump && landingObstacle.normal.y < -0.05f)
+                    failure = PlayerActionController.WallStopReason.JumpBlockedOverhead;
+                else if (jump && failure == null && landingObstacle.distance >= advance - capsule.bounds.extents.x)
+                    failure = PlayerActionController.WallStopReason.JumpLandingTooSmall;
                 return false;
+            }
 
             plan = new MotionPlan
             {
@@ -422,6 +453,15 @@ namespace LevelKit
             };
             if (jump) GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.Jumped, player);
             return true;
+        }
+
+        // A nearer surface within jumping height distinguishes a cramped ledge from a tall wall or an empty gap.
+        private bool HasReachableLedge(Vector2 across, Vector2 forward, float lift, float groundY, float riseLimit)
+        {
+            Vector2 nearEdge = across - forward * capsule.bounds.extents.x;
+            if (!FindSupport(nearEdge, lift + GroundProbe, out var ledge)) return false;
+            float rise = nearEdge.y - ledge.distance - groundY;
+            return rise > 0.025f && rise < riseLimit - HeightTolerance;
         }
 
         private bool AdvancePlan(float deltaTime)

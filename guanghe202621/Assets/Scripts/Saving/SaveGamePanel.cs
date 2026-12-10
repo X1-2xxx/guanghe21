@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace GameSaving
@@ -17,6 +18,8 @@ namespace GameSaving
         [SerializeField, InspectorName("取消按钮")] private Button cancelButton;
         [SerializeField, InspectorName("确认弹窗动画")] private Animator confirmationAnimator;
         [SerializeField, InspectorName("确认弹窗动画状态")] private string confirmationAnimatorState = "save2";
+        [SerializeField, InspectorName("存档面板动画")] private Animator designAnimator;
+        [SerializeField, InspectorName("存档面板动画状态")] private string designAnimatorState = "save-start";
         [SerializeField, InspectorName("整版排版（按窗口等比适配）")] private RectTransform designLayout;
         [SerializeField, InspectorName("开始新游戏按钮")] private Button newGameButton;
         private static readonly List<SaveGamePanel> open = new List<SaveGamePanel>();
@@ -32,6 +35,14 @@ namespace GameSaving
             allowSaving = saving;
             startNewGame = newGame;
             gameObject.SetActive(true); transform.SetAsLastSibling();
+            if (designAnimator && !string.IsNullOrEmpty(designAnimatorState))
+            {
+                designAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
+                designAnimator.Rebind();
+                designAnimator.Play(designAnimatorState, 0, 0f);
+                designAnimator.Update(0f);
+            }
+            GameEventCenter.RequestSfx(GameplaySfx.SavePanelOpen);
             Refresh();
         }
         private void OnEnable()
@@ -93,8 +104,13 @@ namespace GameSaving
         {
             if (!CanStartNewGame || GameSaveManager.IsLoading || pending != null) return;
             if (manager && manager.GetSlot(0).Exists)
+            {
                 Ask("开始新游戏？\n新的自动存档会替换存档 1，\n手动存档会保留。", BeginNewGame);
-            else BeginNewGame();
+            }
+            else
+            {
+                BeginNewGame();
+            }
         }
 
         private void BeginNewGame()
@@ -152,9 +168,27 @@ namespace GameSaving
             PlayClick();
             Close();
         }
-        private void Cancel() { pending = null; if (confirmation) confirmation.SetActive(false); }
+        private void Cancel()
+        {
+            pending = null;
+            if (!confirmation) return;
+            ClearSelectionInside(confirmation);
+            confirmation.SetActive(false);
+        }
         private void SetStatus(string text) { if (status) status.text = text; }
-        public void Close() { Cancel(); gameObject.SetActive(false); }
+        public void Close()
+        {
+            Cancel();
+            ClearSelectionInside(gameObject);
+            gameObject.SetActive(false);
+        }
+        private static void ClearSelectionInside(GameObject root)
+        {
+            var events = EventSystem.current;
+            var selected = events ? events.currentSelectedGameObject : null;
+            if (selected && root && selected.transform.IsChildOf(root.transform))
+                events.SetSelectedGameObject(null);
+        }
         public static bool TryCloseTop()
         {
             if (!AnyOpen) return false;

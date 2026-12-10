@@ -33,6 +33,7 @@ namespace GamePresentation
         public string StepId => step?.id;
         public bool ResetOnly { get; private set; }
         public bool CameraBusy => host.cameraPerformance && host.cameraPerformance.IsPerforming;
+        private bool CameraSettled => !CameraBusy || host.cameraPerformance.IsHoldingOwnedShot;
         public bool WaitingToEnter => checkpointPauseRemaining > 0f && delayedEntry != null;
         public bool BlocksInput => Active && !ResetOnly && !WaitingToEnter;
         public bool HasCompleted(string id) => completed.Contains(id);
@@ -93,7 +94,7 @@ namespace GamePresentation
             {
                 if (!host.HeadVisible) Enter(step.next);
             }
-            else if (step.kind == StoryStepKind.Camera && !CameraBusy) Enter(step.next);
+            else if (step.kind == StoryStepKind.Camera && CameraSettled) Enter(step.next);
             else if (step.kind == StoryStepKind.RoomEntranceCamera && !host.Scene.player.IsGameplayCameraMoving) Enter(step.next);
             else if (step.kind == StoryStepKind.FadeOut)
             { remaining -= delta; host.storyView.FadeBlack(Mathf.Clamp01(remaining / Mathf.Max(0.1f, step.seconds))); if (remaining <= 0f) Enter(step.next); }
@@ -145,7 +146,7 @@ namespace GamePresentation
                 enteredFrame = Time.frameCount;
                 if (IsTimedText(step)) remaining = ReadingTime();
             }
-            else deferredNext = true;
+            else if (CameraSettled || string.IsNullOrEmpty(step.dialogueCamera)) deferredNext = true;
         }
         public void Choose(int index)
         {
@@ -242,6 +243,8 @@ namespace GamePresentation
                     host.storyView.ShowEndingSlide(host.library.ResolveEndingSlide(step.argument), step.text, step.autoAdvance);
                 else host.storyView.Show(step, host.library.ResolvePortrait(step),
                     step.showWindmillWithChoices ? host.library.windmillPortrait : null);
+                if (step.kind == StoryStepKind.Dialogue && !string.IsNullOrEmpty(step.dialogueCamera))
+                    host.PlayCamera(step.dialogueCamera, .5f);
                 if (IsTimedText(step)) remaining = ReadingTime();
                 return;
             }
