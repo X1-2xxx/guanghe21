@@ -489,6 +489,7 @@ namespace GamePresentation
                     if (turns.Count >= 3) { PlayBark("turns"); turns.Clear(); } break;
                 case PlayEvent.CheckpointReset:
                     innPillowBounceFrame = -1; pendingInnAirStopHint = false;
+                    pendingJumpDiscovery = false;
                     CancelOpeningRun(); forcedRun = false; pendingRunupEpisode = null; InterruptBubble(); pickupBarks.Clear();
                     if (Director.ResetOnly)
                     {
@@ -516,6 +517,10 @@ namespace GamePresentation
                     pickupBarks.Enqueue("inn_portrait"); pickupBarks.Enqueue("inn_all_items"); break;
                 case PlayEvent.WallBlocked:
                     if (forcedRun && IsBelowVillagePitEntrance()) TryCompleteOpeningFall();
+                    else if (V4Mode && actor == Scene.player && NeedsJumpDiscovery && value > 0f && capsule &&
+                        Scene.player.LastWallStopReason == PlayerActionController.WallStopReason.ObstacleTooHigh &&
+                        Scene.jumpTeachingLedges.Contains(new Vector2(capsule.bounds.center.x, capsule.bounds.min.y)))
+                        RequestJumpDiscovery();
                     else if (actor is PlayerActionController jumper && jumper.JumpEnabled &&
                         jumper.LastWallStopReason == PlayerActionController.WallStopReason.JumpBlockedOverhead)
                         PlayBark("jump_blocked_overhead", jumper);
@@ -601,27 +606,44 @@ namespace GamePresentation
                 bridgeArrivalFrame = Time.frameCount;
             }
             if (index == 2 && Scene.includeForest) Director.Enqueue("forest.intro");
-            if (index == 3) PlayBark("forest_complete");
+            if (index == 3)
+            {
+                if (NeedsJumpDiscovery) RequestJumpDiscovery();
+                else PlayBark("forest_complete");
+            }
         }
+        private bool NeedsJumpDiscovery => !jumpAcquired && !Scene.player.JumpEnabled &&
+            !Director.HasScheduled("jump.discover");
+
         private void RequestJumpDiscovery()
         {
-            if (jumpAcquired || pendingJumpDiscovery || Director.HasScheduled("jump.discover")) return;
+            if (!NeedsJumpDiscovery || pendingJumpDiscovery) return;
             pendingJumpDiscovery = true;
             jumpDiscoveryFrame = Time.frameCount;
-            Scene.player.StopForPresentation();
         }
         private void TickCheckpointStories()
         {
-            if (Scene.player.IsGameplayCameraMoving || Scene.player.IsRespawning || Director.CameraBusy) return;
+            if (Scene.player.IsRespawning) return;
+
+            // 老存档已在下层时，读档可能没有新的进入事件或篝火事件。
+            if (!pendingJumpDiscovery && NeedsJumpDiscovery && capsule && Scene.jumpTeachingLowerPath &&
+                Scene.player.HasFootSupport &&
+                Scene.jumpTeachingLowerPath.OverlapPoint(new Vector2(capsule.bounds.center.x, capsule.bounds.min.y)))
+                RequestJumpDiscovery();
+
+            if (Scene.player.IsGameplayCameraMoving || Director.CameraBusy) return;
             if (pendingBridgeIntroduction && Time.frameCount > bridgeArrivalFrame)
             {
                 pendingBridgeIntroduction = false;
                 if (openingReset) Director.Enqueue("village.crossed");
                 Director.Enqueue("bridge.intro");
             }
-            if (pendingJumpDiscovery && Time.frameCount > jumpDiscoveryFrame && !Director.Active && !Director.HasPendingEpisodes)
+            if (pendingJumpDiscovery && Time.frameCount > jumpDiscoveryFrame && !Director.Active &&
+                !Director.HasPendingEpisodes && !Scene.player.IsWallStopping && Scene.player.HasFootSupport)
             {
                 pendingJumpDiscovery = false;
+                if (!NeedsJumpDiscovery) return;
+                Scene.player.StopForPresentation();
                 Director.Enqueue("jump.discover");
             }
         }
@@ -634,7 +656,7 @@ namespace GamePresentation
             {
                 // Bridge introduction is owned by checkpoint arrival, never by the earlier region trigger.
                 case "bridge.enter": break;
-                case "jump.enter": RequestJumpDiscovery(); break;
+                case "jump.lower": RequestJumpDiscovery(); break;
                 case "inn.approach": Director.Enqueue("inn.approach"); break;
                 case "inn.enter":
                     pickupBarks.Clear();

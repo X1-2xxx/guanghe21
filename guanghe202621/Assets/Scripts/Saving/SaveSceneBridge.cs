@@ -122,7 +122,9 @@ namespace GameSaving
                 item.transform.SetPositionAndRotation(state.position, state.rotation);
                 item.transform.localScale = state.scale;
                 var colliders = item.GetComponents<Collider2D>(); var renderers = item.GetComponents<SpriteRenderer>();
-                for (int i = 0; state.colliders != null && i < Math.Min(colliders.Length, state.colliders.Length); i++) colliders[i].enabled = state.colliders[i];
+                // MillBattle disables its blades at the finale. Keep the scene colliders available while restoring tape joints.
+                for (int i = 0; state.colliders != null && i < Math.Min(colliders.Length, state.colliders.Length); i++)
+                    if (!MillBattle.OwnsBladeCollider(colliders[i])) colliders[i].enabled = state.colliders[i];
                 for (int i = 0; state.renderers != null && i < Math.Min(renderers.Length, state.renderers.Length); i++) renderers[i].enabled = state.renderers[i];
                 if (state.hasBody && item.TryGetComponent<Rigidbody2D>(out var body))
                 {

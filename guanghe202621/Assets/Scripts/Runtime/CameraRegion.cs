@@ -15,6 +15,8 @@ namespace LevelKit
         [SerializeField, Min(0f), InspectorName("离开边界缓冲")] private float exitMargin = .15f;
         [SerializeField, InspectorName("重叠时优先级")] private int priority;
         [SerializeField, InspectorName("同优先级选择顺序")] private int selectionOrder;
+        [SerializeField, InspectorName("横向跟随起点")] private Campfire scrollStart;
+        [SerializeField, InspectorName("横向跟随终点")] private Campfire scrollEnd;
         private BoxCollider2D area;
         internal Transform Center => center;
         internal float OrthographicSize => orthographicSize;
@@ -44,6 +46,12 @@ namespace LevelKit
                 Mathf.Abs(localCenter.y) + localExtents.y <= half.y;
         }
 
+        internal bool ScrollsAt(float x) => scrollStart && scrollEnd && x >= scrollStart.Position.x && x <= scrollEnd.Position.x;
+
+        internal Vector2 ScrollFocus(Vector2 actorCenter) => new Vector2(
+            Mathf.Clamp(actorCenter.x, scrollStart.Position.x, scrollEnd.Position.x),
+            Mathf.Max(Center.position.y, actorCenter.y));
+
         internal static CameraRegion Select(Scene scene, Bounds bodyBounds, CameraRegion current = null)
             => Choose(InScene, scene, bodyBounds, current);
 
@@ -52,7 +60,9 @@ namespace LevelKit
             CameraRegion best = null;
             foreach (var region in regions)
             {
-                if (!region || region.gameObject.scene != scene || !region.Contains(bodyBounds)) continue;
+                if (!region || region.gameObject.scene != scene) continue;
+                if (region.Center && region.isActiveAndEnabled && region.Area.enabled && region.ScrollsAt(bodyBounds.center.x)) return region;
+                if (!region.Contains(bodyBounds)) continue;
                 if (!best || region.priority > best.priority ||
                     (region.priority == best.priority && region.selectionOrder < best.selectionOrder)) best = region;
             }

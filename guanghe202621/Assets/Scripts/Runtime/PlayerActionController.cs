@@ -83,6 +83,7 @@ namespace LevelKit
         private Vector2 returnPosition;
         private Vector2 lastPosition;
         private CameraRegion activeCameraRegion;
+        private CameraRegion scrollingCameraRegion;
         internal Transform CurrentRoomView => activeCameraRegion ? activeCameraRegion.Center : null;
         internal ElevatorPlatform CurrentElevator { get; set; }
         internal event Action<Vector2> ReturnedToCheckpoint;
@@ -381,7 +382,7 @@ namespace LevelKit
             traversal?.ResetBedBounceChain();
             HideDialogue();
             movingCamera = null;
-            activeCameraRegion = null;
+            scrollingCameraRegion = activeCameraRegion = null;
         }
 
         private void StopWithFeedback(double now, GamePresentation.PlayEvent reason)
@@ -420,6 +421,18 @@ namespace LevelKit
 
         private void AdvanceCamera(float deltaTime)
         {
+            if (scrollingCameraRegion && deltaTime > 0f)
+            {
+                var view = levelCamera ? levelCamera : Camera.main;
+                if (view)
+                {
+                    Vector2 center = transform.position + transform.TransformVector(hitbox.offset);
+                    Vector2 focus = scrollingCameraRegion.ScrollFocus(center);
+                    var target = new Vector3(focus.x, focus.y, view.transform.position.z);
+                    if (movingCamera) cameraDestination = target;
+                    else view.transform.position = Vector3.Lerp(view.transform.position, target, 1f - Mathf.Exp(-14f * deltaTime));
+                }
+            }
             if (!movingCamera) return;
             cameraElapsed += CurrentElevator ? deltaTime * 2f : deltaTime;
             float progress = Mathf.Clamp01(cameraElapsed / cameraDuration);
@@ -548,6 +561,7 @@ namespace LevelKit
             var feet = new Vector2(bounds.center.x, bounds.min.y);
             if (MillBattle.TryGetAtticView(this, feet, out var focus, out float size, out bool roofCloseup))
             {
+                scrollingCameraRegion = null;
                 var view = levelCamera ? levelCamera : Camera.main;
                 if (!view) return;
                 if (roofCloseup) size = defaultRoomCameraSize;
@@ -566,6 +580,18 @@ namespace LevelKit
             atticCameraSelected = millRoofCameraSelected = false;
             if (leavingAttic) activeCameraCenter = null;
             if (!region && leavingAttic) region = activeCameraRegion;
+            if (region && region.ScrollsAt(bounds.center.x))
+            {
+                if (scrollingCameraRegion == region && !snap) return;
+                var view = levelCamera ? levelCamera : Camera.main;
+                if (!view) return;
+                scrollingCameraRegion = region;
+                activeCameraCenter = null;
+                float scrollSize = region.OrthographicSize > 0f ? region.OrthographicSize : defaultRoomCameraSize;
+                FrameCamera(view, region.ScrollFocus(bounds.center), scrollSize, Mathf.Max(minimumSeconds, region.TransitionSeconds), snap);
+                return;
+            }
+            scrollingCameraRegion = null;
             if (!region) return; // Gaps retain the last valid view instead of guessing a side of an old gate.
             float regionSize = region.OrthographicSize > 0f ? region.OrthographicSize : defaultRoomCameraSize;
             MoveCameraView(region.Center, Mathf.Max(minimumSeconds, region.TransitionSeconds), snap, regionSize);
@@ -606,7 +632,10 @@ namespace LevelKit
         }
 
         internal void EnterNarrativeCamera(Transform center, float moveSeconds = .8f)
-            => MoveCameraView(center, moveSeconds);
+        {
+            scrollingCameraRegion = null;
+            MoveCameraView(center, moveSeconds);
+        }
 
         internal void RefreshCameraRegion(float minimumSeconds = 0f)
             => UpdateCameraRegion(body.position, force: true, minimumSeconds: minimumSeconds);
@@ -893,7 +922,7 @@ namespace LevelKit
             TriggerAnimation(WallStopParameter, hasWallStopParameter);
             ShowDialogue(Time.unscaledTimeAsDouble);
             onWallStopped?.Invoke(reason);
-            GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.WallBlocked, this);
+            GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.WallBlocked, this, value: direction);
             if (failedCharge)
                 GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.BreakChargeFailed, this, breakable);
         }

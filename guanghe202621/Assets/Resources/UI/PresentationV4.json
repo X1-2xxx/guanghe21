@@ -1342,7 +1342,7 @@
           "seconds": 3,
           "choices": [
             {
-              "text": "听得到，虽然准确来说是看得到。右上角好像多了个重置按钮。",
+              "text": "听得到，虽然准确来说是看得到。上面好像多了个按 R 重置的按钮。",
               "next": "s018"
             },
             {
@@ -1373,7 +1373,7 @@
           "speaker": "堂吉诃德",
           "expression": 35,
           "innkeeperExpression": 0,
-          "text": "那还等什么！按 R、双击吾，或点右上角的重置按钮都行。也可以按 Esc，在菜单里选「物块归位」。",
+          "text": "那还等什么，快按下 R 键试试！吾可不想一辈子蹲在这个坑底！",
           "next": "s020",
           "alternate": "",
           "argument": "",
@@ -1389,7 +1389,7 @@
           "speaker": "堂吉诃德",
           "expression": 6,
           "innkeeperExpression": 0,
-          "text": "现在是说这个的时候吗？？看，右上角有重置按钮。快把吾辈放出去！",
+          "text": "现在是说这个的时候吗？？看，上面出现了一行字！先按R键把吾辈放出去！",
           "next": "s020",
           "alternate": "",
           "argument": "",
@@ -1421,7 +1421,7 @@
           "speaker": "堂吉诃德",
           "expression": 0,
           "innkeeperExpression": 0,
-          "text": "按 R、双击吾，或点右上角重置。Esc 菜单里也有「物块归位」！",
+          "text": "快按 R 键（或双击）把吾重置回上面吧！",
           "next": "s022",
           "alternate": "",
           "argument": "village.reset",

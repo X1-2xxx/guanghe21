@@ -31,7 +31,12 @@ namespace GamePresentation
                         episode.showPrincess ? host.library.ResolvePrincessPortrait(PrincessExpression.Talking) : host.library.ResolveInnkeeperPortrait(InnkeeperExpression.Normal),
                         episode.hidePrincessUntilSpoken);
                     saveDialogueStep = episode.steps.Find(item => item.id == data.lastDialogueStep);
-                    if (saveDialogueStep != null) host.storyView.RememberDialogue(data.lastDialogueLine, saveDialogueStep.speaker, host.library.ResolvePortrait(saveDialogueStep));
+                    if (saveDialogueStep != null)
+                    {
+                        bool resetDialogue = episode.id == "village.opening" && saveDialogueStep.id is "s018_part2" or "s019";
+                        string rememberedLine = resetDialogue ? host.storyView.WrapDialogue(saveDialogueStep.text) : data.lastDialogueLine;
+                        host.storyView.RememberDialogue(rememberedLine, saveDialogueStep.speaker, host.library.ResolvePortrait(saveDialogueStep));
+                    }
                     // Saves created while the temporary ending slides were showing continue into the animated ending.
                     string savedStep = data.step;
                     if (episode.id == "mill.rescue" && savedStep is "ending_slide1" or "ending_slide2" or "ending_slide3")
@@ -48,6 +53,7 @@ namespace GamePresentation
     public sealed partial class StoryPanelView
     {
         internal string SaveLastLine => lastLine;
+        internal string WrapDialogue(string text) => LayoutFor(dialogueText).Wrap(text);
         internal int SavePage => pageIndex;
     }
 

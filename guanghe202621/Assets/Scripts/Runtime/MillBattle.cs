@@ -88,6 +88,8 @@ namespace LevelKit
         }
         Progress state = new Progress();
         public string SaveKey => "mill.battle";
+        internal static bool OwnsBladeCollider(Collider2D collider) => current && current.blades != null &&
+            System.Array.IndexOf(current.blades, collider) >= 0;
         public string CaptureSaveState()
         {
             state.angle = wheel.rotation;

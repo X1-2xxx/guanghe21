@@ -10055,6 +10055,8 @@ MonoBehaviour:
   exitMargin: 0.15
   priority: 0
   selectionOrder: 4
+  scrollStart: {fileID: 1941799652}
+  scrollEnd: {fileID: 1956608398}
 --- !u!61 &49917478
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -25937,6 +25939,13 @@ MonoBehaviour:
   - {fileID: 1881268668}
   - {fileID: 913265222}
   - {fileID: 0}
+  jumpTeachingLedges:
+    serializedVersion: 2
+    x: 24.5
+    y: -2.35
+    width: 10
+    height: 6.5
+  jumpTeachingLowerPath: {fileID: 1083610035}
   targets:
   - key: village_ground
     value: {fileID: 1045805743}
@@ -26930,12 +26939,12 @@ GameObject:
   - component: {fileID: 1083610035}
   - component: {fileID: 1083610034}
   m_Layer: 0
-  m_Name: "\u5267\u60C5\u89E6\u53D1\u533A_\u53D1\u73B0\u8DF3\u8DC3\u952E"
+  m_Name: "\u5267\u60C5\u89E6\u53D1\u533A_\u8DF3\u8DC3\u6559\u5B66\u4E0B\u5C42"
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &1083610033
 Transform:
   m_ObjectHideFlags: 0
@@ -26945,7 +26954,7 @@ Transform:
   m_GameObject: {fileID: 1083610032}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 35, y: 1, z: 0}
+  m_LocalPosition: {x: 36, y: -2.65, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -26964,7 +26973,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GamePresentation.StorySignalTrigger
   signal: jump.lower
-  once: 1
+  once: 0
   bark: 
 --- !u!61 &1083610035
 BoxCollider2D:
@@ -27010,7 +27019,7 @@ BoxCollider2D:
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 0.8, y: 12}
+  m_Size: {x: 6, y: 1.5}
   m_EdgeRadius: 0
 --- !u!1001 &1086030974
 PrefabInstance:

@@ -26,6 +26,8 @@ namespace GamePresentation
         [InspectorName("村口地面高度")] public float villageGroundY = -3f;
         [InspectorName("村口左侧 JUMP 路牌")] public Transform leftCliffSign;
         [InspectorName("从左到右的火堆")] public Campfire[] checkpoints;
+        [InspectorName("跳跃教学：树林高台受阻范围")] public Rect jumpTeachingLedges;
+        [InspectorName("跳跃教学：下层落地区")] public BoxCollider2D jumpTeachingLowerPath;
         [InspectorName("镜头目标")] public Target[] targets;
         [Header("旧旅馆任务兼容：只在启用 V4 主线时生效")]
         [InspectorName("旧收集任务组件（保留原代码）")] public Behaviour legacyInnQuest;
