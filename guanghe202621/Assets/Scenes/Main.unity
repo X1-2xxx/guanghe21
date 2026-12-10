@@ -20342,19 +20342,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3560968474510143386, guid: 4e5c4d1222b157c4d8338f14635c0131, type: 3}
       propertyPath: rooms.Array.data[0].x
-      value: 87.5
+      value: 76.5
       objectReference: {fileID: 0}
     - target: {fileID: 3560968474510143386, guid: 4e5c4d1222b157c4d8338f14635c0131, type: 3}
       propertyPath: rooms.Array.data[0].y
-      value: -1.38
+      value: 5.5
       objectReference: {fileID: 0}
     - target: {fileID: 3560968474510143386, guid: 4e5c4d1222b157c4d8338f14635c0131, type: 3}
       propertyPath: rooms.Array.data[0].width
-      value: 10.38
+      value: 14.5
       objectReference: {fileID: 0}
     - target: {fileID: 3560968474510143386, guid: 4e5c4d1222b157c4d8338f14635c0131, type: 3}
       propertyPath: rooms.Array.data[0].height
-      value: 16
+      value: 9.12
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
