@@ -1,6 +1,21 @@
 {
   "barks": [
     {
+      "id": "reset.rapid_easter_egg",
+      "lines": [
+        "喂！",
+        "干嘛！",
+        "你故意的吧——！",
+        "(╯▔皿▔)╯"
+      ],
+      "repeat": [],
+      "brief": [],
+      "duration": 2.6,
+      "cooldown": 0,
+      "priority": 35,
+      "once": false
+    },
+    {
       "id": "village.left.discovery",
       "lines": [
         "咦？往左边走还有个新空间？"
@@ -1493,14 +1508,34 @@
           "seconds": 3,
           "choices": [
             {
-              "text": "看起来是这样。",
+              "text": "看起来是这样，对话框上面写着呢。",
               "next": "s003"
             },
             {
               "text": "所以你为什么穿着T恤衫？头上的头盔有点怪。",
               "next": "s004"
+            },
+            {
+              "text": "你不知道你是堂吉诃德吗？",
+              "next": "s002_choice_c_reply"
             }
           ]
+        },
+        {
+          "id": "s002_choice_c_reply",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 20,
+          "innkeeperExpression": 0,
+          "text": "好像的确是今天才知道......准确的说是刚才才知道。",
+          "next": "s003",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
         },
         {
           "id": "s003",
@@ -1508,7 +1543,23 @@
           "speaker": "堂吉诃德",
           "expression": 3,
           "innkeeperExpression": 0,
-          "text": "什么情况……不过，既然吾是堂吉诃德，汝方才念到的“桑丘”人呢？这村子里连个人影都没有。",
+          "text": "这是什么情况……",
+          "next": "s003_part2",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "s003_part2",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 30,
+          "innkeeperExpression": 0,
+          "text": "不过，既然吾是堂吉诃德，汝方才念到的“桑丘”呢？这村子里连个人影都没有。",
           "next": "s005",
           "alternate": "",
           "argument": "",

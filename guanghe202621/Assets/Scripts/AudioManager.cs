@@ -32,6 +32,8 @@ public sealed partial class AudioManager : MonoBehaviour
     private readonly Dictionary<GameplaySfx, float> nextAllowed = new Dictionary<GameplaySfx, float>();
     private readonly Dictionary<GameplaySfx, int> lastVariants = new Dictionary<GameplaySfx, int>();
     private bool initialized, worldAudioPaused;
+    private AudioSource volumeDragSource;
+    private VolumeSliderFeedback volumeDragOwner;
     private GameState previousState;
     private float lastBounce = -10f;
     public float MusicVolume { get; private set; }
@@ -53,6 +55,7 @@ public sealed partial class AudioManager : MonoBehaviour
         if (uiSource) uiSource.Stop();
         if (voiceSource) voiceSource.Stop();
         if (musicSource) musicSource.Stop();
+        StopVolumeDrag(volumeDragOwner);
         StopAmbience();
         worldAudioPaused = false;
     }
@@ -82,6 +85,13 @@ public sealed partial class AudioManager : MonoBehaviour
 
     private void Update()
     {
+        if (volumeDragOwner && (!volumeDragSource.isPlaying ||
+            volumeDragSource.timeSamples >= 18 * volumeDragSource.clip.frequency))
+        {
+            var clip = volumeDragSource.clip;
+            volumeDragSource.timeSamples = clip.samples > 2 * clip.frequency ? 2 * clip.frequency : 0;
+            if (!volumeDragSource.isPlaying) volumeDragSource.Play();
+        }
         bool pause = GameStateManager.Current != GameState.Playing || Time.timeScale <= 0f ||
             (GamePresentation.PresentationRuntime.Instance != null && GamePresentation.PresentationRuntime.Instance.Director.WorldPaused);
         if (pause == worldAudioPaused) return;
@@ -111,6 +121,27 @@ public sealed partial class AudioManager : MonoBehaviour
         if (sfxSource) sfxSource.volume = SfxVolume;
         if (uiSource) uiSource.volume = SfxVolume;
         if (voiceSource) voiceSource.volume = SfxVolume;
+        if (volumeDragSource) volumeDragSource.volume = SfxVolume;
+    }
+    internal void StartVolumeDrag(VolumeSliderFeedback owner)
+    {
+        if (!isActiveAndEnabled || !library || !library.volumeSliderDrag) return;
+        if (!volumeDragSource)
+        {
+            volumeDragSource = EnsureSource(null, false);
+            volumeDragSource.ignoreListenerPause = true;
+        }
+        volumeDragOwner = owner;
+        volumeDragSource.Stop();
+        volumeDragSource.clip = library.volumeSliderDrag;
+        volumeDragSource.volume = SfxVolume;
+        volumeDragSource.Play();
+    }
+    internal void StopVolumeDrag(VolumeSliderFeedback owner)
+    {
+        if (!volumeDragSource || volumeDragOwner != owner) return;
+        volumeDragOwner = null;
+        volumeDragSource.Stop();
     }
     public void PlayMusic(AudioClip clip)
     {

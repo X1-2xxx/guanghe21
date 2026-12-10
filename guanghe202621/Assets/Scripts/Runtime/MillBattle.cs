@@ -43,11 +43,11 @@ namespace LevelKit
         [SerializeField, Tooltip("终点机位相对风车转轴的高度偏移。")]
         float exteriorFocusYOffset = 3f;
         [SerializeField, Min(0f), Tooltip("风车与画面右缘的留白；风车会出画时才右移，调大则右移更多、风车更居中。")]
-        float exteriorRightMargin = 2f;
+        float exteriorRightMargin = 1.8f;
         [SerializeField, Min(.05f), Tooltip("竖直上移时长。")]
-        float exteriorRiseSeconds = 1.2f;
+        float exteriorRiseSeconds = 1.8f;
         [SerializeField, Min(.05f), Tooltip("终点右移时长。")]
-        float exteriorNudgeSeconds = .45f;
+        float exteriorNudgeSeconds = .7f;
         SpriteRenderer princess;
         Renderer princessVoice;
         static MillBattle current;
@@ -55,6 +55,7 @@ namespace LevelKit
         readonly List<Collider2D> shapes = new List<Collider2D>();
         readonly HashSet<Rigidbody2D> carried = new HashSet<Rigidbody2D>();
         readonly HashSet<Rigidbody2D> blocksInSafeZone = new HashSet<Rigidbody2D>();
+        readonly List<Rigidbody2D> atticBlocks = new List<Rigidbody2D>();
         readonly ContactPoint2D[] contacts = new ContactPoint2D[16];
         CameraPerformanceManager storyCamera;
         CameraPerformanceManager exteriorCamera;
@@ -72,7 +73,7 @@ namespace LevelKit
         {
             // Preserve the existing save key and story progress for earlier saves.
             public bool intro, active, won;
-            public bool approach, entryBark, departed, ascentQueued, platformAnnounced, centerAnnounced, reachedCenter, atticViewReached;
+            public bool approach, entryBark, departed, ascentQueued, platformAnnounced, centerAnnounced, reachedCenter, atticViewReached, atticBlocksReleased;
             public float angle;
             public string rideState;
         }
@@ -99,6 +100,8 @@ namespace LevelKit
                 else if (state.intro) ride.RestoreAwaitingDialogue();
             }
             ride.Finished = state.won;
+            if (state.atticBlocksReleased) SetAtticBlocksSimulated(true);
+            else UpdateAtticBlockSimulation();
             wasOnBlade = pendingBlade = hadLaunchAttempt = pendingFall = false;
             nextHint = Time.time + 4f; nextTaunt = Time.time + 10f;
             ClearSmoke();
@@ -130,7 +133,12 @@ namespace LevelKit
             nextHint = Time.time + 5f; nextTaunt = Time.time + 12f;
         }
 
-        void Start() => ConfigureAtticBlocks();
+        void Start()
+        {
+            ConfigureAtticBlocks();
+            if (state.atticBlocksReleased) SetAtticBlocksSimulated(true);
+            else UpdateAtticBlockSimulation();
+        }
 
         void ConfigureAtticBlocks()
         {
@@ -153,7 +161,23 @@ namespace LevelKit
                     start.y < deck.max.y - .5f || start.y > deck.max.y + 2.5f) continue;
                 block.Boundary.enabled = true;
                 block.Boundary.SetWindmillRoom(room);
+                if (block.Body.bodyType == RigidbodyType2D.Dynamic) atticBlocks.Add(block.Body);
             }
+        }
+
+        void UpdateAtticBlockSimulation()
+        {
+            if (state.atticBlocksReleased || atticBlocks.Count == 0) return;
+
+            // Older saves may have reached the upstairs sequence without the door flag.
+            state.atticBlocksReleased = state.approach || state.intro || state.active;
+            SetAtticBlocksSimulated(state.atticBlocksReleased);
+        }
+
+        void SetAtticBlocksSimulated(bool simulated)
+        {
+            foreach (var body in atticBlocks)
+                if (body && body.simulated != simulated) body.simulated = simulated;
         }
 
 #if UNITY_EDITOR
@@ -337,6 +361,7 @@ namespace LevelKit
             if (!state.approach && !player.IsRespawning && ReachedApproach())
             {
                 state.approach = true;
+                UpdateAtticBlockSimulation();
                 if (approachDoor) player.StopForPresentation();
                 ui.Director.Enqueue("mill.approach");
             }
@@ -406,10 +431,11 @@ namespace LevelKit
                     float focusY = current.Hub.y + current.exteriorFocusYOffset;
                     float margin = Mathf.Clamp(current.exteriorRightMargin, 0f, Mathf.Max(0f, halfWidth - .5f));
                     float targetX = current.Hub.x - (halfWidth - margin);
-                    bool nudge = targetX > startX + .01f;
+                    float riseX = Mathf.Min(startX, targetX);
+                    bool nudge = targetX > riseX + .01f;
                     shots.Add(new CameraPerformanceManager.Shot
                     {
-                        position = new Vector2(startX, focusY), orthographicSize = current.exteriorSize,
+                        position = new Vector2(riseX, focusY), orthographicSize = current.exteriorSize,
                         moveDuration = current.exteriorRiseSeconds,
                         // 还要右移时不停留，直接接下一段；不需要右移时才由这一段承担停留。
                         holdDuration = nudge ? 0f : Mathf.Max(.35f, hold)
@@ -437,7 +463,7 @@ namespace LevelKit
             current.EndShot(true);
             current.player.RefreshCameraRegion();
             ui.cameraAnchor.Capture(ui.Scene.levelCamera, current.player.transform);
-            ui.cameraPerformance.PlaySequence(shots);
+            ui.cameraPerformance.PlaySequence(shots, extraReturnSeconds: exterior ? .2f : 0f);
             if (exterior && ui.cameraPerformance.IsPerforming) current.HidePrincessForExterior(ui.cameraPerformance);
             return true;
         }
@@ -647,20 +673,20 @@ namespace LevelKit
 
         void FixedUpdate()
         {
+            UpdateAtticBlockSimulation();
             if (GameStateManager.Current != GameState.Playing) return;
-            if (state.won || !state.active || player.IsRespawning)
+            if (state.won)
             {
                 EndBladeRide();
                 return;
             }
-            // Preserve normal attachments to the rotating wheel. No combat timer,
-            // generated obstacles, forced detach or scripted knockback.
+            // The attic props need protection from the first physics step, including before the roof sequence.
             foreach (var block in ManipulableBlock.ActiveBlocks)
             {
                 if (!block || !block.Body.simulated || block.Body.bodyType != RigidbodyType2D.Dynamic) continue;
                 var body = block.Body;
-                bool attached = controls.Linked(body, wheel, true);
                 bool wasAttached = carried.Contains(body);
+                bool attached = (state.active || wasAttached) && controls.Linked(body, wheel, true);
                 bool safe = InSafeZone(body.worldCenterOfMass);
                 bool wasSafe = blocksInSafeZone.Contains(body);
                 if (attached) carried.Add(body);
@@ -678,7 +704,8 @@ namespace LevelKit
                     foreach (var blade in blades) Ignore(shape, blade, attached || safe);
                 }
             }
-            FollowBladeSupport();
+            if (state.active && !player.IsRespawning) FollowBladeSupport();
+            else EndBladeRide();
         }
 
         void FollowBladeSupport()
