@@ -44799,6 +44799,7 @@ GameObject:
   - component: {fileID: 1679260072}
   - component: {fileID: 1679260074}
   - component: {fileID: 1679260073}
+  - component: {fileID: 1679260075}
   m_Layer: 0
   m_Name: Particle System
   m_TagString: Untagged
@@ -44821,6 +44822,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 2017792575}
   m_LocalEulerAnglesHint: {x: 34.94, y: 85.043, z: 112.79}
+--- !u!114 &1679260075
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1679260071}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e1c7f254502e4b23a5db052c98ecf3aa, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::LevelKit.CameraViewportParticleAnchor
+  targetCamera: {fileID: 209933207}
+  viewportX: 0.18
+  viewportY: 0.82
 --- !u!199 &1679260073
 ParticleSystemRenderer:
   serializedVersion: 7
@@ -44938,7 +44954,7 @@ ParticleSystem:
       m_PreInfinity: 2
       m_PostInfinity: 2
       m_RotationOrder: 4
-  moveWithTransform: 0
+  moveWithTransform: 1
   moveWithCustomTransform: {fileID: 0}
   scalingMode: 1
   randomSeed: 0
