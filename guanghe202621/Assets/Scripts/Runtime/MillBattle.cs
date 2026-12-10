@@ -99,7 +99,7 @@ namespace LevelKit
                 if (state.active) ride.ResumeBattle();
                 else if (state.intro) ride.RestoreAwaitingDialogue();
             }
-            ride.Finished = state.won;
+            if (state.won) BeginFinale();
             if (state.atticBlocksReleased) SetAtticBlocksSimulated(true);
             else UpdateAtticBlockSimulation();
             wasOnBlade = pendingBlade = hadLaunchAttempt = pendingFall = false;
@@ -331,14 +331,38 @@ namespace LevelKit
                 DetectPursuitBarks(ui);
                 return;
             }
-            state.won=ride.Finished=true;
-            wheel.angularVelocity=0;
+            state.won = true;
+            BeginFinale();
             player.StopForPresentation();
             player.RefreshCameraRegion();
             if (captureClip && FindAnyObjectByType<AudioManager>() is AudioManager audio) audio.PlaySfx(captureClip);
             else GameEventCenter.RequestSfx(GameplaySfx.PhysicsBlockAttach);
             BeginSmoke();
             ui.Director.Enqueue("mill.rescue");
+        }
+
+        void BeginFinale()
+        {
+            EndBladeRide();
+            RestoreSlideOffBladeCollision();
+            RestoreRoofLandingBladeCollisions();
+            // The spinning scenery must no longer carry or push any taped objects.
+            if (controls) controls.RemoveBlockConnections(wheel);
+            foreach (var body in carried)
+            {
+                if (!body) continue;
+                body.GetAttachedColliders(shapes);
+                foreach (var shape in shapes)
+                {
+                    if (shape.isTrigger) continue;
+                    Ignore(shape, ground, false);
+                    Ignore(shape, floor, false);
+                    Ignore(shape, summit, false);
+                }
+            }
+            carried.Clear();
+            blocksInSafeZone.Clear();
+            ride.BeginFinale();
         }
 
         Campfire FindEntrance()
@@ -547,6 +571,7 @@ namespace LevelKit
 
         void UpdateRoofLanding()
         {
+            if (state.won) return;
             if (ridingBlade && (player.IsActing || !player.CanRideWindmill)) EndBladeRide();
             if (slideOffBlade && Time.fixedTime >= bladeReleaseUntil &&
                 (!slideOffBlade.enabled || !actor.enabled || !actor.Distance(slideOffBlade).isOverlapped))
@@ -560,7 +585,7 @@ namespace LevelKit
 
             var playerBounds = actor.bounds;
             var feet = new Vector2(playerBounds.center.x, playerBounds.min.y);
-            if (!state.won && BladeShouldYield(feet))
+            if (BladeShouldYield(feet))
             {
                 EndBladeRide();
                 foreach (var blade in blades)

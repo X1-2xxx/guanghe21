@@ -51,7 +51,16 @@ namespace LevelKit
         internal Transform Princess => princess;
         internal Transform Roof => roofDismount;
         internal PlatformEffector2D[] Blades => bladeSurfaces;
-        internal bool Finished;
+        internal bool FinaleStarted { get; private set; }
+
+        internal void BeginFinale()
+        {
+            if (FinaleStarted) return;
+            FinaleStarted = true;
+            rotorBody.interpolation = RigidbodyInterpolation2D.None;
+            foreach (var collider in rotorBody.GetComponentsInChildren<Collider2D>(true))
+                if (collider.attachedRigidbody == rotorBody) collider.enabled = false;
+        }
         private float fixedRotationStep;
 
         internal Vector2 BladePointVelocity(Vector2 point)
@@ -137,6 +146,14 @@ namespace LevelKit
         {
             if (GameStateManager.Current != GameState.Playing) return;
             if (!GetComponent<MillBattle>() && thirdFloorCheckpoint && thirdFloorCheckpoint.IsCurrent) Arrive();
+            if (FinaleStarted)
+            {
+                // With physics paused, a Rigidbody2D angle alone does not update the rendered transform.
+                float angle = rotorBody.rotation - degreesPerSecond * Time.unscaledDeltaTime;
+                rotorBody.rotation = angle;
+                rotorBody.transform.rotation = Quaternion.Euler(0f, 0f, angle);
+                return;
+            }
             // 正式对白暂停世界物理，但叶片登场、载公主离场仍应按演出时钟继续。
             if (DialoguePausesWorld) AdvanceRotor(Time.unscaledDeltaTime, true);
         }
@@ -144,7 +161,7 @@ namespace LevelKit
         private void FixedUpdate()
         {
             fixedRotationStep = 0f;
-            if (!DialoguePausesWorld) AdvanceRotor(Time.fixedDeltaTime, false);
+            if (!FinaleStarted && !DialoguePausesWorld) AdvanceRotor(Time.fixedDeltaTime, false);
         }
 
         private bool DialoguePausesWorld => GamePresentation.PresentationRuntime.Instance &&
@@ -153,7 +170,7 @@ namespace LevelKit
 
         private void AdvanceRotor(float delta, bool immediate)
         {
-            if (!Finished && rotorBody && GameStateManager.Current == GameState.Playing && phase == Phase.BladeEntering)
+            if (rotorBody && GameStateManager.Current == GameState.Playing && phase == Phase.BladeEntering)
             {
                 entryElapsed += delta;
                 float rotation = Mathf.Lerp(entryStart, entryEnd, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(entryElapsed / .9f)));
@@ -162,7 +179,7 @@ namespace LevelKit
                 if (entryElapsed >= .9f) phase = Phase.AwaitingDialogue;
                 return;
             }
-            if (Finished || !rotorBody || GameStateManager.Current != GameState.Playing ||
+            if (!rotorBody || GameStateManager.Current != GameState.Playing ||
                 (phase != Phase.Riding && phase != Phase.Dismounting && phase != Phase.OnRoof)) return;
 
             float step = degreesPerSecond * delta;

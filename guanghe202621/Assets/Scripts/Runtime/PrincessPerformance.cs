@@ -54,15 +54,15 @@ namespace LevelKit
         private void LateUpdate()
         {
             if (!ride) return;
-            bool onRoof = ride.PrincessReachedRoof;
-            if (onRoof != behindBlades)
+            bool hideBehindBlades = ride.PrincessReachedRoof && !ride.FinaleStarted;
+            if (hideBehindBlades != behindBlades)
             {
-                behindBlades = onRoof;
+                behindBlades = hideBehindBlades;
                 foreach (var entry in sorting)
                 {
                     if (!entry.renderer) continue;
-                    entry.renderer.sortingLayerID = onRoof ? SortingLayer.NameToID("Mechanisms") : entry.layer;
-                    entry.renderer.sortingOrder = onRoof ? 2 : entry.order;
+                    entry.renderer.sortingLayerID = behindBlades ? SortingLayer.NameToID("Mechanisms") : entry.layer;
+                    entry.renderer.sortingOrder = behindBlades ? 2 : entry.order;
                 }
             }
             float weight = ride.GripWeight;
