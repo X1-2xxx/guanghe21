@@ -87,6 +87,7 @@ namespace LevelKit
         internal Transform CurrentRoomView => activeCameraRegion ? activeCameraRegion.Center : null;
         internal ElevatorPlatform CurrentElevator { get; set; }
         internal event Action<Vector2> ReturnedToCheckpoint;
+        internal event Action<Vector2> RespawnedAtCheckpoint;
         private Camera movingCamera;
         private Transform activeCameraCenter;
         private bool atticCameraSelected;
@@ -649,12 +650,12 @@ namespace LevelKit
                 LevelGameFlow.BlocksGameplayInput(this, ignoreUiInteraction: fromUi)) return false;
             float distanceFromCheckpoint = Vector2.Distance(body.position, returnPosition);
             if (resetBlocks) BlockManipulation.ResetSceneBlocks(gameObject.scene);
-            ReturnToCheckpoint();
+            ReturnToCheckpoint(manual: true);
             GamePresentation.PresentationEvents.Report(GamePresentation.PlayEvent.CheckpointReset, this, value: distanceFromCheckpoint);
             return true;
         }
 
-        private void ReturnToCheckpoint()
+        private void ReturnToCheckpoint(bool manual = false)
         {
             StopWalking();
             traversal?.ResetBedBounceChain();
@@ -667,6 +668,7 @@ namespace LevelKit
             lastPosition = returnPosition;
             if (CurrentElevator) CurrentElevator.ResetForCheckpointReturn(this, returnPosition);
             ReturnedToCheckpoint?.Invoke(returnPosition);
+            if (!manual) RespawnedAtCheckpoint?.Invoke(returnPosition);
             movingCamera = null;
             activeCameraRegion = null;
             MoveCameraToCheckpoint(snap: true);

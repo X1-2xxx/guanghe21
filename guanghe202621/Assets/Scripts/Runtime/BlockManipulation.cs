@@ -246,8 +246,8 @@ namespace LevelKit
             foreach (var block in ManipulableBlock.ActiveBlocks)
             {
                 if (!block || block.gameObject.scene != scene) continue;
-                if (block.TryGetComponent<DominoTree>(out var tree)) tree.RestoreStanding();
-                else block.RestoreInitialPose();
+                if (block.PreserveOnManualReset || block.TryGetComponent<DominoTree>(out _)) continue;
+                block.RestoreInitialPose();
                 if (block.TryGetComponent<HingedBlock>(out var hinge)) hinge.HoldCurrentAngle();
             }
             foreach (var platform in BalancePlatform.ActivePlatforms)

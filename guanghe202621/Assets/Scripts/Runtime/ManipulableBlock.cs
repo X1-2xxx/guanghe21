@@ -11,6 +11,8 @@ namespace LevelKit
 
         [SerializeField, Min(0f), Tooltip("已有跳跃能力时，从此物块起跳或跳上它可额外容许的高度（格）。")]
         private float jumpAllowance;
+        [SerializeField, InspectorName("手动归位时保留物块位置")]
+        private bool preserveOnManualReset;
         internal float JumpAllowance => Mathf.Max(0f, jumpAllowance);
 
         private Rigidbody2D body;
@@ -19,18 +21,25 @@ namespace LevelKit
         private float nextImpactSound;
         internal BlockBoundary Boundary { get; private set; }
         internal Vector2 InitialPosition => initialPosition;
+        internal float InitialRotation => initialRotation;
+        internal bool PreserveOnManualReset => preserveOnManualReset;
 
         public Rigidbody2D Body => body ? body : body = GetComponent<Rigidbody2D>();
         public bool CanBeGrabbed => !TryGetComponent<HotelBounceBlock>(out var bounce) || bounce.Kind != HotelBounceBlock.BlockKind.Bed;
 
         private void Awake()
         {
-            initialPosition = Body.position;
-            initialRotation = Body.rotation;
             if (!TryGetComponent<BlockBoundary>(out var boundary))
                 boundary = gameObject.AddComponent<BlockBoundary>();
             Boundary = boundary;
-            Boundary.SetOrigin(new Vector3(initialPosition.x, initialPosition.y, transform.position.z));
+            RestoreSpawnPose(Body.position, Body.rotation);
+        }
+
+        internal void RestoreSpawnPose(Vector2 position, float rotation)
+        {
+            initialPosition = position;
+            initialRotation = rotation;
+            Boundary.SetOrigin(new Vector3(position.x, position.y, transform.position.z));
         }
 
         private void OnEnable() => ActiveBlocks.Add(this);

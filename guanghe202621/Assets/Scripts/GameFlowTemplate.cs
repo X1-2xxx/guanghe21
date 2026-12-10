@@ -311,6 +311,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
             if (startMenuController != null) startMenuController.PlayExitThen(ExitGame);
             else ExitGame();
         });
+        pausePanel.GetComponentInChildren<GameSaving.SaveGameMenuEntry>(true)?.BindNewJourney(StartNewJourneyFromPause);
         Bind(pausePanel, "ResumeButton", ResumeGame);
         Bind(pausePanel, "PauseSettingsButton", () => ShowPanel(pauseSettingsPanel));
         Bind(pausePanel, "PauseHelpButton", () => ShowAnimatedPanel(pauseHelpPanel, "caozuo"));
@@ -525,10 +526,19 @@ public sealed class GameFlowTemplate : MonoBehaviour
     }
 
     /// <summary>Replay from a clean scene, rather than carrying completed puzzles into the main menu.</summary>
-    public void RestartGameToMainMenu()
+    public void RestartGameToMainMenu() => RestartScene(false);
+
+    private void StartNewJourneyFromPause()
+    {
+        if (GameStateManager.Current == GameState.Paused && !GameSaving.GameSaveManager.IsLoading)
+            RestartScene(true);
+    }
+
+    private void RestartScene(bool startNewJourney)
     {
         if (restartingGame || !menuScene.IsValid() || string.IsNullOrEmpty(menuScene.path)) return;
         GameSaving.GameSaveManager.SaveBeforeLeaving();
+        if (startNewJourney && (!TryGetComponent<LevelKit.LevelGameFlow>(out var level) || !level.ReloadForNewJourney())) return;
         restartingGame = true;
         var presentation = GamePresentation.PresentationRuntime.Instance;
         if (presentation)
@@ -538,6 +548,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
         }
         ItemUnlockManager.ResetProgress();
         ChangeState(GameState.MainMenu);
+        if (startNewJourney) return;
         Time.timeScale = 1f;
         SceneManager.LoadScene(menuScene.path, LoadSceneMode.Single);
     }

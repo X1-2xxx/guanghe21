@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using GameSaving;
 using UnityEngine;
 using UnityEngine.Serialization;
 
@@ -6,7 +8,7 @@ namespace LevelKit
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(BoxCollider2D), typeof(ManipulableBlock), typeof(HingedBlock))]
-    public sealed class DominoTree : MonoBehaviour, IBreakable
+    public sealed class DominoTree : MonoBehaviour, IBreakable, ISaveGameParticipant
     {
         [SerializeField] private PlayerActionController player;
         [SerializeField] private BlockManipulation manipulation;
@@ -25,6 +27,17 @@ namespace LevelKit
         [SerializeField] private Vector3 standingLocal, cutLocal, bridgeLocal;
 
         private enum Phase { Standing, Falling, Loose }
+
+        [Serializable]
+        private sealed class TreeSaveState
+        {
+            public Phase phase;
+            public Vector2 fallOrigin;
+            public bool reachedHorizontal, settlingAfterFall;
+        }
+
+        internal const string SaveStateKey = "level.domino-tree";
+        string ISaveGameParticipant.SaveKey => SaveStateKey;
         private Phase phase;
         private Rigidbody2D body;
         private BoxCollider2D trunk;
@@ -77,12 +90,12 @@ namespace LevelKit
 
         private void OnEnable()
         {
-            if (player) player.ReturnedToCheckpoint += ResetOnReturn;
+            if (player) player.RespawnedAtCheckpoint += ResetOnReturn;
         }
 
         private void OnDisable()
         {
-            if (player) player.ReturnedToCheckpoint -= ResetOnReturn;
+            if (player) player.RespawnedAtCheckpoint -= ResetOnReturn;
         }
 
         public bool TryBreak(PlayerActionController attacker, Vector2 hitPoint, Vector2 direction)
@@ -181,6 +194,54 @@ namespace LevelKit
             body.linearVelocity = Vector2.zero;
             body.angularVelocity = 0f;
             body.WakeUp();
+        }
+
+        string ISaveGameParticipant.CaptureSaveState() => JsonUtility.ToJson(new TreeSaveState
+        {
+            phase = phase,
+            fallOrigin = fallOrigin,
+            reachedHorizontal = reachedHorizontal,
+            settlingAfterFall = settlingAfterFall
+        });
+
+        void ISaveGameParticipant.RestoreSaveState(string json)
+        {
+            var state = string.IsNullOrEmpty(json) ? null : JsonUtility.FromJson<TreeSaveState>(json);
+            if (state == null)
+            {
+                RestoreFromSavedPose();
+                return;
+            }
+            phase = state.phase;
+            fallOrigin = state.fallOrigin;
+            reachedHorizontal = state.reachedHorizontal;
+            settlingAfterFall = state.settlingAfterFall;
+            ApplySavedPhase();
+        }
+
+        internal void RestoreFromSavedPose()
+        {
+            float angle = Mathf.Abs(Mathf.DeltaAngle(upright, body.rotation));
+            if (body.bodyType == RigidbodyType2D.Kinematic) phase = Phase.Falling;
+            else if (angle > rootedTurn + 1f || (body.position - standingPosition).sqrMagnitude > .25f)
+                phase = Phase.Loose;
+            else phase = Phase.Standing;
+
+            fallOrigin = new Vector2(standingPosition.x, groundY);
+            reachedHorizontal = phase == Phase.Falling && Mathf.Abs(Mathf.DeltaAngle(body.rotation, Horizontal)) < .01f;
+            settlingAfterFall = false;
+            ApplySavedPhase();
+        }
+
+        private void ApplySavedPhase()
+        {
+            bool standing = phase == Phase.Standing;
+            hinge.enabled = standing;
+            pivot.enabled = standing;
+            if (standing) pivot.HoldCurrentAngle();
+            ShowTree(!standing);
+            if (phase == Phase.Loose && artwork) artwork.transform.localPosition = bridgeLocal;
+            else if (phase == Phase.Falling) LateUpdate();
         }
 
         private void ResetOnReturn(Vector2 destination)

@@ -14,7 +14,9 @@ namespace GameSaving
         private void Awake() { if (panel) panel.Close(); }
         private void OnEnable() { if (openButton) openButton.onClick.AddListener(Open); }
         private void OnDisable() { if (openButton) openButton.onClick.RemoveListener(Open); if (panel) panel.Close(); }
-        private void Open() => TryOpen();
+        private Action startNewGameFromPause;
+        internal void BindNewJourney(Action begin) => startNewGameFromPause = begin;
+        private void Open() => TryOpen(startNewGameFromPause);
         internal bool TryOpen(Action startNewGame = null)
         {
             if (!panel) return false;

@@ -98,14 +98,15 @@ namespace GameSaving
             if (!manager || cards == null) return;
             foreach (var card in cards) if (card) card.Refresh(manager.GetSlot(card.slot), allowSaving);
         }
-        private bool CanStartNewGame => !allowSaving && startNewGame != null && GameStateManager.Current == GameState.MainMenu;
+        private bool CanStartNewGame => startNewGame != null && GameStateManager.Current ==
+            (allowSaving ? GameState.Paused : GameState.MainMenu);
 
         private void RequestNewGame()
         {
             if (!CanStartNewGame || GameSaveManager.IsLoading || pending != null) return;
-            if (manager && manager.GetSlot(0).Exists)
+            if (allowSaving || (manager && manager.GetSlot(0).Exists))
             {
-                Ask("开始新游戏？\n新的自动存档会替换存档 1，\n手动存档会保留。", BeginNewGame);
+                Ask("开始新旅途？\n新的自动存档会替换存档 1，\n手动存档会保留。", BeginNewGame);
             }
             else
             {

@@ -36,6 +36,8 @@ namespace GameSaving
         public Vector3 position, scale;
         public Quaternion rotation = Quaternion.identity;
         public Vector2 velocity;
+        public Vector2 spawnPosition;
+        public float spawnRotation;
         public float angularVelocity, gravity;
         public int bodyType, constraints;
         public bool simulated;

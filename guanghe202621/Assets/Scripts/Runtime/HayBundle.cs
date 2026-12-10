@@ -32,6 +32,10 @@ namespace LevelKit
             boundVisibility = System.Array.ConvertAll(boundArt, visual => visual.enabled);
         }
 
+        internal bool IsSplit => split;
+        internal int LoosePieceCount => loosePieces.Length;
+        internal GameObject GetLoosePiece(int index) => loosePieces[index];
+
         internal void RestoreBundle()
         {
             if (!body || (!split && gameObject.activeSelf)) return;
@@ -78,25 +82,38 @@ namespace LevelKit
 
             split = true;
             if (manipulation) manipulation.RemoveBlockConnections(body);
-            Vector2 origin = body.position;
-            Quaternion pose = Quaternion.Euler(0f, 0f, body.rotation);
             body.simulated = false;
-
-            for (int i = 0; i < bundlePieces.Length; i++)
-            {
-                var marker = bundlePieces[i];
-                Vector3 localCenter = transform.InverseTransformPoint(marker.transform.TransformPoint(marker.offset));
-                var position = new Vector3(origin.x, origin.y, transform.position.z) + pose * localCenter;
-                var piece = Instantiate(hayBlockPrefab, position, pose, transform.parent);
-                loosePieces[i] = piece;
-                piece.name = "散落干草 " + (i + 1);
-                piece.GetComponent<BlockBoundary>().SetVerticalPadding(GetComponent<BlockBoundary>().VerticalPadding);
-            }
+            CreateLoosePieces(new Vector3(body.position.x, body.position.y, transform.position.z),
+                Quaternion.Euler(0f, 0f, body.rotation));
 
             GameEventCenter.RequestSfx(GameplaySfx.ThinBoardBreak);
             if (rope) StartCoroutine(BlinkRope());
             else gameObject.SetActive(false);
             return true;
+        }
+
+        internal void RestoreSplit(Vector3 position, Quaternion rotation)
+        {
+            if (!body || !hayBlockPrefab || bundlePieces == null || bundlePieces.Length != loosePieces.Length) return;
+            if (!split) CreateLoosePieces(position, rotation);
+            split = true;
+            body.simulated = false;
+            StopAllCoroutines();
+            gameObject.SetActive(false);
+        }
+
+        private void CreateLoosePieces(Vector3 origin, Quaternion pose)
+        {
+            for (int i = 0; i < bundlePieces.Length; i++)
+            {
+                var marker = bundlePieces[i];
+                Vector3 localCenter = transform.InverseTransformPoint(marker.transform.TransformPoint(marker.offset));
+                var position = origin + pose * localCenter;
+                var piece = Instantiate(hayBlockPrefab, position, pose, transform.parent);
+                loosePieces[i] = piece;
+                piece.name = "散落干草 " + (i + 1);
+                piece.GetComponent<BlockBoundary>().SetVerticalPadding(GetComponent<BlockBoundary>().VerticalPadding);
+            }
         }
 
         private IEnumerator BlinkRope()

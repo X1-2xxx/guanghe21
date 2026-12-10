@@ -80,20 +80,23 @@ namespace LevelKit
 
         private void OnLevelReset() => BeginReload(true);
 
-        private void BeginReload(bool enterGame)
+        internal bool ReloadForNewJourney() => BeginReload(true);
+
+        private bool BeginReload(bool enterGame)
         {
-            if (reloading) return;
+            if (reloading) return false;
             string path = gameObject.scene.path;
             if (string.IsNullOrEmpty(path) || !Application.CanStreamedLevelBeLoaded(path))
             {
                 Debug.LogError("请先把当前关卡添加到 Build Profiles 的场景列表，再使用重置或返回菜单。", this);
-                return;
+                return false;
             }
             reloading = true;
             pendingScene = path;
             pendingStart = enterGame;
             Time.timeScale = 0f;
             StartCoroutine(ReloadScene(path));
+            return true;
         }
 
         private IEnumerator ReloadScene(string path)

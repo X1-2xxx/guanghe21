@@ -135,8 +135,10 @@ namespace LevelKit
                 hinge.breakForce = hinge.breakTorque = Mathf.Infinity;
                 var mark = CreateMark("Tape", body, configuredSprite ? Color.white : TapeColor);
                 mark.transform.position = (BodyToWorld(body, state.anchor) + (connected ? BodyToWorld(connected, state.connectedAnchor) : state.connectedAnchor)) * .5f;
+                var response = TapeResponse(body, connected);
                 links.Add(new Link { Source = source, Target = target, BodyA = body, BlockB = state.platform ? null : connected,
-                    IsPlatform = state.platform, Joint = hinge, Mark = mark, RestAngle = state.restAngle });
+                    IsPlatform = state.platform, Joint = hinge, Mark = mark, RestAngle = state.restAngle,
+                    StiffnessScale = response.Stiffness, DampingScale = response.Damping });
             }
         }
     }
