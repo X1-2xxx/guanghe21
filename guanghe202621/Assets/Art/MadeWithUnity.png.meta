@@ -1,0 +1,535 @@
+fileFormatVersion: 2
+guid: 3d0be58b3b01ecb4bba974420c1c7691
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6669513188288903650
+    second: MadeWithUnity_0
+  - first:
+      213: 7147733281194388600
+    second: MadeWithUnity_1
+  - first:
+      213: 4200249480179337405
+    second: MadeWithUnity_2
+  - first:
+      213: -622433953547091967
+    second: MadeWithUnity_3
+  - first:
+      213: 1503081785020895574
+    second: MadeWithUnity_4
+  - first:
+      213: -1100928203198805799
+    second: MadeWithUnity_5
+  - first:
+      213: -6468012534108841753
+    second: MadeWithUnity_6
+  - first:
+      213: 2276845859872465921
+    second: MadeWithUnity_7
+  - first:
+      213: 9121765230691450610
+    second: MadeWithUnity_8
+  - first:
+      213: -7099290248462168449
+    second: MadeWithUnity_9
+  - first:
+      213: -629101050883430631
+    second: MadeWithUnity_10
+  - first:
+      213: 4286933106176730304
+    second: MadeWithUnity_11
+  - first:
+      213: 8716287183648035565
+    second: MadeWithUnity_12
+  - first:
+      213: -8098189466498747119
+    second: MadeWithUnity_13
+  - first:
+      213: -3918538114238085721
+    second: MadeWithUnity_14
+  - first:
+      213: 3502867096060341256
+    second: MadeWithUnity_15
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: MadeWithUnity_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 121
+        width: 58
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e16c14387112173a0800000000000000
+      internalID: -6669513188288903650
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_1
+      rect:
+        serializedVersion: 2
+        x: 71
+        y: 122
+        width: 46
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 87c24d68c89d13360800000000000000
+      internalID: 7147733281194388600
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_2
+      rect:
+        serializedVersion: 2
+        x: 138
+        y: 127
+        width: 16
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db8cb1af5a84a4a30800000000000000
+      internalID: 4200249480179337405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_3
+      rect:
+        serializedVersion: 2
+        x: 151
+        y: 122
+        width: 28
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1000fa6fd9bac57f0800000000000000
+      internalID: -622433953547091967
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_4
+      rect:
+        serializedVersion: 2
+        x: 197
+        y: 123
+        width: 35
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 651d7887be40cd410800000000000000
+      internalID: 1503081785020895574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_5
+      rect:
+        serializedVersion: 2
+        x: 317
+        y: 0
+        width: 208
+        height: 213
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9d84025d1a7b8b0f0800000000000000
+      internalID: -1100928203198805799
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_6
+      rect:
+        serializedVersion: 2
+        x: 575
+        y: 59
+        width: 107
+        height: 109
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7e81ba58ed00d36a0800000000000000
+      internalID: -6468012534108841753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_7
+      rect:
+        serializedVersion: 2
+        x: 679
+        y: 64
+        width: 91
+        height: 81
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 104640e0f3bf89f10800000000000000
+      internalID: 2276845859872465921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_8
+      rect:
+        serializedVersion: 2
+        x: 774
+        y: 67
+        width: 29
+        height: 102
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2fe7fdbe525079e70800000000000000
+      internalID: 9121765230691450610
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_9
+      rect:
+        serializedVersion: 2
+        x: 805
+        y: 60
+        width: 60
+        height: 101
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7e8407f1214a7d90800000000000000
+      internalID: -7099290248462168449
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_10
+      rect:
+        serializedVersion: 2
+        x: 870
+        y: 34
+        width: 76
+        height: 105
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 917a4466debf447f0800000000000000
+      internalID: -629101050883430631
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_11
+      rect:
+        serializedVersion: 2
+        x: 961
+        y: 117
+        width: 24
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c4a68962fe3e7b30800000000000000
+      internalID: 4286933106176730304
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_12
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 57
+        width: 64
+        height: 47
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de291ad330976f870800000000000000
+      internalID: 8716287183648035565
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_13
+      rect:
+        serializedVersion: 2
+        x: 95
+        y: 57
+        width: 15
+        height: 46
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 115388516937d9f80800000000000000
+      internalID: -8098189466498747119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_14
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 57
+        width: 39
+        height: 48
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7a5820ea85e8e99c0800000000000000
+      internalID: -3918538114238085721
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: MadeWithUnity_15
+      rect:
+        serializedVersion: 2
+        x: 184
+        y: 57
+        width: 48
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80ca41c901fac9030800000000000000
+      internalID: 3502867096060341256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      MadeWithUnity_0: -6669513188288903650
+      MadeWithUnity_1: 7147733281194388600
+      MadeWithUnity_10: -629101050883430631
+      MadeWithUnity_11: 4286933106176730304
+      MadeWithUnity_12: 8716287183648035565
+      MadeWithUnity_13: -8098189466498747119
+      MadeWithUnity_14: -3918538114238085721
+      MadeWithUnity_15: 3502867096060341256
+      MadeWithUnity_2: 4200249480179337405
+      MadeWithUnity_3: -622433953547091967
+      MadeWithUnity_4: 1503081785020895574
+      MadeWithUnity_5: -1100928203198805799
+      MadeWithUnity_6: -6468012534108841753
+      MadeWithUnity_7: 2276845859872465921
+      MadeWithUnity_8: 9121765230691450610
+      MadeWithUnity_9: -7099290248462168449
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

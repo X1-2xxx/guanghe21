@@ -181,15 +181,19 @@ public sealed partial class AudioManager : MonoBehaviour
     private static bool WorldPaused() => GamePresentation.PresentationRuntime.Instance != null &&
         GamePresentation.PresentationRuntime.Instance.Director.WorldPaused;
 
-    private void OnSfxRequested(GameplaySfx sound)
+    internal void PlayStoryJump() => PlayGameplaySfx(GameplaySfx.JumpTakeoff, allowStoryPause: true);
+
+    private void OnSfxRequested(GameplaySfx sound) => PlayGameplaySfx(sound);
+
+    private void PlayGameplaySfx(GameplaySfx sound, bool allowStoryPause = false)
     {
         bool typing = sound == GameplaySfx.DialogueTyping || sound == GameplaySfx.CharacterVoice;
         bool storyCue = sound == GameplaySfx.ItemPickup || sound == GameplaySfx.AbilityUnlocked ||
             sound == GameplaySfx.DoorOpenCreak || sound == GameplaySfx.WindmillStart;
-        if (storyCue && GameStateManager.Current != GameState.Playing) return;
-        bool ui = typing || storyCue || sound == GameplaySfx.PauseMenuOpen || sound == GameplaySfx.PauseMenuClose ||
+        if ((storyCue || allowStoryPause) && GameStateManager.Current != GameState.Playing) return;
+        bool ui = typing || storyCue || allowStoryPause || sound == GameplaySfx.PauseMenuOpen || sound == GameplaySfx.PauseMenuClose ||
             sound == GameplaySfx.DialogueOptionClick || sound == GameplaySfx.SpeechBubblePop ||
-            sound == GameplaySfx.SavePanelOpen;
+            sound == GameplaySfx.SavePanelOpen || sound == GameplaySfx.EndingSubtitle;
         // Saving is triggered immediately before a checkpoint dialogue pauses the world.
         bool save = sound == GameplaySfx.CampfireSave;
         if (!ui && (GameStateManager.Current != GameState.Playing || WorldPaused() || Time.timeScale <= 0f)) return;

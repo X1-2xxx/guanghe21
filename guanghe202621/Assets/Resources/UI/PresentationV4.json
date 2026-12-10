@@ -1342,7 +1342,7 @@
           "seconds": 3,
           "choices": [
             {
-              "text": "听得到，虽然准确来说是看得到。上面好像多了个按 R 重置的按钮。",
+              "text": "听得到，虽然准确来说是看得到。右上角好像多了个重置按钮。",
               "next": "s018"
             },
             {
@@ -1373,7 +1373,7 @@
           "speaker": "堂吉诃德",
           "expression": 35,
           "innkeeperExpression": 0,
-          "text": "那还等什么，快按下 R 键试试！吾可不想一辈子蹲在这个坑底！",
+          "text": "那还等什么！按 R、双击吾，或点右上角的重置按钮都行。也可以按 Esc，在菜单里选「物块归位」。",
           "next": "s020",
           "alternate": "",
           "argument": "",
@@ -1389,7 +1389,7 @@
           "speaker": "堂吉诃德",
           "expression": 6,
           "innkeeperExpression": 0,
-          "text": "现在是说这个的时候吗？？看，上面出现了一行字！先按R键把吾辈放出去！",
+          "text": "现在是说这个的时候吗？？看，右上角有重置按钮。快把吾辈放出去！",
           "next": "s020",
           "alternate": "",
           "argument": "",
@@ -1421,7 +1421,7 @@
           "speaker": "堂吉诃德",
           "expression": 0,
           "innkeeperExpression": 0,
-          "text": "快按 R 键（或双击）把吾重置回上面吧！",
+          "text": "按 R、双击吾，或点右上角重置。Esc 菜单里也有「物块归位」！",
           "next": "s022",
           "alternate": "",
           "argument": "village.reset",
@@ -2010,11 +2010,11 @@
           "seconds": 3,
           "choices": [
             {
-              "text": "道具栏里刚出现了一块硬纸板，要不要看看介绍？",
+              "text": "道具栏里出现了新道具，要不要看看介绍？",
               "next": "s003"
             },
             {
-              "text": "把石头提起来，再试试用硬纸板固定它。",
+              "text": "这个硬纸板是做什么的？我这里还看不到提示",
               "next": "s003"
             }
           ]
@@ -2181,11 +2181,11 @@
           "seconds": 3,
           "choices": [
             {
-              "text": "我来试试空格，看看你能不能跑起来。",
+              "text": "按空格吗？那我试试看",
               "next": "s004"
             },
             {
-              "text": "明白了，再按一次空格就能叫停你。",
+              "text": "这算是切换回合吗？总之先过去再说吧",
               "next": "s004"
             }
           ]
@@ -2295,7 +2295,7 @@
           "seconds": 3,
           "choices": [
             {
-              "text": "难道这是游戏的存档点？刚才按 R 重置回到的地方也有一个火堆。",
+              "text": "难道这是游戏的存档点？刚才重置后，你回到的地方也有一个火堆。",
               "next": "s003"
             },
             {
@@ -2357,17 +2357,35 @@
     {
       "id": "bridge.intro",
       "title": "第二幕 2.1：断桥与木板旋转拼接",
-      "entry": "s001",
+      "entry": "camera_entry",
       "once": true,
       "showInnkeeper": false,
       "steps": [
+        {
+          "id": "camera_entry",
+          "kind": 4,
+          "speaker": "堂吉诃德",
+          "expression": 0,
+          "innkeeperExpression": 0,
+          "princessExpression": 0,
+          "text": "",
+          "next": "s001",
+          "alternate": "",
+          "argument": "bridge_gap",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "hideSupportingPortrait": false,
+          "seconds": 0.45,
+          "choices": []
+        },
         {
           "id": "s001",
           "kind": 0,
           "speaker": "堂吉诃德",
           "expression": 4,
           "innkeeperExpression": 0,
-          "text": "这座桥怎么断了？而且这里的缺口比村口那个坑宽多了！",
+          "text": "......不过在这之前，前面这座桥怎么断了？而且这里的缺口比村口那个坑宽多了！",
           "next": "s001_part2",
           "alternate": "",
           "argument": "",
@@ -2409,7 +2427,8 @@
           "seconds": 3,
           "choices": []
         }
-      ]
+      ],
+      "skipCheckpointPause": true
     },
     {
       "id": "forest.intro",
@@ -2422,9 +2441,57 @@
           "id": "s001",
           "kind": 0,
           "speaker": "堂吉诃德",
+          "expression": 16,
+          "innkeeperExpression": 0,
+          "text": "好耶！",
+          "next": "s001_review_part2",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "s001_review_part2",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 25,
+          "innkeeperExpression": 0,
+          "text": "......咳咳，我是说，多亏了你！",
+          "next": "s001_review_part3",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "s001_review_part3",
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 36,
+          "innkeeperExpression": 0,
+          "text": "不过，桑丘，前面这片树林怎么长成这样了？",
+          "next": "s001_review_part4",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "s001_review_part4",
+          "kind": 0,
+          "speaker": "堂吉诃德",
           "expression": 5,
           "innkeeperExpression": 0,
-          "text": "……桑丘，这片树林怎么长成这样了？\n树全都是歪的，树根那儿好像还钉着什么东西。",
+          "text": "树全都是歪的，树根那儿好像还钉着什么东西。",
           "next": "s002",
           "alternate": "",
           "argument": "",
@@ -2454,7 +2521,7 @@
               "next": "s003"
             },
             {
-              "text": "等等，我好像能抓着这些树转来转去。",
+              "text": "这些树的根部有个奇怪的黑点，难道可以抓着旋转？",
               "next": "s004"
             }
           ]
@@ -2626,7 +2693,7 @@
     {
       "id": "jump.discover",
       "title": "第二幕 2.3：发现跳跃键与石块配重",
-      "entry": "entry_camera",
+      "entry": "seenIntro",
       "once": true,
       "showInnkeeper": false,
       "steps": [
@@ -2775,11 +2842,11 @@
           "seconds": 3,
           "choices": [
             {
-              "text": "为什么按键会掉在场景里，这游戏的Bug越来越离谱了。",
+              "text": "为什么按键会掉在场景里，这游戏的Bug越来越离谱了。而且那前面也没有路啊，只有个石板和石块。",
               "next": "s004"
             },
             {
-              "text": "把石块放在翘起的一端作配重，压下石板，再让你走过去拿按键。",
+              "text": "也许我可以把石块放在石板翘起的一端，压下石板，这样你就能过去了。",
               "next": "s004"
             }
           ]
@@ -4874,7 +4941,7 @@
         },
         {
           "id": "author_choices",
-          "showWindmillWithChoices": true,
+          "showWindmillWithChoices": false,
           "kind": 3,
           "speaker": "桑丘",
           "expression": 0,

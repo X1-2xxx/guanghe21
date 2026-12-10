@@ -74,7 +74,7 @@ namespace GamePresentation
                 // Detection starts a grace period; stop the actor only when the timer expires.
                 host.HoldActor(false); SetWorldPaused(false);
                 formalSegmentActive = false; delayedEntry = episode.entry;
-                checkpointPauseRemaining = Mathf.Max(0f, host.CheckpointPauseSeconds);
+                checkpointPauseRemaining = episode.skipCheckpointPause ? 0f : Mathf.Max(0f, host.CheckpointPauseSeconds);
                 if (checkpointPauseRemaining <= 0f)
                 {
                     delayedEntry = null; host.InterruptBubble(); host.HoldActor(true);
@@ -170,7 +170,8 @@ namespace GamePresentation
                 if (step == null) { Debug.LogError("剧情节点不存在：" + episode.id + "/" + id, host); Finish(); return; }
                 if (step.kind == StoryStepKind.Dialogue) saveDialogueStep = step;
                 bool formal = step.kind == StoryStepKind.Dialogue || step.kind == StoryStepKind.Choice;
-                if (formal && !formalSegmentActive && !skipDelay && !ownsWorldPause && !host.Scene.player.IsInConversation && host.CheckpointPauseSeconds > 0f)
+                if (formal && !episode.skipCheckpointPause && !formalSegmentActive && !skipDelay && !ownsWorldPause &&
+                    !host.Scene.player.IsInConversation && host.CheckpointPauseSeconds > 0f)
                 {
                     delayedEntry = id; step = null; ResetOnly = false; formalSegmentActive = true;
                     checkpointPauseRemaining = host.CheckpointPauseSeconds;
