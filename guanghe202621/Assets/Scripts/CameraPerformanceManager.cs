@@ -25,10 +25,12 @@ public sealed class CameraPerformanceManager : MonoBehaviour
         [InspectorName("变焦尺寸")] public float orthographicSize;
         [Min(0f), InspectorName("移动时长")] public float moveDuration = 0.8f;
         [Min(0f), InspectorName("停留时长")] public float holdDuration = 1f;
+        internal Func<bool> canLeave;
     }
 
     public static CameraPerformanceManager Instance { get; private set; }
     public bool IsPerforming => phase != Phase.Idle;
+    internal bool IsHoldingOwnedShot => shotOwner && phase == Phase.Holding;
     public string StatusText { get; private set; } = "等待触发";
     public event Action PerformanceStarted;
     // true 为正常结束，false 为中断。通知发生前已恢复跟随脚本。
@@ -67,7 +69,8 @@ public sealed class CameraPerformanceManager : MonoBehaviour
     private MonoBehaviour shotOwner;
 
     // Keep the original room pose across successive shots of one dialogue.
-    internal void HoldShot(MonoBehaviour owner, Vector2 focus, float size, float seconds)
+    internal void HoldShot(MonoBehaviour owner, Vector2 focus, float size, float seconds,
+        float extraReturnSeconds = 0f, float returnOrthographicSize = 0f)
     {
         var shot = new Shot { position = focus, orthographicSize = size, moveDuration = seconds };
         if (shotOwner == owner && IsPerforming)
@@ -79,7 +82,7 @@ public sealed class CameraPerformanceManager : MonoBehaviour
         }
         else
         {
-            PlaySequence(new[] { shot });
+            PlaySequence(new[] { shot }, extraReturnSeconds, returnOrthographicSize);
             if (IsPerforming) shotOwner = owner;
         }
     }
@@ -141,7 +144,8 @@ public sealed class CameraPerformanceManager : MonoBehaviour
     }
 
     /// <summary>新演出替换当前演出。结束时返回玩家当前所在位置。</summary>
-    public void PlaySequence(IEnumerable<Shot> sequence, float extraReturnSeconds = 0f)
+    public void PlaySequence(IEnumerable<Shot> sequence, float extraReturnSeconds = 0f,
+        float returnOrthographicSize = 0f)
     {
         if (!Application.isPlaying) return;
         if (!isActiveAndEnabled)
@@ -180,7 +184,8 @@ public sealed class CameraPerformanceManager : MonoBehaviour
                 horizontalOnly = shot.horizontalOnly,
                 orthographicSize = shot.orthographicSize,
                 moveDuration = Mathf.Max(0f, shot.moveDuration),
-                holdDuration = Mathf.Max(0f, shot.holdDuration)
+                holdDuration = Mathf.Max(0f, shot.holdDuration),
+                canLeave = shot.canLeave
             });
         }
         if (requestedShots.Count == 0)
@@ -195,7 +200,7 @@ public sealed class CameraPerformanceManager : MonoBehaviour
         if (requestVersion != operationVersion) return;
 
         savedPosition = controlledCamera.transform.position;
-        savedSize = controlledCamera.orthographicSize;
+        savedSize = returnOrthographicSize > 0f ? returnOrthographicSize : controlledCamera.orthographicSize;
         if (playerTarget == null)
         {
             GameObject player = GameObject.FindGameObjectWithTag("Player");
@@ -283,7 +288,7 @@ public sealed class CameraPerformanceManager : MonoBehaviour
         {
             // 停留阶段也跟随演出目标，目标被销毁后保持最后一个有效位置。
             if (shot.target != null) controlledCamera.transform.position = targetPosition;
-            if (shotOwner || elapsed < shot.holdDuration) return;
+            if (shotOwner || elapsed < shot.holdDuration || (shot.canLeave != null && !shot.canLeave())) return;
             shotIndex++;
             BeginPhase(shotIndex < shots.Count ? Phase.Moving : Phase.Returning);
         }

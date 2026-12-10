@@ -394,6 +394,20 @@
       "once": false
     },
     {
+      "id": "jump_landing_too_small",
+      "lines": [
+        "桑丘，上面没有足够吾站的地方",
+        "上面站不下吾两只脚啊……",
+        "没有足够落脚的地方，跳不上去啊，桑丘！"
+      ],
+      "repeat": [],
+      "brief": [],
+      "duration": 3.2,
+      "cooldown": 4,
+      "priority": 40,
+      "once": false
+    },
+    {
       "id": "bounce",
       "lines": [
         "弹太高了——！",
@@ -4196,7 +4210,7 @@
           "speaker": "堂吉诃德",
           "expression": 32,
           "innkeeperExpression": 0,
-          "text": "呜哇！哪儿来的风车叶片！这是怎么进来的！",
+          "text": "呜哇！风车怎么突然转起来了！",
           "next": "windmill_entrance",
           "alternate": "",
           "argument": "",
@@ -4416,14 +4430,14 @@
         },
         {
           "id": "princess_departs",
-          "kind": 6,
+          "kind": 4,
           "speaker": "堂吉诃德",
           "expression": 0,
           "innkeeperExpression": 0,
           "text": "",
           "next": "hero_chases",
           "alternate": "",
-          "argument": "mill.princess_depart",
+          "argument": "mill_princess_ride",
           "showHeadWhileWaiting": false,
           "autoAdvance": false,
           "hidePreviousDialogue": false,
@@ -4482,7 +4496,7 @@
           "text": "",
           "next": "external_platform_route",
           "alternate": "",
-          "argument": "mill_attic,mill_blade_left,mill_launch_platform",
+          "argument": "mill_attic",
           "showHeadWhileWaiting": false,
           "autoAdvance": false,
           "hidePreviousDialogue": false,
@@ -4497,13 +4511,20 @@
           "expression": 1,
           "innkeeperExpression": 0,
           "text": "阁楼上好像有一些可以利用的物体，但通往顶部的路封死了，吾辈也没法和公主一样直接抓住叶片出去......",
-          "next": "external_platform_route_part2",
+          "next": "show_launch_platform",
           "alternate": "",
           "argument": "",
           "showHeadWhileWaiting": false,
           "autoAdvance": false,
           "hidePreviousDialogue": false,
           "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "show_launch_platform",
+          "kind": 4,
+          "argument": "mill_launch_platform",
+          "next": "external_platform_route_part2",
           "choices": []
         },
         {
@@ -4514,13 +4535,40 @@
           "expression": 33,
           "innkeeperExpression": 0,
           "text": "不过，咱们现在所在的三楼左边刚好有个伸出去的外部平台！",
-          "next": "",
+          "keepTextOnOnePage": true,
+          "dialogueCamera": "mill_launch_platform",
+          "next": "external_ascent_idea",
           "alternate": "",
           "argument": "",
           "showHeadWhileWaiting": false,
           "autoAdvance": false,
           "hidePreviousDialogue": false,
           "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "external_ascent_idea",
+          "hideSupportingPortrait": true,
+          "kind": 0,
+          "speaker": "堂吉诃德",
+          "expression": 33,
+          "innkeeperExpression": 0,
+          "text": "也许可以从外部上去。",
+          "dialogueCamera": "mill_launch_platform",
+          "next": "return_from_launch_platform",
+          "alternate": "",
+          "argument": "",
+          "showHeadWhileWaiting": false,
+          "autoAdvance": false,
+          "hidePreviousDialogue": false,
+          "seconds": 3,
+          "choices": []
+        },
+        {
+          "id": "return_from_launch_platform",
+          "kind": 4,
+          "argument": "mill_launch_return",
+          "next": "",
           "choices": []
         }
       ]
@@ -4557,6 +4605,7 @@
           "expression": 20,
           "innkeeperExpression": 0,
           "text": "只是......风车转得这么高，就算有平台，凭吾辈自己可跳不上去。",
+          "keepTextOnOnePage": true,
           "next": "unknown_launch_idea_part2",
           "alternate": "",
           "argument": "",
@@ -4629,7 +4678,8 @@
           "speaker": "堂吉诃德",
           "expression": 12,
           "innkeeperExpression": 0,
-          "text": "这么高的地方跳肯定够不着……",
+          "text": "只是......风车转得这么高，就算有平台，凭吾辈自己可跳不上去。",
+          "keepTextOnOnePage": true,
           "next": "known_launch_idea_part2",
           "alternate": "",
           "argument": "",

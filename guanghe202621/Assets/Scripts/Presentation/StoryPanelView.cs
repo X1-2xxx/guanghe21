@@ -203,7 +203,7 @@ namespace GamePresentation
             }
             else
             {
-                SetTextPages(dialogueText, step.text);
+                SetTextPages(dialogueText, step.text, step.keepTextOnOnePage);
                 RememberDialogue(dialogueText.text, step.speaker, image);
             }
             choicesPanel.SetActive(choices); continueButton.gameObject.SetActive(!choices && showDialogue);
@@ -353,16 +353,40 @@ namespace GamePresentation
             pageReveal.SetVisibleCharacters(0);
         }
 
-        private void SetTextPages(Text target, string text)
+        private int? previousDialogueFontSize;
+
+        private void SetTextPages(Text target, string text, bool keepOnOnePage = false)
         {
+            if (target == dialogueText && previousDialogueFontSize.HasValue)
+            {
+                SetLayoutFontSize(target, previousDialogueFontSize.Value);
+                previousDialogueFontSize = null;
+            }
             pagedText = target;
             target.horizontalOverflow = HorizontalWrapMode.Overflow;
             Canvas.ForceUpdateCanvases();
             bool skySubtitle = target == skySubtitleText;
             int maxLines = skySubtitle ? 3 : 2;
-            textPages = LayoutFor(target).Paginate(text, Mathf.Max(1f, target.rectTransform.rect.height - 4f), maxLines, skySubtitle);
+            float height = Mathf.Max(1f, target.rectTransform.rect.height - 4f);
+            textPages = LayoutFor(target).Paginate(text, height, maxLines, skySubtitle);
+            if (keepOnOnePage && target == dialogueText && textPages.Count > 1)
+            {
+                int size = target.resizeTextForBestFit ? target.resizeTextMaxSize : target.fontSize;
+                previousDialogueFontSize = size;
+                while (textPages.Count > 1 && size > 1)
+                {
+                    SetLayoutFontSize(target, --size);
+                    textPages = LayoutFor(target).Paginate(text, height, maxLines);
+                }
+            }
             pageIndex = 0;
             ShowPage(textPages.Count > 0 ? textPages[0] : string.Empty);
+        }
+
+        private static void SetLayoutFontSize(Text label, int size)
+        {
+            if (label.resizeTextForBestFit) label.resizeTextMaxSize = size;
+            else label.fontSize = size;
         }
 
         private static StoryTextLayout LayoutFor(Text label)

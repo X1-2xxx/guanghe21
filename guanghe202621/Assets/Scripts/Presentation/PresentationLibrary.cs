@@ -123,6 +123,8 @@ namespace GamePresentation
         [InspectorName("风车表情")] public WindmillExpression windmillExpression;
         [InspectorName("台词"), TextArea(2, 10), Tooltip("对白和报幕遇到空行会换页，较长的段落会自动分段。")]
         public string text;
+        [InspectorName("整句显示在同一页")] public bool keepTextOnOnePage;
+        [InspectorName("播放对白时的镜头")] public string dialogueCamera;
         [InspectorName("下一节点")] public string next;
         [InspectorName("条件成立时节点")] public string alternate;
         [InspectorName("镜头目标 / 等待信号 / 指令")] public string argument;
