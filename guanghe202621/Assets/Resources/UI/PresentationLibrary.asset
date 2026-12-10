@@ -59,6 +59,8 @@ MonoBehaviour:
     portrait: {fileID: 779466180971170366, guid: da6cc9583438bc1ead88400df0bdd526, type: 3}
   - expression: 23
     portrait: {fileID: 30485137763181511, guid: 9e9823e1f393dc2b5cdf2aa6c578d4d4, type: 3}
+  - expression: 25
+    portrait: {fileID: 4162825165352899534, guid: 994e8ff9edcf4af1854fa6c3dc2315d8, type: 3}
   - expression: 30
     portrait: {fileID: 699165494017672295, guid: a8a6e0f812ad1f8a085b993c970b5688, type: 3}
   - expression: 31
@@ -1145,7 +1147,7 @@ MonoBehaviour:
       hideSupportingPortrait: 0
       seconds: 3
       choices:
-      - text: "\u542C\u5F97\u5230\uFF0C\u867D\u7136\u51C6\u786E\u6765\u8BF4\u662F\u770B\u5F97\u5230\u3002\u4E0A\u9762\u597D\u50CF\u591A\u4E86\u4E2A\u6309 R \u91CD\u7F6E\u7684\u6309\u94AE\u3002"
+      - text: "\u542C\u5F97\u5230\uFF0C\u867D\u7136\u51C6\u786E\u6765\u8BF4\u662F\u770B\u5F97\u5230\u3002\u53F3\u4E0A\u89D2\u597D\u50CF\u591A\u4E86\u4E2A\u91CD\u7F6E\u6309\u94AE\u3002"
         next: s018
       - text: "\u54C7\uFF0C\u6709\u7ACB\u7ED8\u4E86\u3002\u4E0D\u8FC7\u4E3A\u4EC0\u4E48\u4F60\u7A7F\u7740T\u6064\u886B\uFF1F"
         next: s019
@@ -1171,7 +1173,7 @@ MonoBehaviour:
       expression: 35
       innkeeperExpression: 0
       princessExpression: 0
-      text: "\u90A3\u8FD8\u7B49\u4EC0\u4E48\uFF0C\u5FEB\u6309\u4E0B R \u952E\u8BD5\u8BD5\uFF01\u543E\u53EF\u4E0D\u60F3\u4E00\u8F88\u5B50\u8E72\u5728\u8FD9\u4E2A\u5751\u5E95\uFF01"
+      text: "\u90A3\u8FD8\u7B49\u4EC0\u4E48\uFF01\u6309 R\u3001\u53CC\u51FB\u543E\uFF0C\u6216\u70B9\u53F3\u4E0A\u89D2\u7684\u91CD\u7F6E\u6309\u94AE\u90FD\u884C\u3002\u4E5F\u53EF\u4EE5\u6309 Esc\uFF0C\u5728\u83DC\u5355\u91CC\u9009\u300C\u7269\u5757\u5F52\u4F4D\u300D\u3002"
       next: s020
       alternate: 
       argument: 
@@ -1187,7 +1189,7 @@ MonoBehaviour:
       expression: 6
       innkeeperExpression: 0
       princessExpression: 0
-      text: "\u73B0\u5728\u662F\u8BF4\u8FD9\u4E2A\u7684\u65F6\u5019\u5417\uFF1F\uFF1F\u770B\uFF0C\u4E0A\u9762\u51FA\u73B0\u4E86\u4E00\u884C\u5B57\uFF01\u5148\u6309R\u952E\u628A\u543E\u8F88\u653E\u51FA\u53BB\uFF01"
+      text: "\u73B0\u5728\u662F\u8BF4\u8FD9\u4E2A\u7684\u65F6\u5019\u5417\uFF1F\uFF1F\u770B\uFF0C\u53F3\u4E0A\u89D2\u6709\u91CD\u7F6E\u6309\u94AE\u3002\u5FEB\u628A\u543E\u8F88\u653E\u51FA\u53BB\uFF01"
       next: s020
       alternate: 
       argument: 
@@ -1219,7 +1221,7 @@ MonoBehaviour:
       expression: 0
       innkeeperExpression: 0
       princessExpression: 0
-      text: "\u5FEB\u6309 R \u952E\uFF08\u6216\u53CC\u51FB\uFF09\u628A\u543E\u91CD\u7F6E\u56DE\u4E0A\u9762\u5427\uFF01"
+      text: "\u6309 R\u3001\u53CC\u51FB\u543E\uFF0C\u6216\u70B9\u53F3\u4E0A\u89D2\u91CD\u7F6E\u3002Esc \u83DC\u5355\u91CC\u4E5F\u6709\u300C\u7269\u5757\u5F52\u4F4D\u300D\uFF01"
       next: s022
       alternate: 
       argument: village.reset
@@ -1779,9 +1781,9 @@ MonoBehaviour:
       hideSupportingPortrait: 0
       seconds: 3
       choices:
-      - text: "\u9053\u5177\u680F\u91CC\u521A\u51FA\u73B0\u4E86\u4E00\u5757\u786C\u7EB8\u677F\uFF0C\u8981\u4E0D\u8981\u770B\u770B\u4ECB\u7ECD\uFF1F"
+      - text: "\u9053\u5177\u680F\u91CC\u51FA\u73B0\u4E86\u65B0\u9053\u5177\uFF0C\u8981\u4E0D\u8981\u770B\u770B\u4ECB\u7ECD\uFF1F"
         next: s003
-      - text: "\u628A\u77F3\u5934\u63D0\u8D77\u6765\uFF0C\u518D\u8BD5\u8BD5\u7528\u786C\u7EB8\u677F\u56FA\u5B9A\u5B83\u3002"
+      - text: "\u8FD9\u4E2A\u786C\u7EB8\u677F\u662F\u505A\u4EC0\u4E48\u7684\uFF1F\u6211\u8FD9\u91CC\u8FD8\u770B\u4E0D\u5230\u63D0\u793A"
         next: s003
     - id: s003
       kind: 6
@@ -1943,9 +1945,9 @@ MonoBehaviour:
       hideSupportingPortrait: 0
       seconds: 3
       choices:
-      - text: "\u6211\u6765\u8BD5\u8BD5\u7A7A\u683C\uFF0C\u770B\u770B\u4F60\u80FD\u4E0D\u80FD\u8DD1\u8D77\u6765\u3002"
+      - text: "\u6309\u7A7A\u683C\u5417\uFF1F\u90A3\u6211\u8BD5\u8BD5\u770B"
         next: s004
-      - text: "\u660E\u767D\u4E86\uFF0C\u518D\u6309\u4E00\u6B21\u7A7A\u683C\u5C31\u80FD\u53EB\u505C\u4F60\u3002"
+      - text: "\u8FD9\u7B97\u662F\u5207\u6362\u56DE\u5408\u5417\uFF1F\u603B\u4E4B\u5148\u8FC7\u53BB\u518D\u8BF4\u5427"
         next: s004
     - id: s004
       kind: 6
@@ -2051,7 +2053,7 @@ MonoBehaviour:
       hideSupportingPortrait: 0
       seconds: 3
       choices:
-      - text: "\u96BE\u9053\u8FD9\u662F\u6E38\u620F\u7684\u5B58\u6863\u70B9\uFF1F\u521A\u624D\u6309 R \u91CD\u7F6E\u56DE\u5230\u7684\u5730\u65B9\u4E5F\u6709\u4E00\u4E2A\u706B\u5806\u3002"
+      - text: "\u96BE\u9053\u8FD9\u662F\u6E38\u620F\u7684\u5B58\u6863\u70B9\uFF1F\u521A\u624D\u91CD\u7F6E\u540E\uFF0C\u4F60\u56DE\u5230\u7684\u5730\u65B9\u4E5F\u6709\u4E00\u4E2A\u706B\u5806\u3002"
         next: s003
       - text: "\u6211\u6709\u70B9\u660E\u767D\u4E86\uFF0C\u8FD9\u4E2A\u6545\u4E8B\u9700\u8981\u6211\u4EEC\u4E24\u4E2A\u4EBA\u4E00\u8D77\u5B8C\u6210\u3002"
         next: s003
@@ -2105,19 +2107,36 @@ MonoBehaviour:
       choices: []
   - id: bridge.intro
     title: "\u7B2C\u4E8C\u5E55 2.1\uFF1A\u65AD\u6865\u4E0E\u6728\u677F\u65CB\u8F6C\u62FC\u63A5"
-    entry: s001
+    entry: camera_entry
     once: 1
     showInnkeeper: 0
     showPrincess: 0
     hidePrincessUntilSpoken: 0
+    skipCheckpointPause: 1
     steps:
+    - id: camera_entry
+      kind: 4
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 0
+      innkeeperExpression: 0
+      princessExpression: 0
+      text:
+      next: s001
+      alternate:
+      argument: bridge_gap
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      hideSupportingPortrait: 0
+      seconds: 0.45
+      choices: []
     - id: s001
       kind: 0
       speaker: "\u5802\u5409\u8BC3\u5FB7"
       expression: 4
       innkeeperExpression: 0
       princessExpression: 0
-      text: "\u8FD9\u5EA7\u6865\u600E\u4E48\u65AD\u4E86\uFF1F\u800C\u4E14\u8FD9\u91CC\u7684\u7F3A\u53E3\u6BD4\u6751\u53E3\u90A3\u4E2A\u5751\u5BBD\u591A\u4E86\uFF01"
+      text: "......\u4E0D\u8FC7\u5728\u8FD9\u4E4B\u524D\uFF0C\u524D\u9762\u8FD9\u5EA7\u6865\u600E\u4E48\u65AD\u4E86\uFF1F\u800C\u4E14\u8FD9\u91CC\u7684\u7F3A\u53E3\u6BD4\u6751\u53E3\u90A3\u4E2A\u5751\u5BBD\u591A\u4E86\uFF01"
       next: s001_part2
       alternate:
       argument:
@@ -2170,17 +2189,59 @@ MonoBehaviour:
     - id: s001
       kind: 0
       speaker: "\u5802\u5409\u8BC3\u5FB7"
-      expression: 5
+      expression: 16
       innkeeperExpression: 0
       princessExpression: 0
-      text: "\u2026\u2026\u6851\u4E18\uFF0C\u8FD9\u7247\u6811\u6797\u600E\u4E48\u957F\u6210\u8FD9\u6837\u4E86\uFF1F\n\u6811\u5168\u90FD\u662F\u6B6A\u7684\uFF0C\u6811\u6839\u90A3\u513F\u597D\u50CF\u8FD8\u9489\u7740\u4EC0\u4E48\u4E1C\u897F\u3002"
-      next: s002
+      text: "\u597D\u8036\uFF01"
+      next: s001_review_part2
       alternate: 
       argument: 
       showHeadWhileWaiting: 0
       autoAdvance: 0
       hidePreviousDialogue: 0
       hideSupportingPortrait: 0
+      seconds: 3
+      choices: []
+    - id: s001_review_part2
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 25
+      innkeeperExpression: 0
+      text: "......\u54B3\u54B3\uFF0C\u6211\u662F\u8BF4\uFF0C\u591A\u4E8F\u4E86\u4F60\uFF01"
+      next: s001_review_part3
+      alternate:
+      argument:
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: s001_review_part3
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 36
+      innkeeperExpression: 0
+      text: "\u4E0D\u8FC7\uFF0C\u6851\u4E18\uFF0C\u524D\u9762\u8FD9\u7247\u6811\u6797\u600E\u4E48\u957F\u6210\u8FD9\u6837\u4E86\uFF1F"
+      next: s001_review_part4
+      alternate:
+      argument:
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
+      seconds: 3
+      choices: []
+    - id: s001_review_part4
+      kind: 0
+      speaker: "\u5802\u5409\u8BC3\u5FB7"
+      expression: 5
+      innkeeperExpression: 0
+      text: "\u6811\u5168\u90FD\u662F\u6B6A\u7684\uFF0C\u6811\u6839\u90A3\u513F\u597D\u50CF\u8FD8\u9489\u7740\u4EC0\u4E48\u4E1C\u897F\u3002"
+      next: s002
+      alternate:
+      argument:
+      showHeadWhileWaiting: 0
+      autoAdvance: 0
+      hidePreviousDialogue: 0
       seconds: 3
       choices: []
     - id: s002
@@ -2201,7 +2262,7 @@ MonoBehaviour:
       choices:
       - text: "\u4F30\u8BA1\u53C8\u662F\u8FD9\u4E2A\u6545\u4E8B\u7684Bug\u5427\u3002"
         next: s003
-      - text: "\u7B49\u7B49\uFF0C\u6211\u597D\u50CF\u80FD\u6293\u7740\u8FD9\u4E9B\u6811\u8F6C\u6765\u8F6C\u53BB\u3002"
+      - text: "\u8FD9\u4E9B\u6811\u7684\u6839\u90E8\u6709\u4E2A\u5947\u602A\u7684\u9ED1\u70B9\uFF0C\u96BE\u9053\u53EF\u4EE5\u6293\u7740\u65CB\u8F6C\uFF1F"
         next: s004
     - id: s003
       kind: 0
@@ -2361,7 +2422,7 @@ MonoBehaviour:
       choices: []
   - id: jump.discover
     title: "\u7B2C\u4E8C\u5E55 2.3\uFF1A\u53D1\u73B0\u8DF3\u8DC3\u952E\u4E0E\u77F3\u5757\u914D\u91CD"
-    entry: entry_camera
+    entry: seenIntro
     once: 1
     showInnkeeper: 0
     showPrincess: 0
@@ -2505,9 +2566,9 @@ MonoBehaviour:
       hideSupportingPortrait: 0
       seconds: 3
       choices:
-      - text: "\u4E3A\u4EC0\u4E48\u6309\u952E\u4F1A\u6389\u5728\u573A\u666F\u91CC\uFF0C\u8FD9\u6E38\u620F\u7684Bug\u8D8A\u6765\u8D8A\u79BB\u8C31\u4E86\u3002"
+      - text: "\u4E3A\u4EC0\u4E48\u6309\u952E\u4F1A\u6389\u5728\u573A\u666F\u91CC\uFF0C\u8FD9\u6E38\u620F\u7684Bug\u8D8A\u6765\u8D8A\u79BB\u8C31\u4E86\u3002\u800C\u4E14\u90A3\u524D\u9762\u4E5F\u6CA1\u6709\u8DEF\u554A\uFF0C\u53EA\u6709\u4E2A\u77F3\u677F\u548C\u77F3\u5757\u3002"
         next: s004
-      - text: "\u628A\u77F3\u5757\u653E\u5728\u7FD8\u8D77\u7684\u4E00\u7AEF\u4F5C\u914D\u91CD\uFF0C\u538B\u4E0B\u77F3\u677F\uFF0C\u518D\u8BA9\u4F60\u8D70\u8FC7\u53BB\u62FF\u6309\u952E\u3002"
+      - text: "\u4E5F\u8BB8\u6211\u53EF\u4EE5\u628A\u77F3\u5757\u653E\u5728\u77F3\u677F\u7FD8\u8D77\u7684\u4E00\u7AEF\uFF0C\u538B\u4E0B\u77F3\u677F\uFF0C\u8FD9\u6837\u4F60\u5C31\u80FD\u8FC7\u53BB\u4E86\u3002"
         next: s004
     - id: s004
       kind: 6
@@ -4512,7 +4573,7 @@ MonoBehaviour:
       showHeadWhileWaiting: 0
       autoAdvance: 0
       hidePreviousDialogue: 0
-      showWindmillWithChoices: 1
+      showWindmillWithChoices: 0
       hideSupportingPortrait: 0
       seconds: 3
       choices:

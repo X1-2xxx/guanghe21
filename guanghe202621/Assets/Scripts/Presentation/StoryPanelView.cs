@@ -28,7 +28,8 @@ namespace GamePresentation
         [SerializeField, InspectorName("提示动画片段")] private AnimationClip quillPromptClip;
         [SerializeField, Min(0.1f), InspectorName("无动画片段时的提示时长")] private float quillPromptDuration = 1.2f;
         [SerializeField, Min(0f), InspectorName("上下移动幅度")] private float quillPromptBobHeight = 18f;
-        [SerializeField, Min(0f), InspectorName("入场结束后延迟秒数")] private float quillPromptDelaySeconds = 2.5f;
+        [SerializeField, Range(0f, 1f), InspectorName("进入对白时触发概率")] private float quillPromptChance = .2f;
+        [SerializeField, Min(0), InspectorName("连续未触发多少次后必触发")] private int quillPromptGuaranteeAfterMisses = 6;
         public Image portrait, endingImage;
         [Header("结尾黑幕与字幕")]
         public Text endingTitleText;
@@ -76,11 +77,10 @@ namespace GamePresentation
         private int[] subtitleCharacters = Array.Empty<int>();
         private float revealedCharacters;
         private float equipmentRemaining;
-        private float quillPromptDelayElapsed;
         private float quillPromptElapsed;
         private bool quillPromptActive;
-        private bool quillPromptPlayed;
         private bool quillPromptArmed;
+        private int quillPromptMisses;
         private bool quillRestCached;
         private Vector2 quillRestPosition;
         private Quaternion quillRestRotation;
@@ -155,6 +155,7 @@ namespace GamePresentation
         public void Show(StoryStep step, Sprite actorPortrait, Sprite windmillAtChoice = null)
         {
             StopQuillPromptAnimation();
+            quillPromptArmed = false;
             bool keepDialogue = dialoguePanel.activeSelf && (step.kind == StoryStepKind.Dialogue || step.kind == StoryStepKind.Choice) &&
                 (step.kind == StoryStepKind.Choice || !dialogueFrame || dialogueFrame.activeSelf);
             Hide(keepDialogue); group.alpha = 1f; group.blocksRaycasts = true;
@@ -218,15 +219,15 @@ namespace GamePresentation
                     step.choices.Count > 1 ? step.choices[1].text : string.Empty,
                     step.choices.Count > 2 ? step.choices[2].text : string.Empty);
             }
-            if (!dialogueEntrancePlayed && showDialogue)
+            bool enteredDialogue = !dialogueEntrancePlayed && showDialogue;
+            if (enteredDialogue)
             {
                 dialogueEntrancePlayed = true;
-                quillPromptArmed = true;
-                quillPromptPlayed = false;
-                quillPromptDelayElapsed = 0f;
                 if (dialogueEntrance && dialogueEntrance.IsConfigured) dialogueEntrance.Begin();
                 else BeginEntrance(dialoguePanel, Vector2.down * panelSlideDistance);
             }
+            if (showDialogue && !choices)
+                RollQuillPrompt();
         }
 
         public bool TryAdvanceTextPage()
@@ -234,18 +235,18 @@ namespace GamePresentation
             if (!pagedText || textPages == null || pageIndex + 1 >= textPages.Count) return false;
             CancelQuillPrompt();
             ShowPage(textPages[++pageIndex]);
+            RollQuillPrompt();
             if (pagedText == dialogueText) lastLine = pagedText.text;
             return true;
         }
 
         private void TickQuillPrompt()
         {
-            if (!quillPromptTarget || !quillPromptArmed || quillPromptPlayed) return;
+            if (!quillPromptTarget || !quillPromptArmed) return;
             bool waitingForClick = group && group.alpha > 0f && dialoguePanel.activeInHierarchy &&
                 !choicesPanel.activeInHierarchy && continueButton && continueButton.gameObject.activeInHierarchy;
             if (!waitingForClick) return;
-            if (!IsEntering) quillPromptDelayElapsed += Time.unscaledDeltaTime;
-            if (IsEntering || quillPromptDelayElapsed < quillPromptDelaySeconds || !IsPageRevealed) return;
+            if (IsEntering || !IsPageRevealed) return;
 
             if (!quillPromptActive)
             {
@@ -278,7 +279,6 @@ namespace GamePresentation
         private void FinishQuillPrompt()
         {
             quillPromptActive = false;
-            quillPromptPlayed = true;
             quillPromptArmed = false;
             if (dialogueEntrance) dialogueEntrance.StopPromptClip();
             RestoreQuillTransform();
@@ -286,7 +286,6 @@ namespace GamePresentation
 
         private void StopQuillPromptAnimation()
         {
-            if (quillPromptActive) quillPromptPlayed = true;
             quillPromptActive = false;
             quillPromptElapsed = 0f;
             if (dialogueEntrance) dialogueEntrance.StopPromptClip();
@@ -296,16 +295,34 @@ namespace GamePresentation
         private void CancelQuillPrompt()
         {
             quillPromptArmed = false;
-            quillPromptDelayElapsed = 0f;
             StopQuillPromptAnimation();
         }
 
         private void ResetQuillPrompt()
         {
             StopQuillPromptAnimation();
-            quillPromptDelayElapsed = 0f;
-            quillPromptPlayed = false;
             quillPromptArmed = false;
+            quillPromptMisses = 0;
+        }
+
+        private void RollQuillPrompt()
+        {
+            quillPromptArmed = false;
+            quillPromptActive = false;
+            quillPromptElapsed = 0f;
+            if (!quillPromptTarget) return;
+
+            bool guaranteed = quillPromptGuaranteeAfterMisses > 0 &&
+                quillPromptMisses >= quillPromptGuaranteeAfterMisses;
+            if (!guaranteed && UnityEngine.Random.value >= quillPromptChance)
+            {
+                quillPromptMisses++;
+                return;
+            }
+
+            quillPromptMisses = 0;
+            quillPromptArmed = true;
+            if (quillRestCached) RestoreQuillTransform();
         }
 
         private void RestoreQuillTransform()

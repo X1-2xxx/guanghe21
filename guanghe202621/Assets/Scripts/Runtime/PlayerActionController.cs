@@ -151,6 +151,7 @@ namespace LevelKit
         {
             var camera = levelCamera ? levelCamera : Camera.main;
             if (camera) defaultRoomCameraSize = camera.orthographicSize;
+            CameraViewportParticleAnchor.EnsureFor(camera);
             body = GetComponent<Rigidbody2D>();
             hitbox = GetComponent<CapsuleCollider2D>();
             if (dialogueBox)

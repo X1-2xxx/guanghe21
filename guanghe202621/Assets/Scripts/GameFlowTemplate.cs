@@ -493,6 +493,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
     {
         var presentation = GamePresentation.PresentationRuntime.Instance;
         var director = presentation ? presentation.Director : null;
+        if (director != null && director.ResetOnly) return false;
         if (director != null && (director.Active || director.HasPendingEpisodes || director.CameraBusy)) return true;
         if (LevelKit.MillBattle.PlayingIntroduction) return true;
         var player = ActivePlayer();

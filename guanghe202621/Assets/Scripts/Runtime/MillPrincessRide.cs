@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -52,15 +53,77 @@ namespace LevelKit
         internal Transform Roof => roofDismount;
         internal PlatformEffector2D[] Blades => bladeSurfaces;
         internal bool FinaleStarted { get; private set; }
+        internal bool FinaleParked => FinaleStarted && parkingElapsed >= parkingDuration;
+        private float parkingStart, parkingTurn, parkingElapsed, parkingDuration;
 
-        internal void BeginFinale()
+        internal void BeginFinale(Bounds clearView)
         {
             if (FinaleStarted) return;
             FinaleStarted = true;
+            parkingStart = rotorBody.rotation;
+            parkingTurn = FindParkingTurn(clearView);
+            parkingDuration = parkingTurn == 0f ? 0f : Mathf.Clamp(Mathf.Abs(parkingTurn) / 120f, .12f, .45f);
             rotorBody.interpolation = RigidbodyInterpolation2D.None;
+            rotorBody.angularVelocity = 0f;
+            rotorBody.MoveRotation(parkingStart);
             foreach (var collider in rotorBody.GetComponentsInChildren<Collider2D>(true))
                 if (collider.attachedRigidbody == rotorBody) collider.enabled = false;
         }
+
+        private float FindParkingTurn(Bounds clearView)
+        {
+            var blades = new List<(SpriteRenderer art, Vector2 center, Vector2 width, Vector2 height)>();
+            if (bladeSurfaces != null)
+            {
+                foreach (var surface in bladeSurfaces)
+                {
+                    if (!surface) continue;
+                    foreach (var art in surface.transform.parent.GetComponentsInChildren<SpriteRenderer>())
+                    {
+                        if (!art.enabled || !art.sprite) continue;
+                        var bounds = art.localBounds;
+                        blades.Add((art, (Vector2)art.transform.TransformPoint(bounds.center) - rotorBody.position,
+                            art.transform.TransformVector(Vector3.right * bounds.extents.x),
+                            art.transform.TransformVector(Vector3.up * bounds.extents.y)));
+                    }
+                }
+            }
+
+            // Choose the smallest turn that keeps the whole approach path and both actors visible.
+            for (int distance = 0; distance <= 180; distance++)
+            {
+                if (IsClear(-distance)) return -distance;
+                if (distance > 0 && IsClear(distance)) return distance;
+            }
+
+            // Altered scene layouts can leave no clear angle. Keep the cast visible in that case.
+            foreach (var blade in blades) blade.art.sortingLayerName = "Mechanisms";
+            return 0f;
+
+            bool IsClear(float turn)
+            {
+                var rotation = Quaternion.Euler(0f, 0f, turn);
+                foreach (var blade in blades)
+                {
+                    Vector2 gap = (Vector2)clearView.center - rotorBody.position - (Vector2)(rotation * blade.center);
+                    Vector2 width = rotation * blade.width;
+                    Vector2 height = rotation * blade.height;
+                    if (Mathf.Abs(gap.x) > clearView.extents.x + Mathf.Abs(width.x) + Mathf.Abs(height.x) ||
+                        Mathf.Abs(gap.y) > clearView.extents.y + Mathf.Abs(width.y) + Mathf.Abs(height.y)) continue;
+                    if (!SeparatedAlong(gap, clearView.extents, width) && !SeparatedAlong(gap, clearView.extents, height))
+                        return false;
+                }
+                return true;
+            }
+        }
+
+        private static bool SeparatedAlong(Vector2 gap, Vector2 extents, Vector2 bladeHalfAxis)
+        {
+            Vector2 direction = bladeHalfAxis.normalized;
+            float viewExtent = Mathf.Abs(direction.x) * extents.x + Mathf.Abs(direction.y) * extents.y;
+            return Mathf.Abs(Vector2.Dot(gap, direction)) > bladeHalfAxis.magnitude + viewExtent;
+        }
+
         private float fixedRotationStep;
 
         internal Vector2 BladePointVelocity(Vector2 point)
@@ -149,8 +212,10 @@ namespace LevelKit
             if (!GetComponent<MillBattle>() && thirdFloorCheckpoint && thirdFloorCheckpoint.IsCurrent) Arrive();
             if (FinaleStarted)
             {
+                if (FinaleParked) return;
+                parkingElapsed += Time.unscaledDeltaTime;
+                float angle = parkingStart + parkingTurn * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(parkingElapsed / parkingDuration));
                 // With physics paused, a Rigidbody2D angle alone does not update the rendered transform.
-                float angle = rotorBody.rotation - degreesPerSecond * Time.unscaledDeltaTime;
                 rotorBody.rotation = angle;
                 rotorBody.transform.rotation = Quaternion.Euler(0f, 0f, angle);
                 return;
@@ -193,7 +258,7 @@ namespace LevelKit
             if (remainingAngle > 0f) return;
 
             phase = Phase.Dismounting;
-            GameEventCenter.RequestSfx(GameplaySfx.JumpTakeoff);
+            FindAnyObjectByType<AudioManager>()?.PlayStoryJump();
             // MoveRotation completes after FixedUpdate. Use the exact crest for takeoff.
             dismountStart = rotor.position + Vector3.up * Vector2.Distance(rotor.position, GripPoint)
                 + feetToRoot;
@@ -280,6 +345,7 @@ namespace LevelKit
             boardStart = princess.position;
             boardElapsed = dismountElapsed = 0f;
             phase = Phase.Boarding;
+            FindAnyObjectByType<AudioManager>()?.PlayStoryJump();
             var presentation = GamePresentation.PresentationRuntime.Instance;
             if (!GetComponent<MillBattle>() && presentation && presentation.CanPresent)
                 presentation.PlayCamera("mill_princess_ride", BoardSeconds + remainingAngle / degreesPerSecond + DismountSeconds + .35f);

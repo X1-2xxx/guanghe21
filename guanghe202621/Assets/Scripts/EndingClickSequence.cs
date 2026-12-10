@@ -39,6 +39,7 @@ public sealed class EndingClickSequence : MonoBehaviour
     private SkeletonAnimation currentActor;
     private int currentStep = -1;
     private bool launchedFromGame, returning;
+    private float subtitleCueTime = float.PositiveInfinity;
 
     private void Start()
     {
@@ -51,13 +52,10 @@ public sealed class EndingClickSequence : MonoBehaviour
 
         actTwo = CreateActor(actTwoData, "Act Two Spine", new Vector3(-0.6029f, -0.02f, 0f));
         actThree = CreateActor(actThreeData, "Act Three Spine", new Vector3(-0.6029f, 0.0114f, 0f));
-        PlayStep(0);
         launchedFromGame = GameStateManager.Current == GameState.Victory;
-        if (launchedFromGame)
-        {
-            var audio = GetComponent<AudioManager>() ?? gameObject.AddComponent<AudioManager>();
-            audio.PlayEndingMusic();
-        }
+        var audio = GetComponent<AudioManager>() ?? gameObject.AddComponent<AudioManager>();
+        if (launchedFromGame) audio.PlayEndingMusic();
+        PlayStep(0);
     }
 
     private static SkeletonAnimation CreateActor(SkeletonDataAsset data, string actorName, Vector3 position)
@@ -94,6 +92,16 @@ public sealed class EndingClickSequence : MonoBehaviour
 
         if (currentStep + 1 < steps.Length) PlayStep(currentStep + 1);
         else if (launchedFromGame) returning = SceneTransitionManager.Create().TryLoadSceneSingle(MenuScenePath);
+    }
+
+    private void LateUpdate()
+    {
+        if (float.IsPositiveInfinity(subtitleCueTime) || !currentActor) return;
+        var track = currentActor.AnimationState.GetTrack(0);
+        if (track == null || track.AnimationTime < subtitleCueTime) return;
+
+        subtitleCueTime = float.PositiveInfinity;
+        GameEventCenter.RequestSfx(GameplaySfx.EndingSubtitle);
     }
 
     private void PlayStep(int stepIndex)
@@ -139,5 +147,18 @@ public sealed class EndingClickSequence : MonoBehaviour
         nextActor.AnimationState.SetAnimation(0, step.animationName, false);
         currentActor = nextActor;
         currentStep = stepIndex;
+
+        bool opensAct = stepIndex == 0 || steps[stepIndex - 1]?.act != step.act;
+        bool closesAct = stepIndex == steps.Length - 1 || steps[stepIndex + 1]?.act != step.act;
+        if (opensAct || closesAct) GameEventCenter.RequestSfx(GameplaySfx.PauseMenuOpen);
+
+        // 三幕的字幕淡入分别写在各自的 Spine 开场动画中。
+        subtitleCueTime = step.animationName switch
+        {
+            "one_start" => 1.03f,
+            "Two_Start" => 1.66f,
+            "Tree_start" => 1.30f,
+            _ => float.PositiveInfinity
+        };
     }
 }

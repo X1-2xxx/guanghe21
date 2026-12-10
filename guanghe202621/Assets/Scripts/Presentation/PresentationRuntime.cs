@@ -600,14 +600,15 @@ namespace GamePresentation
                 pendingBridgeIntroduction = !Director.HasScheduled("bridge.intro");
                 bridgeArrivalFrame = Time.frameCount;
             }
-            if (index == 2) PlayBark("bridge_complete");
-            if (index == 3) { PlayBark("forest_complete"); RequestJumpDiscovery(); }
+            if (index == 2 && Scene.includeForest) Director.Enqueue("forest.intro");
+            if (index == 3) PlayBark("forest_complete");
         }
         private void RequestJumpDiscovery()
         {
             if (jumpAcquired || pendingJumpDiscovery || Director.HasScheduled("jump.discover")) return;
             pendingJumpDiscovery = true;
             jumpDiscoveryFrame = Time.frameCount;
+            Scene.player.StopForPresentation();
         }
         private void TickCheckpointStories()
         {
@@ -617,19 +618,6 @@ namespace GamePresentation
                 pendingBridgeIntroduction = false;
                 if (openingReset) Director.Enqueue("village.crossed");
                 Director.Enqueue("bridge.intro");
-            }
-            // The six-cell landing spans both sides of the fire. Wait for foot support, even when falling past it.
-            var fires = Scene.checkpoints;
-            if (!jumpAcquired && !Director.HasScheduled("jump.discover") && capsule &&
-                fires != null && fires.Length > 3 && fires[3])
-            {
-                Vector2 marker = fires[3].Position;
-                var feet = capsule.bounds;
-                float platformCenter = Mathf.Floor(marker.x);
-                bool onLowerPlatform = Mathf.Abs(feet.center.x - platformCenter) <= 3f &&
-                    Mathf.Abs(feet.min.y - marker.y) < .55f && Scene.player.HasFootSupport;
-                if (onLowerPlatform) RequestJumpDiscovery();
-                else return;
             }
             if (pendingJumpDiscovery && Time.frameCount > jumpDiscoveryFrame && !Director.Active && !Director.HasPendingEpisodes)
             {
@@ -646,7 +634,7 @@ namespace GamePresentation
             {
                 // Bridge introduction is owned by checkpoint arrival, never by the earlier region trigger.
                 case "bridge.enter": break;
-                case "forest.enter": if (Scene.includeForest) Director.Enqueue("forest.intro"); break;
+                case "jump.enter": RequestJumpDiscovery(); break;
                 case "inn.approach": Director.Enqueue("inn.approach"); break;
                 case "inn.enter":
                     pickupBarks.Clear();
@@ -876,7 +864,7 @@ namespace GamePresentation
 
             // The opening reset tutorial still accepts the on-screen reset button while it waits for R.
             bool showReset = showUnlockedHud || (CheckpointResetAvailable && Director.ResetOnly);
-            bool showPause = !storyOwnsHud && (CheckpointResetAvailable ||
+            bool showPause = Director.ResetOnly || !storyOwnsHud && (CheckpointResetAvailable ||
                 (began && storyView && storyView.blackPanel && !storyView.blackPanel.activeSelf));
             gameFlow.SetOpeningHudVisible(showReset, showPause);
         }
@@ -936,7 +924,6 @@ namespace GamePresentation
                 "village.sunk" => "把石头提到和地面齐平，贴紧坑边点右键用硬纸板粘住！",
                 "village.depart" => "按下space空格键！让吾动起来吧！",
                 "bridge.intro" => "转动木板调好角度，用硬纸板把桥和岸边都粘稳吧！",
-                "forest.intro" => "试着转动那些歪掉的树，给吾搭出台阶吧！",
                 "jump.discover" => "把石块放在跷跷板翘起的一端作配重，压下石板后再前进拿跳跃键！",
                 "inn.intro" when !flag_taught_midstop => "跑动时再按空格或点吾，就能让吾半路停下！",
                 "inn.quest_done" => "帕洛梅克把好马抛下来了，去拿起驽骍难得吧！",

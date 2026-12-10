@@ -35,6 +35,10 @@ namespace LevelKit
         const float BladeReleaseSeconds = .2f;
         const float RoofLandingHeightTolerance = .06f;
         const float RoofLandingWidthFraction = .65f;
+        const float RoofApproachSpeed = 2.6f;
+        const float RoofApproachTimeout = 1.8f;
+        bool roofApproachLocked;
+        float roofApproachRemaining, roofTargetBodyX;
         Collider2D floor, summit;
         public Collider2D ground;
         [SerializeField, InspectorName("临近城堡剧情对应的门")] SpriteRenderer approachDoor;
@@ -77,6 +81,7 @@ namespace LevelKit
         {
             // Preserve the existing save key and story progress for earlier saves.
             public bool intro, active, won;
+            public bool roofApproachPending;
             public bool approach, entryBark, departed, ascentQueued, platformAnnounced, centerAnnounced, reachedCenter, atticViewReached, atticBlocksReleased;
             public float angle;
             public string rideState;
@@ -91,6 +96,7 @@ namespace LevelKit
         }
         public void RestoreSaveState(string json)
         {
+            StopRoofApproach();
             EndBladeRide();
             RestoreSlideOffBladeCollision();
             RestoreRoofLandingBladeCollisions();
@@ -105,6 +111,7 @@ namespace LevelKit
                 else if (state.intro) ride.RestoreAwaitingDialogue();
             }
             if (state.won) BeginFinale();
+            roofApproachRemaining = RoofApproachTimeout;
             if (state.atticBlocksReleased) SetAtticBlocksSimulated(true);
             else UpdateAtticBlockSimulation();
             wasOnBlade = pendingBlade = hadLaunchAttempt = pendingFall = false;
@@ -288,7 +295,12 @@ namespace LevelKit
         {
             AdvanceSmoke();
             var ui = PresentationRuntime.Instance;
-            if (!ui || !ui.CanPresent || state.won) return;
+            if (!ui || !ui.CanPresent) return;
+            if (state.won)
+            {
+                UpdateRoofApproach(ui);
+                return;
+            }
             DetectApproach(ui);
             if (ride.AwaitingDialogue && !state.intro)
             {
@@ -329,19 +341,87 @@ namespace LevelKit
                 EndShot(false);
             }
             if (ui.Director.Active || ui.Director.HasPendingEpisodes) return;
-            if (!player.StandingOn(summit))
-            {
-                DetectPursuitBarks(ui);
-                return;
-            }
+            if (!TryBeginRoofFinale()) DetectPursuitBarks(ui);
+        }
+
+        bool TryBeginRoofFinale()
+        {
+            if (state.won || !state.active || !ride.PrincessReachedRoof || player.IsRespawning ||
+                player.IsInConversation || !actor.enabled || !summit || !summit.enabled) return false;
+            var feet = actor.bounds;
+            var roofBounds = summit.bounds;
+            if (feet.center.x < roofBounds.min.x || feet.center.x > roofBounds.max.x ||
+                Mathf.Abs(feet.min.y - roofBounds.max.y) > RoofLandingHeightTolerance ||
+                !player.StandingOn(summit)) return false;
+            var ui = PresentationRuntime.Instance;
+            if (!ui || !ui.CanPresent || ui.Director.Active || ui.Director.HasPendingEpisodes) return false;
+
             state.won = true;
+            state.roofApproachPending = true;
+            roofApproachRemaining = RoofApproachTimeout;
             BeginFinale();
             player.StopForPresentation();
             player.RefreshCameraRegion();
+            UpdateRoofApproach(ui);
+            return true;
+        }
+
+        float RoofTargetX()
+        {
+            var bounds = summit.bounds;
+            float x = actor.bounds.center.x;
+            float princessX = ride.Roof.position.x;
+            // Leave space to face her, and keep the entire walking route supported.
+            float padding = Mathf.Min(actor.bounds.extents.x + .1f, bounds.extents.x * .5f);
+            float target = Mathf.MoveTowards(x, princessX, Mathf.Max(0f, Mathf.Abs(princessX - x) - .95f));
+            return Mathf.Clamp(target, bounds.min.x + padding, bounds.max.x - padding);
+        }
+
+        void UpdateRoofApproach(PresentationRuntime ui)
+        {
+            if (!state.roofApproachPending || ui.Director.Active || ui.Director.HasPendingEpisodes) return;
+            var body = actor.attachedRigidbody;
+            if (!roofApproachLocked)
+            {
+                roofApproachLocked = player.BeginConversation();
+                if (!roofApproachLocked) return;
+                roofTargetBodyX = body.position.x + RoofTargetX() - actor.bounds.center.x;
+            }
+            if (!ride.FinaleParked ||
+                (roofApproachRemaining > 0f && Mathf.Abs(body.position.x - roofTargetBodyX) > .035f)) return;
+
+            state.roofApproachPending = false;
+            int facing = ride.Roof.position.x < actor.bounds.center.x ? -1 : 1;
+            StopRoofApproach();
+            player.SetOpeningWalking(facing, false);
             if (captureClip && FindAnyObjectByType<AudioManager>() is AudioManager audio) audio.PlaySfx(captureClip);
             else GameEventCenter.RequestSfx(GameplaySfx.PhysicsBlockAttach);
             BeginSmoke();
             ui.Director.Enqueue("mill.rescue");
+        }
+
+        void MoveRoofApproach()
+        {
+            if (!state.roofApproachPending || !roofApproachLocked || roofApproachRemaining <= 0f) return;
+            roofApproachRemaining -= Time.fixedDeltaTime;
+            var body = actor.attachedRigidbody;
+            var position = body.position;
+            float nextX = Mathf.MoveTowards(position.x, roofTargetBodyX, RoofApproachSpeed * Time.fixedDeltaTime);
+            if (Mathf.Abs(nextX - position.x) > .001f)
+            {
+                player.SetOpeningWalking(nextX < position.x ? -1 : 1, true);
+                body.MovePosition(new Vector2(nextX, position.y));
+            }
+            else if (player.IsActing) player.StopForPresentation();
+        }
+
+        void StopRoofApproach()
+        {
+            if (!roofApproachLocked) return;
+            roofApproachLocked = false;
+            if (!player) return;
+            player.StopForPresentation();
+            player.EndConversation();
         }
 
         void BeginFinale()
@@ -365,7 +445,11 @@ namespace LevelKit
             }
             carried.Clear();
             blocksInSafeZone.Clear();
-            ride.BeginFinale();
+            var clearView = actor.bounds;
+            clearView.Encapsulate(new Bounds(clearView.center + Vector3.right * (RoofTargetX() - clearView.center.x), clearView.size));
+            if (princessVoice) clearView.Encapsulate(princessVoice.bounds);
+            clearView.Expand(.22f);
+            ride.BeginFinale(clearView);
         }
 
         Campfire FindEntrance()
@@ -609,7 +693,7 @@ namespace LevelKit
 
         void UpdateRoofLanding()
         {
-            if (state.won) return;
+            if (state.won || TryBeginRoofFinale()) return;
             if (ridingBlade && (player.IsActing || !player.CanRideWindmill)) EndBladeRide();
             if (slideOffBlade && Time.fixedTime >= bladeReleaseUntil &&
                 (!slideOffBlade.enabled || !actor.enabled || !actor.Distance(slideOffBlade).isOverlapped))
@@ -651,7 +735,9 @@ namespace LevelKit
             bool approachingRoof = summit.enabled &&
                 Mathf.Abs(feet.x - platform.center.x) <= platform.extents.x * RoofLandingWidthFraction &&
                 feet.y >= platform.max.y - RoofLandingHeightTolerance;
-            return atCenterPlatform || InSafeZone(feet) || (approachingRoof && !player.StandingOn(summit));
+            bool nearRoofEdge = summit.enabled && feet.x >= platform.min.x && feet.x <= platform.max.x &&
+                feet.y >= platform.max.y - RoofLandingHeightTolerance && feet.y <= platform.max.y + .3f;
+            return atCenterPlatform || InSafeZone(feet) || ((approachingRoof || nearRoofEdge) && !player.StandingOn(summit));
         }
 
         void RestoreRoofLandingBladeCollisions()
@@ -741,6 +827,7 @@ namespace LevelKit
             if (state.won)
             {
                 EndBladeRide();
+                MoveRoofApproach();
                 return;
             }
             // The attic props need protection from the first physics step, including before the roof sequence.
@@ -905,6 +992,7 @@ namespace LevelKit
 
         void OnDisable()
         {
+            StopRoofApproach();
             EndBladeRide();
             RestoreSlideOffBladeCollision();
             RestoreRoofLandingBladeCollisions();

@@ -50,6 +50,7 @@ namespace GamePresentation
         [InspectorName("通常·猫猫嘴")] NeutralCatMouth = 21,
         [InspectorName("通常·嘿嘿嘴")] NeutralSnicker = 22,
         [InspectorName("通常·微笑小嘴")] NeutralSmallSmile = 23,
+        [InspectorName("无语·嘿嘿嘴")] SpeechlessSnicker = 25,
         [InspectorName("震惊·说话·问号")] ShockedTalkingQuestionMark = 30,
         [InspectorName("震惊·说话·感叹号")] ShockedTalkingExclamation = 31,
         [InspectorName("震惊·震惊嘴·感叹号")] ShockedMouthExclamation = 32,
@@ -138,6 +139,7 @@ namespace GamePresentation
     }
     [Serializable] public sealed class StoryEpisode
     {
+        [InspectorName("连续剧情跳过检查点停顿")] public bool skipCheckpointPause;
         [InspectorName("剧情标识")] public string id;
         [InspectorName("章节名称")] public string title;
         [InspectorName("入口节点")] public string entry;
