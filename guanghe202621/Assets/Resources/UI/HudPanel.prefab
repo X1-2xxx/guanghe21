@@ -440,6 +440,7 @@ GameObject:
   - component: {fileID: 990800000000000102}
   - component: {fileID: 990800000000000103}
   - component: {fileID: 990800000000000104}
+  - component: {fileID: 5738219454600874201}
   m_Layer: 0
   m_Name: ResetButton
   m_TagString: Untagged
@@ -550,6 +551,34 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &5738219454600874201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 990800000000000100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d5b90f6a53c4a8d97c2c1e88a5f0d31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverClip: {fileID: 7400000, guid: 0a78091c125fa964aad4c8e66deeb8fe, type: 2}
+  animationRoot: {fileID: 3636994850786954577}
+--- !u!114 &5738219454600874202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7681187619178120908}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d5b90f6a53c4a8d97c2c1e88a5f0d31, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  hoverClip: {fileID: 7400000, guid: 7e6100b360f0e7e429e1c9dab36a5bf4, type: 2}
+  animationRoot: {fileID: 3636994850786954577}
 --- !u!1 &990800000000000110
 GameObject:
   m_ObjectHideFlags: 0
@@ -1812,7 +1841,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &6806514316536660901
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2424,6 +2453,9 @@ MonoBehaviour:
     textRoot: {fileID: 990700000000000300}
   - kind: 0
     textRoot: {fileID: 990800000000000200}
+  confirmationAnimator: {fileID: 0}
+  resetLevelState: cz
+  returnToMenuState: fh
 --- !u!1 &5729788672054214474
 GameObject:
   m_ObjectHideFlags: 0
@@ -2836,6 +2868,7 @@ GameObject:
   - component: {fileID: 1062700193297630415}
   - component: {fileID: 2581608498927951393}
   - component: {fileID: 194013280373154409}
+  - component: {fileID: 5738219454600874202}
   m_Layer: 0
   m_Name: PauseButton
   m_TagString: Untagged
@@ -2960,6 +2993,7 @@ GameObject:
   - component: {fileID: 228830268556391560}
   - component: {fileID: 982327960656968292}
   - component: {fileID: 990100000000000003}
+  - component: {fileID: 3396779648803421968}
   m_Layer: 0
   m_Name: HudPanel
   m_TagString: Untagged
@@ -3140,6 +3174,28 @@ MonoBehaviour:
     target: {fileID: 9182924070883563283}
   - key: 8
     target: {fileID: 990800000000000100}
+--- !u!95 &3396779648803421968
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8933582619673747063}
+  m_Enabled: 0
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 265d907c1568fcd4fb8f47a954bab049, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &9006998259429981870
 GameObject:
   m_ObjectHideFlags: 0

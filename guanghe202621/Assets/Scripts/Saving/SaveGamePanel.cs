@@ -15,6 +15,8 @@ namespace GameSaving
         [SerializeField, InspectorName("确认文字")] private Text confirmationText;
         [SerializeField, InspectorName("确认按钮")] private Button confirmButton;
         [SerializeField, InspectorName("取消按钮")] private Button cancelButton;
+        [SerializeField, InspectorName("确认弹窗动画")] private Animator confirmationAnimator;
+        [SerializeField, InspectorName("确认弹窗动画状态")] private string confirmationAnimatorState = "save2";
         [SerializeField, InspectorName("整版排版（按窗口等比适配）")] private RectTransform designLayout;
         [SerializeField, InspectorName("开始新游戏按钮")] private Button newGameButton;
         private static readonly List<SaveGamePanel> open = new List<SaveGamePanel>();
@@ -121,6 +123,12 @@ namespace GameSaving
         {
             if (!confirmation || !confirmationText) { SetStatus("确认弹窗引用缺失，请检查存档面板预制体。"); return; }
             pending = action; confirmationText.text = line; confirmation.SetActive(true); confirmation.transform.SetAsLastSibling();
+            if (confirmationAnimator && !string.IsNullOrEmpty(confirmationAnimatorState))
+            {
+                confirmationAnimator.Rebind();
+                confirmationAnimator.Play(confirmationAnimatorState, 0, 0f);
+                confirmationAnimator.Update(0f);
+            }
         }
         private void Confirm() { var action = pending; Cancel(); action?.Invoke(); Refresh(); }
         private void Cancel() { pending = null; if (confirmation) confirmation.SetActive(false); }

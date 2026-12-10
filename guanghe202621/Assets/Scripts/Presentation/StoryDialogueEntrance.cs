@@ -15,6 +15,9 @@ namespace GamePresentation
         private CanvasGroup inputGroup;
         private PlayableGraph graph;
         private AnimationClipPlayable playable;
+        private PlayableGraph promptGraph;
+        private AnimationClipPlayable promptPlayable;
+        private AnimationClip promptClip;
         private float elapsed;
         private readonly List<RectPose> rects = new List<RectPose>();
         private readonly List<(Graphic image, float alpha)> images = new List<(Graphic, float)>();
@@ -61,6 +64,36 @@ namespace GamePresentation
             if (elapsed >= entranceClip.length) Complete();
         }
 
+        /// <summary>入场动画结束后，用同一个 Animator 根节点播放羽毛笔提示片段。</summary>
+        public void SamplePromptClip(AnimationClip clip, float time)
+        {
+            if (!clip || IsEntering) return;
+            if (!animator) animator = GetComponent<Animator>();
+            if (!animator) return;
+            if (promptGraph.IsValid() && promptClip != clip) StopPromptClip();
+            if (!promptGraph.IsValid())
+            {
+                promptClip = clip;
+                promptGraph = PlayableGraph.Create("Story dialogue click prompt");
+                promptGraph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
+                promptPlayable = AnimationClipPlayable.Create(promptGraph, clip);
+                promptPlayable.SetApplyFootIK(false); promptPlayable.SetApplyPlayableIK(false);
+                var output = AnimationPlayableOutput.Create(promptGraph, "Quill prompt", animator);
+                output.SetSourcePlayable(promptPlayable);
+                animator.enabled = true;
+                promptGraph.Play();
+            }
+            promptPlayable.SetTime(Mathf.Clamp(time, 0f, clip.length));
+            promptGraph.Evaluate(0f);
+        }
+
+        public void StopPromptClip()
+        {
+            if (promptGraph.IsValid()) promptGraph.Destroy();
+            promptClip = null;
+            if (animator && !IsEntering) animator.enabled = false;
+        }
+
         public void Complete()
         {
             if (graph.IsValid()) graph.Destroy();
@@ -75,7 +108,7 @@ namespace GamePresentation
             if (inputGroup) { inputGroup.interactable = savedInteractable; inputGroup.blocksRaycasts = savedRaycasts; }
             rects.Clear(); images.Clear(); groups.Clear();
         }
-        private void OnDisable() => Complete();
-        private void OnDestroy() => Complete();
+        private void OnDisable() { Complete(); StopPromptClip(); }
+        private void OnDestroy() { Complete(); StopPromptClip(); }
     }
 }

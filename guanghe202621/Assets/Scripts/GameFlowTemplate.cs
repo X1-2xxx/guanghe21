@@ -303,7 +303,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
             PlayNewGameFromMenu();
         });
         Bind(mainMenu, "SettingsButton", () => ShowPanel(settingsPanel));
-        Bind(mainMenu, "HelpButton", () => ShowPanel(helpPanel));
+        Bind(mainMenu, "HelpButton", () => ShowAnimatedPanel(helpPanel, "caozuo"));
         Bind(mainMenu, "VersionButton", () => ShowPanel(versionPanel));
         Bind(mainMenu, "ExitButton", () =>
         {
@@ -312,7 +312,7 @@ public sealed class GameFlowTemplate : MonoBehaviour
         });
         Bind(pausePanel, "ResumeButton", ResumeGame);
         Bind(pausePanel, "PauseSettingsButton", () => ShowPanel(pauseSettingsPanel));
-        Bind(pausePanel, "PauseHelpButton", () => ShowPanel(pauseHelpPanel));
+        Bind(pausePanel, "PauseHelpButton", () => ShowAnimatedPanel(pauseHelpPanel, "caozuo"));
         Bind(pausePanel, "ResetButton", () => Confirm(pauseConfirmationPanel, ConfirmationDialog.Kind.ResetLevel, ResumeAndReturnToCheckpoint));
         Bind(pausePanel, "ReturnToMenuButton", () => Confirm(pauseConfirmationPanel, ConfirmationDialog.Kind.ReturnToMenu, ReturnToMainMenu));
 
@@ -628,13 +628,14 @@ public sealed class GameFlowTemplate : MonoBehaviour
     private void Confirm(GameObject panel, ConfirmationDialog.Kind kind, Action action)
     {
         if (panel == null) { Debug.LogError("确认弹窗缺失：请在对应 prefab 内添加 ConfirmationPanel。"); return; }
+        ShowPanel(panel);
         if (!ConfirmationDialog.TryShow(panel, kind))
         {
+            ShowPanel(panel, false);
             Debug.LogError("当前运行中的确认弹窗还是旧实例，缺少对应的文案物体。若刚在运行中更新过预制体，请停止运行后重新开始，让场景使用更新后的预制体；无需手动添加 OnClick。", panel);
             return;
         }
         confirmAction = action;
-        ShowPanel(panel);
         panel.transform.SetAsLastSibling();
     }
 
@@ -657,6 +658,17 @@ public sealed class GameFlowTemplate : MonoBehaviour
         ShowPanel(versionPanel, false); ShowPanel(dialoguePanel, false); ShowPanel(resultPanel, false);
     }
     private static void ShowPanel(GameObject panel, bool visible = true) { if (panel != null) panel.SetActive(visible); }
+    private static void ShowAnimatedPanel(GameObject panel, string stateName)
+    {
+        if (!panel) return;
+        ShowPanel(panel);
+        Animator animator = panel.GetComponent<Animator>();
+        if (!animator || !animator.runtimeAnimatorController || string.IsNullOrEmpty(stateName)) return;
+        animator.updateMode = AnimatorUpdateMode.UnscaledTime;
+        animator.Rebind();
+        animator.Play(stateName, 0, 0f);
+        animator.Update(0f);
+    }
     private static bool IsActive(GameObject panel) => panel != null && panel.activeSelf;
     private static bool IsVisible(GameObject panel) => panel != null && panel.activeInHierarchy;
     private void SetMenuCamera(bool value) { if (menuCamera != null) menuCamera.enabled = value; if (menuListener != null) menuListener.enabled = value; }

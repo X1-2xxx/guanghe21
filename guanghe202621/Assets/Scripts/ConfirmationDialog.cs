@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>确认弹窗只切换预制体中的文案物体，不在代码里拼接或覆盖 Text 内容。</summary>
 [DisallowMultipleComponent]
@@ -23,6 +24,11 @@ public sealed class ConfirmationDialog : MonoBehaviour
     [SerializeField, InspectorName("预览哪组文案")] private Kind previewKind;
     [Header("文案物体关联（已配置）")]
     [SerializeField] private Section[] sections = Array.Empty<Section>();
+    [Header("按钮对应的弹窗动画")]
+    [SerializeField] private Animator confirmationAnimator;
+    [SerializeField] private string resetLevelState = "cz";
+    [SerializeField] private string returnToMenuState = "fh";
+    private GameObject activeContent;
 
     public Kind PreviewKind => previewKind;
     public Section[] Sections => sections ?? Array.Empty<Section>();
@@ -38,7 +44,23 @@ public sealed class ConfirmationDialog : MonoBehaviour
     /// <summary>只选择对应文案，标题、正文、字号和布局完全沿用美术编辑的预制体。</summary>
     public bool Show(Kind kind)
     {
-        return ShowContent(transform, GetContent(kind), Sections);
+        GameObject content = GetContent(kind);
+        if (!ShowContent(transform, content, Sections)) return false;
+        activeContent = content;
+        PlayAnimation(kind);
+        EnsureContentVisible(content, true);
+        return true;
+    }
+
+    private void LateUpdate()
+    {
+        if (activeContent && activeContent.activeInHierarchy)
+            EnsureContentVisible(activeContent);
+    }
+
+    private void OnDisable()
+    {
+        activeContent = null;
     }
 
     /// <summary>兼容缺少新增组件的旧场景实例，仍只显示它自己已有的预制体文案。</summary>
@@ -80,5 +102,32 @@ public sealed class ConfirmationDialog : MonoBehaviour
         }
         selected.SetActive(true);
         return true;
+    }
+
+    private void PlayAnimation(Kind kind)
+    {
+        if (!confirmationAnimator) return;
+        string state = kind == Kind.ResetLevel ? resetLevelState :
+            kind == Kind.ReturnToMenu ? returnToMenuState : string.Empty;
+        if (string.IsNullOrEmpty(state)) return;
+        confirmationAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
+        confirmationAnimator.Rebind();
+        confirmationAnimator.Play(state, 0, 0f);
+        confirmationAnimator.Update(0f);
+    }
+
+    private static void EnsureContentVisible(GameObject content, bool forceCanvasUpdate = false)
+    {
+        if (!content) return;
+        content.SetActive(true);
+        foreach (Graphic graphic in content.GetComponentsInChildren<Graphic>(true))
+        {
+            graphic.gameObject.SetActive(true);
+            graphic.enabled = true;
+            Color color = graphic.color;
+            color.a = 1f;
+            graphic.color = color;
+        }
+        if (forceCanvasUpdate) Canvas.ForceUpdateCanvases();
     }
 }

@@ -548,6 +548,8 @@ MonoBehaviour:
   confirmationText: {fileID: 3095273262927899663}
   confirmButton: {fileID: 6586011263427927843}
   cancelButton: {fileID: 7539451450780658550}
+  confirmationAnimator: {fileID: 110623248812873214}
+  confirmationAnimatorState: save2
   designLayout: {fileID: 991900000000000101}
   newGameButton: {fileID: 992801000000000104}
 --- !u!1 &991900000000000100
@@ -4643,6 +4645,7 @@ GameObject:
   - component: {fileID: 6833280184588975548}
   - component: {fileID: 6562649808300045802}
   - component: {fileID: 769402629940863657}
+  - component: {fileID: 110623248812873214}
   m_Layer: 0
   m_Name: ConfirmationPaper
   m_TagString: Untagged
@@ -4710,6 +4713,28 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!95 &110623248812873214
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7616430798973821648}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 00a904e1a4f2e4b498d898910c661381, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 2
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &7768232495020624895
 GameObject:
   m_ObjectHideFlags: 0
