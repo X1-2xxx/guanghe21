@@ -12,7 +12,7 @@ namespace LevelKit
     [AddComponentMenu("Level Kit/Player Action Controller")]
     public sealed partial class PlayerActionController : MonoBehaviour
     {
-        public enum WallStopReason { ObstacleTooHigh, SlopeTooSteep, ClearanceBlocked }
+        public enum WallStopReason { ObstacleTooHigh, SlopeTooSteep, ClearanceBlocked, JumpBlockedOverhead }
         private enum Reaction { None, WallStop, CliffFall, Respawn }
 
         [SerializeField] private Camera levelCamera;

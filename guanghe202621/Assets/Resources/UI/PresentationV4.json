@@ -380,6 +380,20 @@
       "once": true
     },
     {
+      "id": "jump_blocked_overhead",
+      "lines": [
+        "头顶有东西挡着，吾跳不起来啊，桑丘！",
+        "吾的头上还有东西呢！",
+        "在这里跳的话会撞到头的！"
+      ],
+      "repeat": [],
+      "brief": [],
+      "duration": 3.2,
+      "cooldown": 4,
+      "priority": 40,
+      "once": false
+    },
+    {
       "id": "bounce",
       "lines": [
         "弹太高了——！",

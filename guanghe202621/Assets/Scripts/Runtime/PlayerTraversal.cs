@@ -165,7 +165,7 @@ namespace LevelKit
                 if (blocked && !IsWalkable(obstacle.normal))
                 {
                     float advance = obstacle.distance + radius + .12f;
-                    if (!TryPlan(probe, groundY, Vector2.right, advance, stepHeight, false, 2.5f)) return false;
+                    if (!TryPlan(probe, groundY, Vector2.right, advance, stepHeight, false, 2.5f, out _)) return false;
                     probe = plan.Landing; plan = null;
                     continue;
                 }
@@ -212,23 +212,28 @@ namespace LevelKit
                 return;
             }
 
+            bool jumpBlockedOverhead = false;
             if (grounded)
             {
                 float groundY = origin.y - support.distance;
                 float advance = obstacle.distance + capsule.bounds.extents.x + 0.12f;
-                if (TryPlan(origin, groundY, forward, advance, stepHeight, false, speed) ||
-                    TryPlan(origin, groundY, forward, advance, jumpHeight, true, speed) ||
-                    TryAssistedJump(origin, groundY, forward, advance, jumpHeight, speed, support.rigidbody, obstacle.rigidbody))
+                if (TryPlan(origin, groundY, forward, advance, stepHeight, false, speed, out _) ||
+                    TryPlan(origin, groundY, forward, advance, jumpHeight, true, speed, out bool normalCeiling) ||
+                    TryAssistedJump(origin, groundY, forward, advance, jumpHeight, speed, support.rigidbody,
+                        obstacle.rigidbody, out bool assistedCeiling))
                 {
                     body.linearVelocityX = 0f;
                     AdvancePlan(deltaTime);
                     return;
                 }
+                jumpBlockedOverhead = normalCeiling || assistedCeiling;
             }
 
             if (grounded || (!risingFromLaunch && FindFootContact(origin)))
             {
-                player.HitWall(direction, ObstacleReason(obstacle), obstacle.collider);
+                var reason = jumpBlockedOverhead ? PlayerActionController.WallStopReason.JumpBlockedOverhead :
+                    ObstacleReason(obstacle);
+                player.HitWall(direction, reason, obstacle.collider);
                 return;
             }
 
@@ -238,11 +243,12 @@ namespace LevelKit
         // Only retry a missed jump at an opted-in block. Keep normal arcs, headroom
         // checks, and the locked jump ability unchanged.
         private bool TryAssistedJump(Vector2 origin, float groundY, Vector2 forward, float advance,
-            float jumpHeight, float speed, Rigidbody2D support, Rigidbody2D obstacle)
+            float jumpHeight, float speed, Rigidbody2D support, Rigidbody2D obstacle, out bool ceilingLimited)
         {
+            ceilingLimited = false;
             if (jumpHeight <= 0f) return false;
             float extra = Mathf.Max(Allowance(support), Allowance(obstacle));
-            return extra > 0f && TryPlan(origin, groundY, forward, advance, jumpHeight + extra, true, speed);
+            return extra > 0f && TryPlan(origin, groundY, forward, advance, jumpHeight + extra, true, speed, out ceilingLimited);
         }
 
         private static float Allowance(Rigidbody2D surface) =>
@@ -384,19 +390,28 @@ namespace LevelKit
         }
 
         private bool TryPlan(Vector2 start, float groundY, Vector2 forward, float advance,
-            float riseLimit, bool jump, float speed)
+            float riseLimit, bool jump, float speed, out bool ceilingLimited)
         {
+            ceilingLimited = false;
             if (riseLimit <= 0f) return false;
 
             float lift = riseLimit + (jump ? 0.15f : 0.06f);
             if (FindBlockingHit(start, Vector2.up, lift + Skin, out var ceiling))
-                lift = Mathf.Min(lift, ceiling.distance - Skin);
+            {
+                float availableLift = ceiling.distance - Skin;
+                ceilingLimited = jump && availableLift < lift;
+                lift = Mathf.Min(lift, availableLift);
+            }
             if (lift <= Skin) return false;
 
             Vector2 raised = start + Vector2.up * lift;
             Vector2 across = raised + forward * advance;
-            if (FindBlockingHit(raised, forward, advance + Skin, out _) ||
-                !FindSupport(across, lift + GroundProbe, out var top)) return false;
+            if (FindBlockingHit(raised, forward, advance + Skin, out var crossingObstacle))
+            {
+                ceilingLimited |= jump && crossingObstacle.normal.y < -0.05f;
+                return false;
+            }
+            if (!FindSupport(across, lift + GroundProbe, out var top)) return false;
 
             float landingGroundY = across.y - top.distance;
             float rise = landingGroundY - groundY;

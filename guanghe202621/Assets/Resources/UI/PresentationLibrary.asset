@@ -441,6 +441,17 @@ MonoBehaviour:
     cooldown: 8
     priority: 40
     once: 1
+  - id: jump_blocked_overhead
+    lines:
+    - "\u5934\u9876\u6709\u4E1C\u897F\u6321\u7740\uFF0C\u543E\u8DF3\u4E0D\u8D77\u6765\u554A\uFF0C\u6851\u4E18\uFF01"
+    - "\u543E\u7684\u5934\u4E0A\u8FD8\u6709\u4E1C\u897F\u5462\uFF01"
+    - "\u5728\u8FD9\u91CC\u8DF3\u7684\u8BDD\u4F1A\u649E\u5230\u5934\u7684\uFF01"
+    repeat: []
+    brief: []
+    duration: 3.2
+    cooldown: 4
+    priority: 40
+    once: 0
   - id: bounce
     speaker: 
     lines:
