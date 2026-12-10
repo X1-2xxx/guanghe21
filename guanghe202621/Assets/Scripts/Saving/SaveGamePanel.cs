@@ -42,6 +42,7 @@ namespace GameSaving
                 designAnimator.Play(designAnimatorState, 0, 0f);
                 designAnimator.Update(0f);
             }
+            GameEventCenter.RequestSfx(GameplaySfx.SavePanelOpen);
             Refresh();
         }
         private void OnEnable()

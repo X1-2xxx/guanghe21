@@ -92,6 +92,8 @@ namespace LevelKit
         private bool millRoofCameraSelected;
         internal bool KeepingAtticMidground { get; private set; }
         internal float RoomCameraSize => defaultRoomCameraSize;
+        internal float CurrentCameraRegionSize => activeCameraRegion && activeCameraRegion.OrthographicSize > 0f
+            ? activeCameraRegion.OrthographicSize : RoomCameraSize;
         private Vector3 cameraStart;
         private Vector3 cameraDestination;
         private float defaultRoomCameraSize, cameraStartSize, cameraDestinationSize;

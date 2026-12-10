@@ -300,8 +300,9 @@ public sealed class GameFlowTemplate : MonoBehaviour
                 OpenDepartureSavePanel();
                 return;
             }
+            audioManager.PlayUiClick();
             PlayNewGameFromMenu();
-        });
+        }, playClick: false);
         Bind(mainMenu, "SettingsButton", () => ShowPanel(settingsPanel));
         Bind(mainMenu, "HelpButton", () => ShowAnimatedPanel(helpPanel, "caozuo"));
         Bind(mainMenu, "VersionButton", () => ShowPanel(versionPanel));
@@ -683,14 +684,14 @@ public sealed class GameFlowTemplate : MonoBehaviour
     private static bool IsVisible(GameObject panel) => panel != null && panel.activeInHierarchy;
     private void SetMenuCamera(bool value) { if (menuCamera != null) menuCamera.enabled = value; if (menuListener != null) menuListener.enabled = value; }
 
-    private void Bind(GameObject root, string buttonName, UnityEngine.Events.UnityAction action)
+    private void Bind(GameObject root, string buttonName, UnityEngine.Events.UnityAction action, bool playClick = true)
     {
         var button = FindComponent<Button>(root, buttonName);
         if (button == null) return;
         UnityEngine.Events.UnityAction listener = () =>
         {
             LastUiInteractionFrame = Time.frameCount;
-            if (buttonName != "PauseButton" && buttonName != "ResumeButton") audioManager.PlayUiClick();
+            if (playClick && buttonName != "PauseButton" && buttonName != "ResumeButton") audioManager.PlayUiClick();
             action?.Invoke();
         };
         button.onClick.AddListener(listener);

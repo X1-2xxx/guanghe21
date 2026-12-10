@@ -188,7 +188,8 @@ public sealed partial class AudioManager : MonoBehaviour
             sound == GameplaySfx.DoorOpenCreak || sound == GameplaySfx.WindmillStart;
         if (storyCue && GameStateManager.Current != GameState.Playing) return;
         bool ui = typing || storyCue || sound == GameplaySfx.PauseMenuOpen || sound == GameplaySfx.PauseMenuClose ||
-            sound == GameplaySfx.DialogueOptionClick || sound == GameplaySfx.SpeechBubblePop;
+            sound == GameplaySfx.DialogueOptionClick || sound == GameplaySfx.SpeechBubblePop ||
+            sound == GameplaySfx.SavePanelOpen;
         // Saving is triggered immediately before a checkpoint dialogue pauses the world.
         bool save = sound == GameplaySfx.CampfireSave;
         if (!ui && (GameStateManager.Current != GameState.Playing || WorldPaused() || Time.timeScale <= 0f)) return;

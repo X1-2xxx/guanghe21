@@ -445,7 +445,7 @@ namespace LevelKit
                 {
                     var focus = new Vector2(current.Hub.x - 10.125f, current.ride.Third.Position.y + .6f);
                     current.HoldShot(ui, focus, PrincessDialogueSize, 1.35f,
-                        extraReturnSeconds: 1f, returnOrthographicSize: 6.2f);
+                        extraReturnSeconds: 1f, returnOrthographicSize: current.player.CurrentCameraRegionSize);
                     current.holdingLaunchPlatform = true;
                 }
                 return true;
