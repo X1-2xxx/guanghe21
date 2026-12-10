@@ -132,6 +132,7 @@ namespace LevelKit
             PlanPickup();
             entryElapsed = 0f; phase = Phase.BladeEntering;
             AlignSurfaces(0f);
+            GameEventCenter.RequestSfx(GameplaySfx.WindmillStart);
         }
 
         internal bool WaitingForLanding => phase == Phase.AwaitingArrival;
@@ -192,6 +193,7 @@ namespace LevelKit
             if (remainingAngle > 0f) return;
 
             phase = Phase.Dismounting;
+            GameEventCenter.RequestSfx(GameplaySfx.JumpTakeoff);
             // MoveRotation completes after FixedUpdate. Use the exact crest for takeoff.
             dismountStart = rotor.position + Vector3.up * Vector2.Distance(rotor.position, GripPoint)
                 + feetToRoot;

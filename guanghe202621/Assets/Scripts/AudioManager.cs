@@ -34,6 +34,7 @@ public sealed partial class AudioManager : MonoBehaviour
     private bool initialized, worldAudioPaused;
     private AudioSource volumeDragSource;
     private VolumeSliderFeedback volumeDragOwner;
+    private bool volumeDragMoving;
     private GameState previousState;
     private float lastBounce = -10f;
     public float MusicVolume { get; private set; }
@@ -85,7 +86,7 @@ public sealed partial class AudioManager : MonoBehaviour
 
     private void Update()
     {
-        if (volumeDragOwner && (!volumeDragSource.isPlaying ||
+        if (volumeDragOwner && volumeDragMoving && (!volumeDragSource.isPlaying ||
             volumeDragSource.timeSamples >= 18 * volumeDragSource.clip.frequency))
         {
             var clip = volumeDragSource.clip;
@@ -123,8 +124,16 @@ public sealed partial class AudioManager : MonoBehaviour
         if (voiceSource) voiceSource.volume = SfxVolume;
         if (volumeDragSource) volumeDragSource.volume = SfxVolume;
     }
-    internal void StartVolumeDrag(VolumeSliderFeedback owner)
+    internal void SetVolumeDragMoving(VolumeSliderFeedback owner, bool moving)
     {
+        if (volumeDragOwner == owner)
+        {
+            if (volumeDragMoving == moving) return;
+            volumeDragMoving = moving;
+            if (moving) volumeDragSource.UnPause(); else volumeDragSource.Pause();
+            return;
+        }
+        if (!moving) return;
         if (!isActiveAndEnabled || !library || !library.volumeSliderDrag) return;
         if (!volumeDragSource)
         {
@@ -132,6 +141,7 @@ public sealed partial class AudioManager : MonoBehaviour
             volumeDragSource.ignoreListenerPause = true;
         }
         volumeDragOwner = owner;
+        volumeDragMoving = true;
         volumeDragSource.Stop();
         volumeDragSource.clip = library.volumeSliderDrag;
         volumeDragSource.volume = SfxVolume;
@@ -141,6 +151,7 @@ public sealed partial class AudioManager : MonoBehaviour
     {
         if (!volumeDragSource || volumeDragOwner != owner) return;
         volumeDragOwner = null;
+        volumeDragMoving = false;
         volumeDragSource.Stop();
     }
     public void PlayMusic(AudioClip clip)
@@ -174,10 +185,11 @@ public sealed partial class AudioManager : MonoBehaviour
     {
         bool typing = sound == GameplaySfx.DialogueTyping || sound == GameplaySfx.CharacterVoice;
         bool storyCue = sound == GameplaySfx.ItemPickup || sound == GameplaySfx.AbilityUnlocked ||
-            sound == GameplaySfx.DoorOpenCreak;
+            sound == GameplaySfx.DoorOpenCreak || sound == GameplaySfx.WindmillStart;
         if (storyCue && GameStateManager.Current != GameState.Playing) return;
         bool ui = typing || storyCue || sound == GameplaySfx.PauseMenuOpen || sound == GameplaySfx.PauseMenuClose ||
-            sound == GameplaySfx.DialogueOptionClick || sound == GameplaySfx.SpeechBubblePop;
+            sound == GameplaySfx.DialogueOptionClick || sound == GameplaySfx.SpeechBubblePop ||
+            sound == GameplaySfx.SavePanelOpen;
         // Saving is triggered immediately before a checkpoint dialogue pauses the world.
         bool save = sound == GameplaySfx.CampfireSave;
         if (!ui && (GameStateManager.Current != GameState.Playing || WorldPaused() || Time.timeScale <= 0f)) return;

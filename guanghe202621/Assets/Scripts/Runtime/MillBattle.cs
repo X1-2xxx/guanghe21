@@ -15,6 +15,9 @@ namespace LevelKit
         [SerializeField, InspectorName("阁楼玩法镜头高度偏移")] float atticCameraLift = 2.5f;
         [SerializeField, InspectorName("阁楼镜头区域")] CameraRegion atticView;
         [SerializeField, Min(.1f), InspectorName("物块归位线距中央平台的高度差")] float atticBlockDepth = 4.7f;
+        const float PrincessDialogueSize = 7f;
+        const float PrincessRideSize = 6.55f;
+        const float StoryReturnExtraSeconds = .6f;
         MillPrincessRide ride;
         PlayerActionController player;
         CapsuleCollider2D actor;
@@ -63,6 +66,7 @@ namespace LevelKit
         internal static bool PlayingIntroduction => current && current.storyCamera;
         internal static bool PlayingExteriorShot => current && current.exteriorCamera;
         bool showingAscent;
+        bool holdingLaunchPlatform;
         Campfire entrance;
         bool wasOnBlade, pendingBlade, hadLaunchAttempt, pendingFall;
         float nextHint, nextTaunt, smokeElapsed;
@@ -90,7 +94,8 @@ namespace LevelKit
             EndBladeRide();
             RestoreSlideOffBladeCollision();
             RestoreRoofLandingBladeCollisions();
-            EndShot(true);
+            // The story is restored first and may already be holding the platform shot for a saved line.
+            if (!holdingLaunchPlatform) EndShot(true);
             state = JsonUtility.FromJson<Progress>(json) ?? new Progress();
             wheel.rotation = state.angle;
             if (!ride.RestoreRideState(state.rideState))
@@ -289,9 +294,8 @@ namespace LevelKit
             {
                 state.intro=true;
                 player.StopForPresentation();
-                float third = ride.Third.Position.y;
-                HoldShot(ui, new Vector2(Hub.x, (Hub.y + third) * .5f),
-                    Mathf.Max(8.4f, (Hub.y - third) * .5f + 2f), .45f);
+                float frameTop = ride.Princess.position.y + 2.15f;
+                HoldShot(ui, new Vector2(Hub.x, frameTop - PrincessDialogueSize), PrincessDialogueSize, .6f);
                 ui.Director.Enqueue("mill.arrival");
             }
             // 旧存档可能从没有 departure command 的旧版剧情末尾恢复。
@@ -306,7 +310,7 @@ namespace LevelKit
                 if (state.departed && ui.Director.HasCompleted("mill.arrival") && !storyCamera)
                 {
                     player.StopForPresentation();
-                    HoldShot(ui, Hub + Vector2.up, 8f, .35f);
+                    HoldShot(ui, Hub + Vector2.up, PrincessDialogueSize, .55f);
                 }
                 return;
             }
@@ -317,12 +321,11 @@ namespace LevelKit
                 state.ascentQueued = true;
                 if (ui.Director.HasScheduled("mill.ascent")) { EndShot(false); return; }
                 ui.Director.Enqueue("mill.ascent");
-                HoldShot(ui, Hub + Vector2.up, 8f, .35f);
                 showingAscent=true;
             }
             if (showingAscent && !ui.Director.Active && !ui.Director.HasPendingEpisodes)
             {
-                player.RefreshCameraRegion();
+                player.RefreshCameraRegion(minimumSeconds: 1.15f);
                 EndShot(false);
             }
             if (ui.Director.Active || ui.Director.HasPendingEpisodes) return;
@@ -411,12 +414,13 @@ namespace LevelKit
             Rect.MinMaxRect(door.min.x - .55f, door.min.y - .45f, door.min.x + .23f, door.min.y + 1.25f);
 
 
-        void HoldShot(PresentationRuntime ui, Vector2 focus, float size, float seconds)
+        void HoldShot(PresentationRuntime ui, Vector2 focus, float size, float seconds,
+            float extraReturnSeconds = 0f, float returnOrthographicSize = 0f)
         {
             if (!ui.cameraPerformance || !ui.Scene.levelCamera) return;
             if (!storyCamera) ui.cameraAnchor.Capture(ui.Scene.levelCamera, player.transform);
             storyCamera = ui.cameraPerformance;
-            storyCamera.HoldShot(this, focus, size, seconds);
+            storyCamera.HoldShot(this, focus, size, seconds, extraReturnSeconds, returnOrthographicSize);
         }
 
         /// <summary>剧情命令在台词所在节点触发，不等待整个 arrival 播完。</summary>
@@ -427,8 +431,6 @@ namespace LevelKit
             if (command != "mill.princess_depart") return false;
             current.ride.CompleteDialogue();
             current.state.departed = current.ride.HasDeparted;
-            var ui = PresentationRuntime.Instance;
-            if (ui && current.state.departed) current.HoldShot(ui, current.Hub + Vector2.up, 10.6f, .8f);
             return true;
         }
 
@@ -437,6 +439,40 @@ namespace LevelKit
         {
             var ui = PresentationRuntime.Instance;
             if (!current || !ui || !ui.cameraPerformance || string.IsNullOrWhiteSpace(keys)) return false;
+            if (keys == "mill_launch_platform")
+            {
+                if (!current.holdingLaunchPlatform || !ui.cameraPerformance.IsPerforming)
+                {
+                    var focus = new Vector2(current.Hub.x - 10.125f, current.ride.Third.Position.y + .6f);
+                    current.HoldShot(ui, focus, PrincessDialogueSize, 1.35f,
+                        extraReturnSeconds: 1f, returnOrthographicSize: current.player.CurrentCameraRegionSize);
+                    current.holdingLaunchPlatform = true;
+                }
+                return true;
+            }
+            if (keys == "mill_launch_return")
+            {
+                current.EndShot(false);
+                return true;
+            }
+            if (keys == "mill_princess_ride")
+            {
+                TryPlayCommand("mill.princess_depart");
+                if (!current.state.departed) return true;
+                // Replacing the held dialogue shot starts from the current pose.
+                current.storyCamera = null;
+                var princessRide = current.ride;
+                ui.cameraPerformance.PlaySequence(new[] { new CameraPerformanceManager.Shot
+                {
+                    target = princessRide.Princess,
+                    offset = new Vector2(0f, -1.1f),
+                    orthographicSize = PrincessRideSize,
+                    moveDuration = .5f,
+                    holdDuration = .15f,
+                    canLeave = () => !princessRide || princessRide.PrincessReachedRoof
+                } }, extraReturnSeconds: StoryReturnExtraSeconds, returnOrthographicSize: PrincessDialogueSize);
+                return true;
+            }
             var shots = new List<CameraPerformanceManager.Shot>();
             float third = current.ride.Third.Position.y;
             bool exterior = false;
@@ -472,22 +508,24 @@ namespace LevelKit
                         });
                     continue;
                 }
-                Vector2 position;
-                float size;
-                switch (key)
+                if (key != "mill_attic") return false;
+                shots.Add(new CameraPerformanceManager.Shot
                 {
-                    case "mill_attic": position = new Vector2(current.Hub.x, third + 12.95f); size = 5.8f; break;
-                    case "mill_blade_left": position = new Vector2(current.Hub.x - 10.125f, third + 12.95f); size = 6.2f; break;
-                    case "mill_launch_platform": position = new Vector2(current.Hub.x - 10.125f, third + 3.5f); size = 6.2f; break;
-                    default: return false;
-                }
-                shots.Add(new CameraPerformanceManager.Shot { position = position, orthographicSize = size,
-                    moveDuration = .8f, holdDuration = Mathf.Max(.35f, hold) });
+                    position = new Vector2(ui.Scene.levelCamera.transform.position.x, third + 12.95f),
+                    orthographicSize = 6.8f,
+                    moveDuration = .8f,
+                    holdDuration = Mathf.Max(.35f, hold)
+                });
             }
-            current.EndShot(true);
-            current.player.RefreshCameraRegion();
-            ui.cameraAnchor.Capture(ui.Scene.levelCamera, current.player.transform);
-            ui.cameraPerformance.PlaySequence(shots, extraReturnSeconds: exterior ? .2f : 0f);
+            if (exterior)
+            {
+                current.EndShot(true);
+                current.player.RefreshCameraRegion();
+                ui.cameraAnchor.Capture(ui.Scene.levelCamera, current.player.transform);
+            }
+            else current.storyCamera = null;
+            ui.cameraPerformance.PlaySequence(shots, extraReturnSeconds: exterior ? .2f : StoryReturnExtraSeconds,
+                returnOrthographicSize: exterior ? 0f : PrincessDialogueSize);
             if (exterior && ui.cameraPerformance.IsPerforming) current.HidePrincessForExterior(ui.cameraPerformance);
             return true;
         }
@@ -860,6 +898,7 @@ namespace LevelKit
         void EndShot(bool immediate)
         {
             showingAscent = false;
+            holdingLaunchPlatform = false;
             if (storyCamera) storyCamera.ReleaseShot(this, immediate);
             storyCamera = null;
         }

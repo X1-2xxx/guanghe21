@@ -519,6 +519,9 @@ namespace GamePresentation
                     else if (actor is PlayerActionController jumper && jumper.JumpEnabled &&
                         jumper.LastWallStopReason == PlayerActionController.WallStopReason.JumpBlockedOverhead)
                         PlayBark("jump_blocked_overhead", jumper);
+                    else if (actor is PlayerActionController landingPlayer && landingPlayer.JumpEnabled &&
+                        landingPlayer.LastWallStopReason == PlayerActionController.WallStopReason.JumpLandingTooSmall)
+                        PlayBark("jump_landing_too_small", landingPlayer);
                     else if (actor is PlayerActionController stoppedPlayer && stoppedPlayer.LastWallStopReason == PlayerActionController.WallStopReason.SlopeTooSteep)
                         PlayBark("slope_too_steep", subject ? subject : actor);
                     else if (body.position.x > 80f && !Scene.player.BreakEnabled) PlayBark("wall_no_shoes");
@@ -905,7 +908,8 @@ namespace GamePresentation
         public void PlayCamera(string keys, float hold = 1f)
         {
             if (!Scene || !Scene.levelCamera) return;
-            cameraAnchor.Capture(Scene.levelCamera, Scene.player.transform);
+            if (!cameraPerformance || !cameraPerformance.IsHoldingOwnedShot)
+                cameraAnchor.Capture(Scene.levelCamera, Scene.player.transform);
             if (MillBattle.TryPlayStoryCamera(keys, hold)) return;
             var shots = new List<CameraPerformanceManager.Shot>();
             foreach (string key in keys.Split(','))

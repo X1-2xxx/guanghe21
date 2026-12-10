@@ -46,11 +46,14 @@ public sealed partial class AudioManager
         else
             WorldLoop(ref liftSource, library.stoneLiftMove, moving ? Audibility(view, lift.SoundPosition) * library.liftGain : 0f);
 
-        // The princess keeps sleeping during the first line of the paused conversation.
-        float sleepGain = !MillBattle.PlayingExteriorShot && princess && princess.IsSleeping
-            ? Audibility(view, princess.transform.position) : 0f;
-        // The first breath starts immediately, followed by several seconds of silence.
-        if ((!sleepSource || !sleepSource.clip) && sleepGain < .9f) sleepGain = 0f;
+        var player = host && host.Scene ? host.Scene.player : null;
+        float sleepGain = 0f;
+        if (player && princess && princess.IsSleeping && !MillBattle.PlayingExteriorShot)
+        {
+            float distance = Vector2.Distance(player.transform.position, princess.transform.position);
+            float rangeGain = Mathf.InverseLerp(23f, 12f, distance);
+            sleepGain = rangeGain * rangeGain;
+        }
         WorldLoop(ref sleepSource, library.princessSnoreLoop, sleepGain * library.snoreGain);
     }
 

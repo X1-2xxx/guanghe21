@@ -12,7 +12,7 @@ namespace LevelKit
     [AddComponentMenu("Level Kit/Player Action Controller")]
     public sealed partial class PlayerActionController : MonoBehaviour
     {
-        public enum WallStopReason { ObstacleTooHigh, SlopeTooSteep, ClearanceBlocked, JumpBlockedOverhead }
+        public enum WallStopReason { ObstacleTooHigh, SlopeTooSteep, ClearanceBlocked, JumpBlockedOverhead, JumpLandingTooSmall }
         private enum Reaction { None, WallStop, CliffFall, Respawn }
 
         [SerializeField] private Camera levelCamera;
@@ -92,6 +92,8 @@ namespace LevelKit
         private bool millRoofCameraSelected;
         internal bool KeepingAtticMidground { get; private set; }
         internal float RoomCameraSize => defaultRoomCameraSize;
+        internal float CurrentCameraRegionSize => activeCameraRegion && activeCameraRegion.OrthographicSize > 0f
+            ? activeCameraRegion.OrthographicSize : RoomCameraSize;
         private Vector3 cameraStart;
         private Vector3 cameraDestination;
         private float defaultRoomCameraSize, cameraStartSize, cameraDestinationSize;
@@ -537,7 +539,7 @@ namespace LevelKit
             return bounds;
         }
 
-        private void UpdateCameraRegion(Vector2 position, bool snap = false, bool force = false)
+        private void UpdateCameraRegion(Vector2 position, bool snap = false, bool force = false, float minimumSeconds = 0f)
         {
             if (!force && (GamePresentation.PresentationEvents.CameraOwned || GamePresentation.PresentationEvents.BlocksInput)) return;
             var bounds = CameraRegionBodyBounds(position);
@@ -557,7 +559,7 @@ namespace LevelKit
                     (alreadyFramed || (movingCamera && sameDestination))) return;
                 atticCameraSelected = KeepingAtticMidground = true;
                 millRoofCameraSelected = roofCloseup;
-                FrameCamera(view, focus, size, roofCloseup ? .45f : .8f, snap);
+                FrameCamera(view, focus, size, Mathf.Max(minimumSeconds, roofCloseup ? .45f : .8f), snap);
                 return;
             }
             bool leavingAttic = atticCameraSelected;
@@ -566,7 +568,7 @@ namespace LevelKit
             if (!region && leavingAttic) region = activeCameraRegion;
             if (!region) return; // Gaps retain the last valid view instead of guessing a side of an old gate.
             float regionSize = region.OrthographicSize > 0f ? region.OrthographicSize : defaultRoomCameraSize;
-            MoveCameraView(region.Center, region.TransitionSeconds, snap, regionSize);
+            MoveCameraView(region.Center, Mathf.Max(minimumSeconds, region.TransitionSeconds), snap, regionSize);
         }
 
         private void MoveCameraToCheckpoint(bool snap)
@@ -606,8 +608,8 @@ namespace LevelKit
         internal void EnterNarrativeCamera(Transform center, float moveSeconds = .8f)
             => MoveCameraView(center, moveSeconds);
 
-        internal void RefreshCameraRegion()
-            => UpdateCameraRegion(body.position, force: true);
+        internal void RefreshCameraRegion(float minimumSeconds = 0f)
+            => UpdateCameraRegion(body.position, force: true, minimumSeconds: minimumSeconds);
 
         // Keyboard, double-click and the HUD use one recovery path and the same story gates.
         public bool TryReturnToCheckpoint(bool fromUi = false, bool resetBlocks = false)
