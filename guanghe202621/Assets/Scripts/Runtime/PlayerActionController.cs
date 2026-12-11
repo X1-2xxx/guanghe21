@@ -269,7 +269,9 @@ namespace LevelKit
         }
 
         [SerializeField, InspectorName("免摔区域（世界坐标）")] private Rect safeDropArea;
+        private const float RunDropTolerance = .5f;
         private float fallPeak;
+        private float? runDropPeak;
         internal bool HasFootSupport => MillBattle.HasBladeSupport(this) || (traversal != null && traversal.StandingOn());
         internal bool StandingOn(Collider2D surface) => surface && traversal != null && traversal.StandingOn(surface);
 
@@ -302,9 +304,10 @@ namespace LevelKit
             traversal.BeginPhysicsStep();
             MillBattle.UpdateRoofLanding(this);
             Vector2 position = body.position;
+            bool supported = body.simulated && HasFootSupport;
             if (IsRespawning || CurrentElevator || !body.simulated || safeDropArea.Contains(position))
                 fallPeak = position.y;
-            else if (FellTooFar(ref fallPeak, position.y, position.y < fallPeak && HasFootSupport))
+            else if (FellTooFar(ref fallPeak, position.y, position.y < fallPeak && supported))
             {
                 Die();
                 return;
@@ -333,7 +336,19 @@ namespace LevelKit
             float verticalSpeed = body.linearVelocityY;
             bool descending = verticalSpeed < -.05f ||
                               (Mathf.Abs(verticalSpeed) <= .05f && travel.y < -.05f * deltaTime);
-            SetFallingAnimation(body.simulated && descending && !HasFootSupport);
+            bool slidingDownSlope = IsActing && traversal.IsSlidingDownSteepSlope(walkDirection);
+            bool naturalDescent = IsActing && body.simulated && !IsJumping && !CurrentElevator;
+            float drop = 0f;
+            if (naturalDescent)
+            {
+                float peak = Mathf.Max(runDropPeak ?? position.y - travel.y, position.y);
+                drop = peak - position.y;
+                runDropPeak = supported && !slidingDownSlope ? position.y : peak;
+            }
+            else runDropPeak = null;
+
+            bool keepRunning = naturalDescent && CanRun && drop <= RunDropTolerance;
+            SetFallingAnimation(body.simulated && descending && !supported && !keepRunning);
             RecordRunAnimation();
             traversal.UpdateAirborneState();
             if (traversal.UpdateBedBounce())
@@ -344,9 +359,9 @@ namespace LevelKit
                 return;
             }
 
-            // A steep slide interrupts a charge even if the player is still moving forward.
-            bool slidingDownSlope = IsActing && traversal.IsSlidingDownSteepSlope(walkDirection);
-            if (slidingDownSlope) ResetRunup();
+            // Preserve a completed runup over shallow ledges, including a brief steep contact at the edge.
+            if ((slidingDownSlope && !CanRun) || (naturalDescent && drop > RunDropTolerance && !runForPresentation))
+                ResetRunup();
 
             bool hasFlatRunupSupport = false;
             if (IsActing && hasRunningParameter && !CanRun && !slidingDownSlope)
@@ -581,7 +596,8 @@ namespace LevelKit
             atticCameraSelected = millRoofCameraSelected = false;
             if (leavingAttic) activeCameraCenter = null;
             if (!region && leavingAttic) region = activeCameraRegion;
-            if (region && region.ScrollsAt(bounds.center.x))
+            // The scroll region can remain selected across a gap. Hold its clamped end view there.
+            if (region && region.HasScrollRange)
             {
                 if (scrollingCameraRegion == region && !snap) return;
                 var view = levelCamera ? levelCamera : Camera.main;
@@ -843,6 +859,7 @@ namespace LevelKit
         {
             enteredRunAnimation = false;
             hadFlatRunupSupport = false;
+            runDropPeak = null;
             walkedDistance = 0f;
             runSpeedBlend = 0f;
         }

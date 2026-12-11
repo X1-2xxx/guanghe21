@@ -152,12 +152,14 @@ public sealed class EndingClickSequence : MonoBehaviour
         bool closesAct = stepIndex == steps.Length - 1 || steps[stepIndex + 1]?.act != step.act;
         if (opensAct || closesAct) GameEventCenter.RequestSfx(GameplaySfx.PauseMenuOpen);
 
-        // 三幕的字幕淡入分别写在各自的 Spine 开场动画中。
+        // 第二、三幕的后半段也有独立字幕，音效对准 Spine 中文字开始展开的时刻。
         subtitleCueTime = step.animationName switch
         {
             "one_start" => 1.03f,
             "Two_Start" => 1.66f,
+            "two_start2" => .20f,
             "Tree_start" => 1.30f,
+            "Tree_start2" => .17f,
             _ => float.PositiveInfinity
         };
     }

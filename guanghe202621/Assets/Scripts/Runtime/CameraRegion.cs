@@ -46,7 +46,8 @@ namespace LevelKit
                 Mathf.Abs(localCenter.y) + localExtents.y <= half.y;
         }
 
-        internal bool ScrollsAt(float x) => scrollStart && scrollEnd && x >= scrollStart.Position.x && x <= scrollEnd.Position.x;
+        internal bool HasScrollRange => scrollStart && scrollEnd;
+        internal bool ScrollsAt(float x) => HasScrollRange && x >= scrollStart.Position.x && x <= scrollEnd.Position.x;
 
         internal Vector2 ScrollFocus(Vector2 actorCenter) => new Vector2(
             Mathf.Clamp(actorCenter.x, scrollStart.Position.x, scrollEnd.Position.x),
