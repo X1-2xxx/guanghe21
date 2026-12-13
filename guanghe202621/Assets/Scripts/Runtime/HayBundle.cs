@@ -104,6 +104,8 @@ namespace LevelKit
 
         private void CreateLoosePieces(Vector3 origin, Quaternion pose)
         {
+            var bundle = GetComponent<ManipulableBlock>();
+            var originalRotation = Quaternion.Euler(0f, 0f, bundle.InitialRotation);
             for (int i = 0; i < bundlePieces.Length; i++)
             {
                 var marker = bundlePieces[i];
@@ -112,7 +114,10 @@ namespace LevelKit
                 var piece = Instantiate(hayBlockPrefab, position, pose, transform.parent);
                 loosePieces[i] = piece;
                 piece.name = "散落干草 " + (i + 1);
-                piece.GetComponent<BlockBoundary>().SetVerticalPadding(GetComponent<BlockBoundary>().VerticalPadding);
+                var block = piece.GetComponent<ManipulableBlock>();
+                Vector2 floorSpawn = bundle.InitialPosition + (Vector2)(originalRotation * localCenter);
+                block.Boundary.BindToOriginalFloor(bundle.InitialPosition, floorSpawn, bundle.Boundary.VerticalPadding);
+                block.RestoreSpawnPose(position, pose.eulerAngles.z);
             }
         }
 

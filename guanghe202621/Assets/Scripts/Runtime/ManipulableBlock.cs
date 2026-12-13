@@ -37,9 +37,9 @@ namespace LevelKit
 
         internal void RestoreSpawnPose(Vector2 position, float rotation)
         {
-            initialPosition = position;
+            initialPosition = Boundary.ResolveSpawn(position);
             initialRotation = rotation;
-            Boundary.SetOrigin(new Vector3(position.x, position.y, transform.position.z));
+            Boundary.SetOrigin(new Vector3(initialPosition.x, initialPosition.y, transform.position.z));
         }
 
         private void OnEnable() => ActiveBlocks.Add(this);

@@ -61,10 +61,10 @@ namespace GameSaving
             TooltipManager.SetSuppressed(this, true);
             manager = GameSaveManager.Instance;
             if (manager) { manager.SlotsChanged += Refresh; manager.Message += SetStatus; }
-            if (closeButton) closeButton.onClick.AddListener(CloseFromButton);
+            if (closeButton) closeButton.onClick.AddListener(CloseWithFeedback);
             if (newGameButton) newGameButton.onClick.AddListener(RequestNewGame);
             if (confirmButton) confirmButton.onClick.AddListener(Confirm);
-            if (cancelButton) cancelButton.onClick.AddListener(CancelFromButton);
+            if (cancelButton) cancelButton.onClick.AddListener(CancelWithFeedback);
             if (cards != null) foreach (var card in cards) if (card) card.Bind(this);
             Cancel(); SetStatus(string.Empty); Refresh();
         }
@@ -84,10 +84,10 @@ namespace GameSaving
         {
             open.Remove(this); TooltipManager.SetSuppressed(this, false);
             if (manager) { manager.SlotsChanged -= Refresh; manager.Message -= SetStatus; }
-            if (closeButton) closeButton.onClick.RemoveListener(CloseFromButton);
+            if (closeButton) closeButton.onClick.RemoveListener(CloseWithFeedback);
             if (newGameButton) newGameButton.onClick.RemoveListener(RequestNewGame);
             if (confirmButton) confirmButton.onClick.RemoveListener(Confirm);
-            if (cancelButton) cancelButton.onClick.RemoveListener(CancelFromButton);
+            if (cancelButton) cancelButton.onClick.RemoveListener(CancelWithFeedback);
             pending = null;
             startNewGame = null;
         }
@@ -159,12 +159,12 @@ namespace GameSaving
             action?.Invoke();
             Refresh();
         }
-        private void CancelFromButton()
+        private void CancelWithFeedback()
         {
             PlayClick();
             Cancel();
         }
-        private void CloseFromButton()
+        private void CloseWithFeedback()
         {
             PlayClick();
             Close();
@@ -194,7 +194,8 @@ namespace GameSaving
         {
             if (!AnyOpen) return false;
             var panel = open[open.Count - 1];
-            if (panel.confirmation && panel.confirmation.activeSelf) panel.Cancel(); else panel.Close();
+            if (panel.confirmation && panel.confirmation.activeSelf) panel.CancelWithFeedback();
+            else panel.CloseWithFeedback();
             return true;
         }
     }

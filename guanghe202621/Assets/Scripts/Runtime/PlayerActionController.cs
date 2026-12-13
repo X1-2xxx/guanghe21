@@ -117,6 +117,7 @@ namespace LevelKit
         public bool IsJumping => traversal != null && traversal.IsJumping;
         private float leftScreenAt = -1f;
         public bool IsRespawning => reaction == Reaction.CliffFall || reaction == Reaction.Respawn;
+        internal bool IsPlayingRespawn => reaction == Reaction.Respawn;
         public bool IsWallStopping => reaction == Reaction.WallStop;
         internal int ConsecutiveBedBounces => traversal != null ? traversal.ConsecutiveBedBounces : 0;
         public WallStopReason LastWallStopReason { get; private set; }
@@ -444,16 +445,20 @@ namespace LevelKit
                 {
                     Vector2 center = transform.position + transform.TransformVector(hitbox.offset);
                     Vector2 focus = scrollingCameraRegion.ScrollFocus(center);
-                    var target = new Vector3(focus.x, focus.y, view.transform.position.z);
-                    if (movingCamera) cameraDestination = target;
-                    else view.transform.position = Vector3.Lerp(view.transform.position, target, 1f - Mathf.Exp(-14f * deltaTime));
+                    Vector3 position = view.transform.position;
+                    position.x = Mathf.Lerp(position.x, focus.x, 1f - Mathf.Exp(-14f * deltaTime));
+                    if (movingCamera) cameraDestination.y = focus.y;
+                    else position.y = Mathf.Lerp(position.y, focus.y, 1f - Mathf.Exp(-5f * deltaTime));
+                    view.transform.position = position;
                 }
             }
             if (!movingCamera) return;
             cameraElapsed += CurrentElevator ? deltaTime * 2f : deltaTime;
             float progress = Mathf.Clamp01(cameraElapsed / cameraDuration);
             float blend = Mathf.SmoothStep(0f, 1f, progress);
-            movingCamera.transform.position = Vector3.Lerp(cameraStart, cameraDestination, blend);
+            Vector3 positionAtTime = Vector3.Lerp(cameraStart, cameraDestination, blend);
+            if (scrollingCameraRegion) positionAtTime.x = movingCamera.transform.position.x;
+            movingCamera.transform.position = positionAtTime;
             if (cameraDestinationSize > 0f)
                 movingCamera.orthographicSize = Mathf.Lerp(cameraStartSize, cameraDestinationSize, blend);
             if (progress >= 1f)
@@ -596,18 +601,20 @@ namespace LevelKit
             atticCameraSelected = millRoofCameraSelected = false;
             if (leavingAttic) activeCameraCenter = null;
             if (!region && leavingAttic) region = activeCameraRegion;
-            // The scroll region can remain selected across a gap. Hold its clamped end view there.
-            if (region && region.HasScrollRange)
+            var scroll = CameraRegion.SelectScroll(gameObject.scene, bounds.center.x, region, scrollingCameraRegion);
+            if (scroll)
             {
-                if (scrollingCameraRegion == region && !snap) return;
+                if (scrollingCameraRegion == scroll && !snap) return;
                 var view = levelCamera ? levelCamera : Camera.main;
                 if (!view) return;
-                scrollingCameraRegion = region;
+                scrollingCameraRegion = scroll;
                 activeCameraCenter = null;
-                float scrollSize = region.OrthographicSize > 0f ? region.OrthographicSize : defaultRoomCameraSize;
-                FrameCamera(view, region.ScrollFocus(bounds.center), scrollSize, Mathf.Max(minimumSeconds, region.TransitionSeconds), snap);
+                Vector2 scrollFocus = scroll.ScrollFocus(bounds.center);
+                if (!snap) scrollFocus.x = view.transform.position.x;
+                FrameCamera(view, scrollFocus, defaultRoomCameraSize, Mathf.Max(minimumSeconds, scroll.TransitionSeconds), snap);
                 return;
             }
+            if (scrollingCameraRegion) activeCameraCenter = null;
             scrollingCameraRegion = null;
             if (!region) return; // Gaps retain the last valid view instead of guessing a side of an old gate.
             float regionSize = region.OrthographicSize > 0f ? region.OrthographicSize : defaultRoomCameraSize;
@@ -684,7 +691,11 @@ namespace LevelKit
             lastPosition = returnPosition;
             if (CurrentElevator) CurrentElevator.ResetForCheckpointReturn(this, returnPosition);
             ReturnedToCheckpoint?.Invoke(returnPosition);
-            if (!manual) RespawnedAtCheckpoint?.Invoke(returnPosition);
+            if (!manual)
+            {
+                RespawnedAtCheckpoint?.Invoke(returnPosition);
+                GameEventCenter.RequestSfx(GameplaySfx.CheckpointRespawn);
+            }
             movingCamera = null;
             activeCameraRegion = null;
             MoveCameraToCheckpoint(snap: true);

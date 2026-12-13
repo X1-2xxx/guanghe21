@@ -15,8 +15,11 @@ namespace LevelKit
         [SerializeField, Min(0f), InspectorName("离开边界缓冲")] private float exitMargin = .15f;
         [SerializeField, InspectorName("重叠时优先级")] private int priority;
         [SerializeField, InspectorName("同优先级选择顺序")] private int selectionOrder;
-        [SerializeField, InspectorName("横向跟随起点")] private Campfire scrollStart;
+        [SerializeField, InspectorName("横向跟随起始机位")] private Transform scrollStartView;
         [SerializeField, InspectorName("横向跟随终点")] private Campfire scrollEnd;
+        [SerializeField, InspectorName("分岔下层机位")] private Transform scrollLowerView;
+        [SerializeField, InspectorName("分岔上层机位")] private Transform scrollUpperView;
+        [SerializeField, InspectorName("分岔纵向过渡的角色中心高度范围")] private Vector2 scrollForkHeightRange;
         private BoxCollider2D area;
         internal Transform Center => center;
         internal float OrthographicSize => orthographicSize;
@@ -46,12 +49,38 @@ namespace LevelKit
                 Mathf.Abs(localCenter.y) + localExtents.y <= half.y;
         }
 
-        internal bool HasScrollRange => scrollStart && scrollEnd;
-        internal bool ScrollsAt(float x) => HasScrollRange && x >= scrollStart.Position.x && x <= scrollEnd.Position.x;
+        internal bool HasScrollRange => scrollStartView && scrollEnd;
+        internal bool ScrollsAt(float x) => HasScrollRange && x >= scrollStartView.position.x && x <= scrollEnd.Position.x;
 
-        internal Vector2 ScrollFocus(Vector2 actorCenter) => new Vector2(
-            Mathf.Clamp(actorCenter.x, scrollStart.Position.x, scrollEnd.Position.x),
-            Mathf.Max(Center.position.y, actorCenter.y));
+        internal Vector2 ScrollFocus(Vector2 actorCenter)
+        {
+            float startX = scrollStartView.position.x;
+            float x = Mathf.Clamp(actorCenter.x, startX, scrollEnd.Position.x);
+            Vector3 middle = Center.position;
+            float approach = Mathf.InverseLerp(startX, middle.x, x);
+            float y = Mathf.SmoothStep(scrollStartView.position.y, middle.y, approach);
+            if (scrollLowerView && scrollUpperView)
+            {
+                float elevation = Mathf.InverseLerp(scrollForkHeightRange.x, scrollForkHeightRange.y, actorCenter.y);
+                float forkY = Mathf.SmoothStep(scrollLowerView.position.y, scrollUpperView.position.y, elevation);
+                float approachingFork = Mathf.InverseLerp(middle.x, scrollUpperView.position.x, x);
+                y = Mathf.SmoothStep(y, forkY, approachingFork);
+            }
+            return new Vector2(x, y);
+        }
+
+        internal static CameraRegion SelectScroll(Scene scene, float actorX, CameraRegion room, CameraRegion current)
+        {
+            foreach (var region in InScene)
+                if (region && region.gameObject.scene == scene && region.Center && region.Area.enabled && region.ScrollsAt(actorX))
+                    return region;
+            // Keep the right endpoint until a camera farther along the route can take over.
+            if (current && current.gameObject.scene == scene && current.isActiveAndEnabled &&
+                current.HasScrollRange && actorX > current.scrollEnd.Position.x &&
+                (!room || room.Center.position.x < current.scrollEnd.Position.x))
+                return current;
+            return room && room.HasScrollRange ? room : null;
+        }
 
         internal static CameraRegion Select(Scene scene, Bounds bodyBounds, CameraRegion current = null)
             => Choose(InScene, scene, bodyBounds, current);
@@ -62,7 +91,6 @@ namespace LevelKit
             foreach (var region in regions)
             {
                 if (!region || region.gameObject.scene != scene) continue;
-                if (region.Center && region.isActiveAndEnabled && region.Area.enabled && region.ScrollsAt(bodyBounds.center.x)) return region;
                 if (!region.Contains(bodyBounds)) continue;
                 if (!best || region.priority > best.priority ||
                     (region.priority == best.priority && region.selectionOrder < best.selectionOrder)) best = region;

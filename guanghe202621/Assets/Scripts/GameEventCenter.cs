@@ -15,7 +15,8 @@ public enum GameplaySfx
     PauseMenuOpen, PauseMenuClose, DialogueOptionClick, SpeechBubblePop,
     DialogueTyping, CharacterVoice, CampfireSave,
     ItemPickup, AbilityUnlocked, DoorOpenCreak, TreeLanding,
-    TurnToKnight, TurnToPlayer, WindmillStart, SavePanelOpen, EndingSubtitle
+    TurnToKnight, TurnToPlayer, WindmillStart, SavePanelOpen, EndingSubtitle,
+    LongFall, CheckpointRespawn
 }
 
 /// <summary>Typed message hub for decoupled gameplay systems.</summary>

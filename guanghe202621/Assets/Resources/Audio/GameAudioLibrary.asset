@@ -158,3 +158,13 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 15434ad76bd142b8bcd87eeef6f06a70, type: 3}
     volume: 0.45
     cooldown: 0
+  - sound: 26
+    clips:
+    - {fileID: 8300000, guid: e41aa6a583e438f489d5fcb24292b23c, type: 3}
+    volume: 0.75
+    cooldown: 0.15
+  - sound: 27
+    clips:
+    - {fileID: 8300000, guid: fcc06b12c34af464ead10f8531ecf227, type: 3}
+    volume: 0.8
+    cooldown: 0.15

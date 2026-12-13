@@ -16,6 +16,8 @@ namespace LevelKit
         [SerializeField, Min(0f), InspectorName("纵向边界余量（上下各加）")] private float verticalPadding;
         internal float VerticalPadding => verticalPadding;
         private Rect room;
+        private Rect? originalFloor;
+        private Vector2 floorSpawnFallback;
         private bool useRoom;
         private bool windmillRoom;
         private bool showWindmillOutline;
@@ -41,15 +43,29 @@ namespace LevelKit
         internal void SetOrigin(Vector3 value)
         {
             origin = value;
+            if (originalFloor is Rect floor)
+            {
+                room = ExpandVertically(floor);
+                useRoom = true;
+                return;
+            }
             useRoom = FindRoom(value, out room);
             if (useRoom) room = ExpandVertically(room);
         }
 
-        internal void SetVerticalPadding(float padding)
+        internal void BindToOriginalFloor(Vector2 bundleSpawn, Vector2 fallback, float padding)
         {
             verticalPadding = Mathf.Max(0f, padding);
+            if (FindRoom(bundleSpawn, out var floor))
+            {
+                originalFloor = floor;
+                floorSpawnFallback = floor.Contains(fallback) ? fallback : bundleSpawn;
+            }
             SetOrigin(origin);
         }
+
+        internal Vector2 ResolveSpawn(Vector2 position) =>
+            originalFloor is Rect floor && !floor.Contains(position) ? floorSpawnFallback : position;
 
         internal void SetWindmillRoom(Rect area)
         {

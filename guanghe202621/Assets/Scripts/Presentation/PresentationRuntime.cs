@@ -606,6 +606,7 @@ namespace GamePresentation
                 bridgeArrivalFrame = Time.frameCount;
             }
             if (index == 2 && Scene.includeForest) Director.Enqueue("forest.intro");
+            if (index == InnApproachCheckpoint) Director.Enqueue("inn.approach");
             if (index == 3)
             {
                 if (NeedsJumpDiscovery) RequestJumpDiscovery();
@@ -625,11 +626,26 @@ namespace GamePresentation
         {
             if (Scene.player.IsRespawning) return;
 
-            // 老存档已在下层时，读档可能没有新的进入事件或篝火事件。
-            if (!pendingJumpDiscovery && NeedsJumpDiscovery && capsule && Scene.jumpTeachingLowerPath &&
-                Scene.player.HasFootSupport &&
-                Scene.jumpTeachingLowerPath.OverlapPoint(new Vector2(capsule.bounds.center.x, capsule.bounds.min.y)))
-                RequestJumpDiscovery();
+            // 读档已在门外篝火且没播过剧情时，不必等玩家再次走到门口。
+            var fires = Scene.checkpoints;
+            if (!Director.HasScheduled("inn.approach") && capsule && fires != null && fires.Length > InnApproachCheckpoint)
+            {
+                var fire = fires[InnApproachCheckpoint];
+                var bounds = capsule.bounds;
+                if (fire && fire.IsCurrent && Mathf.Abs(bounds.center.x - fire.Position.x) <= .5f &&
+                    Mathf.Abs(bounds.min.y - fire.Position.y) <= fire.ReachRadius && Scene.player.HasFootSupport)
+                    Director.Enqueue("inn.approach");
+            }
+
+            // 检查脚的位置，兼容已在上层或下层平台上的读档。
+            if (!pendingJumpDiscovery && NeedsJumpDiscovery && capsule && Scene.player.HasFootSupport)
+            {
+                var bounds = capsule.bounds;
+                var feet = new Vector2(bounds.center.x, bounds.min.y);
+                if (Scene.jumpTeachingUpperPath.Contains(feet) ||
+                    (Scene.jumpTeachingLowerPath && Scene.jumpTeachingLowerPath.OverlapPoint(feet)))
+                    RequestJumpDiscovery();
+            }
 
             if (Scene.player.IsGameplayCameraMoving || Director.CameraBusy) return;
             if (pendingBridgeIntroduction && Time.frameCount > bridgeArrivalFrame)
@@ -657,6 +673,7 @@ namespace GamePresentation
                 // Bridge introduction is owned by checkpoint arrival, never by the earlier region trigger.
                 case "bridge.enter": break;
                 case "jump.lower": RequestJumpDiscovery(); break;
+                // 兼容之前在篝火与旅馆之间保存、尚未播放这段剧情的存档。
                 case "inn.approach": Director.Enqueue("inn.approach"); break;
                 case "inn.enter":
                     pickupBarks.Clear();
@@ -721,6 +738,7 @@ namespace GamePresentation
                 PlayBark(LeftCliffDiscoveryBark, Scene.player);
         }
 
+        private const int InnApproachCheckpoint = 4;
         private const int InnFirstFloorCheckpoint = 5;
         private const string InnAirStopBark = "inn.air_stop";
 

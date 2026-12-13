@@ -10055,8 +10055,11 @@ MonoBehaviour:
   exitMargin: 0.15
   priority: 0
   selectionOrder: 4
-  scrollStart: {fileID: 1941799652}
+  scrollStartView: {fileID: 54801706}
   scrollEnd: {fileID: 1956608398}
+  scrollLowerView: {fileID: 1370506085}
+  scrollUpperView: {fileID: 748986822}
+  scrollForkHeightRange: {x: 2, y: 5.6}
 --- !u!61 &49917478
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -10129,7 +10132,7 @@ Transform:
   m_GameObject: {fileID: 54801705}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 7.35, y: -0.5, z: 0}
+  m_LocalPosition: {x: 14, y: -0.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -18436,14 +18439,19 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 415695296}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: acf53a2811746004094b8493506e2852, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelKit.BlockBoundary
   radius: 8
   centerOffset: {x: 0, y: 0}
-  rooms: []
+  rooms:
+  - serializedVersion: 2
+    x: 153
+    y: 18
+    width: 16
+    height: 10
   verticalPadding: 0.5
   warningDistance: 0.8
   warningSeconds: 0.65
@@ -22824,7 +22832,7 @@ Transform:
   m_GameObject: {fileID: 746400037}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 55.45, y: 9.5, z: 0}
+  m_LocalPosition: {x: 54.2, y: 9.5, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -25168,14 +25176,19 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 915351332}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: acf53a2811746004094b8493506e2852, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LevelKit.BlockBoundary
   radius: 8
   centerOffset: {x: 0, y: 0}
-  rooms: []
+  rooms:
+  - serializedVersion: 2
+    x: 153
+    y: 26
+    width: 16
+    height: 11
   verticalPadding: 0.5
   warningDistance: 0.8
   warningSeconds: 0.65
@@ -25946,6 +25959,12 @@ MonoBehaviour:
     width: 10
     height: 6.5
   jumpTeachingLowerPath: {fileID: 1083610035}
+  jumpTeachingUpperPath:
+    serializedVersion: 2
+    x: 33.95
+    y: 3.75
+    width: 13.55
+    height: 4.5
   targets:
   - key: village_ground
     value: {fileID: 1045805743}
@@ -28083,15 +28102,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7402320429076793701, guid: dadd5a8022d0d6c488eaa53733facb1c, type: 3}
       propertyPath: m_Size.x
-      value: 5
+      value: 4.5
       objectReference: {fileID: 0}
     - target: {fileID: 7402320429076793701, guid: dadd5a8022d0d6c488eaa53733facb1c, type: 3}
       propertyPath: m_Size.y
-      value: 0.75
+      value: 0.55
       objectReference: {fileID: 0}
     - target: {fileID: 7402320429076793701, guid: dadd5a8022d0d6c488eaa53733facb1c, type: 3}
       propertyPath: m_Offset.x
-      value: 2.5
+      value: 2.25
       objectReference: {fileID: 0}
     - target: {fileID: 7957790327274804288, guid: dadd5a8022d0d6c488eaa53733facb1c, type: 3}
       propertyPath: m_Name
@@ -28099,19 +28118,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8487588135235955850, guid: dadd5a8022d0d6c488eaa53733facb1c, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.78
+      value: 0.7
       objectReference: {fileID: 0}
     - target: {fileID: 8487588135235955850, guid: dadd5a8022d0d6c488eaa53733facb1c, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.78
+      value: 0.72
       objectReference: {fileID: 0}
     - target: {fileID: 8487588135235955850, guid: dadd5a8022d0d6c488eaa53733facb1c, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.78
+      value: 0.72
       objectReference: {fileID: 0}
     - target: {fileID: 8487588135235955850, guid: dadd5a8022d0d6c488eaa53733facb1c, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 2.5
+      value: 2.25
       objectReference: {fileID: 0}
     - target: {fileID: 8487588135235955850, guid: dadd5a8022d0d6c488eaa53733facb1c, type: 3}
       propertyPath: m_ConstrainProportionsScale
